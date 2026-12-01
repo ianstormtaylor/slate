@@ -1525,8 +1525,7 @@ export const Editable = forwardRef(
                       // `compositionend` event. Clear the composing state, or the
                       // editor ignores selection changes until the next key press.
                       if (ReactEditor.isComposing(editor)) {
-                        IS_COMPOSING.set(editor, false)
-                        setIsComposing(false)
+                        setComposing(false)
                       }
                     }
 
@@ -1538,28 +1537,34 @@ export const Editable = forwardRef(
                     editor,
                     attributes.onBlur,
                     flushDOMSelectionChange,
+                    setComposing,
                   ]
                 )}
                 onMouseDown={useCallback(
                   (event: React.MouseEvent<HTMLDivElement>) => {
-                    // COMPAT: WebKit ends an open composition right after
-                    // `mousedown`. In a shadow root, the re-render that
-                    // `compositionend` triggers can come after the click has
-                    // moved the caret, and moves it back to where the composition
-                    // started. Clear the composing state now, so the re-render
-                    // happens before the caret moves.
+                    // COMPAT: WebKit on macOS ends an open composition when a
+                    // `mousedown` runs its default action. In a shadow root,
+                    // the re-render that `compositionend` triggers can come
+                    // after the click has moved the caret, and moves it back to
+                    // where the composition started. Clear the composing state
+                    // now, so the re-render happens before the caret moves. A
+                    // prevented `mousedown` keeps the composition open, and
+                    // WebKit on iOS and iPadOS doesn't end one on `mousedown`.
+                    // iPadOS reports a Mac user agent, so rule out touch
+                    // devices as well.
                     if (
+                      !isEventHandled(event, attributes.onMouseDown) &&
+                      !event.isDefaultPrevented() &&
                       IS_WEBKIT &&
+                      !IS_IOS &&
+                      !navigator.maxTouchPoints &&
                       ReactEditor.isComposing(editor) &&
                       ReactEditor.hasTarget(editor, event.target)
                     ) {
-                      IS_COMPOSING.set(editor, false)
-                      setIsComposing(false)
+                      setComposing(false)
                     }
-
-                    isEventHandled(event, attributes.onMouseDown)
                   },
-                  [editor, attributes.onMouseDown]
+                  [attributes.onMouseDown, editor, setComposing]
                 )}
                 onClick={useCallback(
                   (event: React.MouseEvent<HTMLDivElement>) => {
