@@ -162,7 +162,7 @@ export const Range: RangeInterface = {
 
       const [rs, re] = Range.edges(range)
       const [ts, te] = Range.edges(target)
-      return Point.isBefore(rs, ts) && Point.isAfter(re, te)
+      return Point.isBefore(ts, rs) && Point.isAfter(te, re)
     }
 
     const [start, end] = Range.edges(range)
