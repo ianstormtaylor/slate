@@ -29,7 +29,9 @@ export const isDeepEqual = (a: unknown, b: unknown): boolean => {
     // undefined keys treated the same as missing keys.
 
     for (const key in b) {
-      if (a[key] === undefined && b[key] !== undefined) return false
+      const valueA = Object.hasOwn(a, key) ? a[key] : undefined
+      const valueB = Object.hasOwn(b, key) ? b[key] : undefined
+      if (valueA === undefined && valueB !== undefined) return false
     }
 
     return true
