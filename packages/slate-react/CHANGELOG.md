@@ -1,5 +1,13 @@
 # slate-react
 
+## 0.147.7
+
+### Patch Changes
+
+- [#6376](https://github.com/ianstormtaylor/slate/pull/6376) [`6a03708`](https://github.com/ianstormtaylor/slate/commit/6a037082f5c38820ab09662f56410d33bf280fa9) Thanks [@LexaTang](https://github.com/LexaTang)! - Discard queued deferred selector callbacks when their subscriptions are removed.
+
+- [#6378](https://github.com/ianstormtaylor/slate/pull/6378) [`7f015d6`](https://github.com/ianstormtaylor/slate/commit/7f015d6483d1e74640e891f726519f42bb6bbe1a) Thanks [@karudo](https://github.com/karudo)! - `Editable` no longer throws `Cannot resolve a Slate range from DOM range` when it re-syncs a stale selection of a focused editor while the page has no DOM selection: the re-sync now uses `ReactEditor.resolveSlateRange`, which returns `null` for an empty selection, instead of `toSlateRange` with `suppressThrow`, which still throws there.
+
 ## 0.147.6
 
 ### Patch Changes

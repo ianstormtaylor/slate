@@ -11043,7 +11043,7 @@ __metadata:
     react: "npm:19.2.8"
     react-dom: "npm:19.2.8"
     scroll-into-view-if-needed: "npm:^3.1.0"
-    slate: "npm:^0.147.4"
+    slate: "npm:^0.147.7"
     slate-dom: "npm:^0.147.3"
     slate-history: "npm:^0.144.0"
     slate-hyperscript: "npm:^0.138.3"
@@ -11064,7 +11064,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"slate@npm:^0.147.4, slate@workspace:*, slate@workspace:packages/slate":
+"slate@npm:^0.147.4, slate@npm:^0.147.7, slate@workspace:*, slate@workspace:packages/slate":
   version: 0.0.0-use.local
   resolution: "slate@workspace:packages/slate"
   dependencies:
