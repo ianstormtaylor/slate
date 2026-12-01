@@ -10033,16 +10033,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"remark-slate-transformer@npm:^0.12.1":
-  version: 0.12.1
-  resolution: "remark-slate-transformer@npm:0.12.1"
+"remark-slate-transformer@npm:^0.12.2":
+  version: 0.12.2
+  resolution: "remark-slate-transformer@npm:0.12.2"
   dependencies:
     "@types/mdast": "npm:^4.0.4"
     mdast-util-math: "npm:^3.0.0"
     tslib: "npm:^2.8.1"
   peerDependencies:
     unified: ">=11.0.0"
-  checksum: 10/864d68d295613c47337826fd2def45212c3dfaa7b030be4644ce96798842cc4f31143180b654b70db06ebea9c5d081ea9a2ecc4757e00a294893e1c8d1629d53
+  checksum: 10/acd6f73bb10006627f52c83171f761610af3115ec7f971471ce76642c5efb1f91ba2570ed2b69e1d3cdb181c72bec0196be5e2fc7fd8141d3dceacfdb744310b
   languageName: node
   linkType: hard
 
@@ -10995,7 +10995,7 @@ __metadata:
     react-dom: "npm:19.2.8"
     react-error-boundary: "npm:^4.0.11"
     remark-parse: "npm:^11.0.0"
-    remark-slate-transformer: "npm:^0.12.1"
+    remark-slate-transformer: "npm:^0.12.2"
     remark-stringify: "npm:^11.0.0"
     rimraf: "npm:^5.0.5"
     rollup: "npm:^4.1.4"
