@@ -1,5 +1,15 @@
 # slate
 
+## 0.147.7
+
+### Patch Changes
+
+- [#6381](https://github.com/ianstormtaylor/slate/pull/6381) [`b7132c1`](https://github.com/ianstormtaylor/slate/commit/b7132c160e84e3135d51adec4621d6c8a099b1c8) Thanks [@adityajai119](https://github.com/adityajai119)! - Fix `isDeepEqual` treating keys that only exist on `Object.prototype` (such as `constructor`) as present on the first object.
+
+- [#6382](https://github.com/ianstormtaylor/slate/pull/6382) [`5a2bf1e`](https://github.com/ianstormtaylor/slate/commit/5a2bf1e36bd3ad3a94ac41cf48b4d1e250ddb551) Thanks [@adityajai119](https://github.com/adityajai119)! - Fix `Range.includes` returning `false` when the target range fully surrounds the range
+
+- [#6374](https://github.com/ianstormtaylor/slate/pull/6374) [`86a1820`](https://github.com/ianstormtaylor/slate/commit/86a18205015be8dd469c865228eb4aa1ece24e23) Thanks [@NotAFlightRisk](https://github.com/NotAFlightRisk)! - `Range.surrounds` now returns `true` for a backward target inside the range, such as a selection made from right to left.
+
 ## 0.147.4
 
 ### Patch Changes
