@@ -1,8 +1,8 @@
 import React from 'react'
-import { createEditor, Descendant, Editor } from 'slate'
+import { createEditor, Descendant } from 'slate'
 import { IS_FOCUSED } from 'slate-dom'
 import { act, render } from '@testing-library/react'
-import { Editable, Slate, withReact } from '../src'
+import { Editable, ReactEditor, Slate, withReact } from '../src'
 
 const initialValue: Descendant[] = [
   { type: 'paragraph', children: [{ text: 'hello' }] } as Descendant,
@@ -10,7 +10,7 @@ const initialValue: Descendant[] = [
 
 describe('Editable with an empty DOM selection', () => {
   test('drops a stale selection of a focused editor without a DOM selection', () => {
-    let editor!: Editor
+    let editor!: ReactEditor
     let container!: HTMLElement
     act(() => {
       editor = withReact(createEditor())
