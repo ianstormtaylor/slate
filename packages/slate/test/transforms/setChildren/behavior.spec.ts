@@ -91,6 +91,21 @@ describe('setChildren', () => {
     )
   })
 
+  it('changes a property between an array and an object with set_node', () => {
+    const editor = setup([
+      { type: 'paragraph', data: [], children: [{ text: 'a' }] },
+    ])
+    const next: Descendant[] = [
+      { type: 'paragraph', data: {}, children: [{ text: 'a' }] },
+    ]
+    Transforms.setChildren(editor, next)
+    assert.deepStrictEqual(editor.children, next)
+    assert.deepStrictEqual(
+      editor.operations.map(op => op.type),
+      ['set_node']
+    )
+  })
+
   for (const kind of ['insert', 'remove'] as const) {
     it(`${kind}s a block before the selected block without changing its text`, () => {
       const selected = block('selected')
