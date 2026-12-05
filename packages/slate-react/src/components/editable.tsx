@@ -10,7 +10,8 @@ import React, {
   useState,
   forwardRef,
   ForwardedRef,
-  ReactNode,
+  RefAttributes,
+  ForwardRefExoticComponent,
 } from 'react'
 import scrollIntoView from 'scroll-into-view-if-needed'
 import {
@@ -177,7 +178,9 @@ export interface RenderTextProps {
  * `EditableProps` are passed to the `<Editable>` component.
  * @inline
  */
-export interface EditableProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface EditableProps
+  extends React.HTMLAttributes<HTMLDivElement>,
+    RefAttributes<HTMLDivElement> {
   decorate?: ((entry: NodeEntry) => DecoratedRange[]) | undefined
   onDOMBeforeInput?: ((event: InputEvent) => void) | undefined
 
@@ -333,12 +336,12 @@ export interface EditableProps extends React.HTMLAttributes<HTMLDivElement> {
  * Keyboard focus (Tab or Shift+Tab) restores the editor's existing selection. If there is no selection, the browser chooses the initial caret position. Clicking the editor places the caret at the clicked position.
  * @param props The props for the Editable component.
  *
- * It also inherits all React props for {@link React.TextareaHTMLAttributes | a contentEditable div}.
+ * It also inherits all React props for {@link React.TextareaHTMLAttributes | a contentEditable div} and can take {@link React.forwardRef | a ref} to forward to the root element.
  *
- *
+ * @function
  * @group Components
  */
-export const Editable: (props: EditableProps) => ReactNode = forwardRef(
+export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
   (props: EditableProps, forwardedRef: ForwardedRef<HTMLDivElement>) => {
     const defaultRenderPlaceholder = useCallback(
       (props: RenderPlaceholderProps) => <DefaultPlaceholder {...props} />,
