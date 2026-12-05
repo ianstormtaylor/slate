@@ -6,7 +6,8 @@
   "plugin": [
     "typedoc-plugin-markdown",
     "typedoc-plugin-no-inherit",
-    "./support/typedoc-gitbook-summary.mjs"
+    "./support/typedoc-gitbook-summary.mjs",
+    "./support/typedoc-expand-rest-tuples.mjs"
   ],
 
   "readme": "none",
@@ -43,7 +44,8 @@
       "Text": "https://developer.mozilla.org/en-US/docs/Web/API/Text"
     },
     "@types/react": {
-      "React.TextareaHTMLAttributes": "https://react.dev/reference/react-dom/components/textarea"
+      "React.TextareaHTMLAttributes": "https://react.dev/reference/react-dom/components/textarea",
+      "React.forwardRef": "https://react.dev/reference/react/forwardRef"
     }
   },
   "blockTags": [

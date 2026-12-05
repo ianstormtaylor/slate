@@ -22,7 +22,6 @@ import {
   LeafEdge,
   MaximizeMode,
   RangeDirection,
-  RangeMode,
   SelectionMode,
   TextDirection,
   TextUnit,
@@ -31,16 +30,11 @@ import {
 import { isEditor } from '../editor/is-editor'
 import { REMOTE_CHANGES } from '../utils/weak-maps'
 import {
-  TextDeleteOptions,
   TextInsertFragmentOptions,
   TextInsertTextOptions,
 } from './transforms/text'
 import { NodeInsertNodesOptions } from './transforms/node'
-import {
-  SelectionCollapseOptions,
-  SelectionMoveOptions,
-  SelectionSetPointOptions,
-} from './transforms/selection'
+import { OmitFirstArg } from '../utils'
 
 /**
  * The `Editor` interface stores all the state of a Slate editor. It is extended
@@ -90,8 +84,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  isElementReadOnly: (element: Element) => boolean
-
+  isElementReadOnly: OmitFirstArg<typeof Editor.isElementReadOnly>
   /**
    * Mark elements whose content must not flow across their edges, such as table cells. Slate's default returns `false`.
    *
@@ -138,8 +131,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  isSelectable: (element: Element) => boolean
-
+  isSelectable: OmitFirstArg<typeof Editor.isSelectable>
   /**
    * Tells which void nodes accept marks. Slate's default implementation
    * returns `false`, but if some void elements support formatting, override
@@ -151,7 +143,6 @@ export interface BaseEditor {
 
   /**
    * Normalize a node according to the schema.
-   * @see {@link EditorInterface#normalize} - A static version of this method.
    * @group Methods
    * @category Normalization
    */
@@ -198,8 +189,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  addMark: (key: string, value: any) => void
-
+  addMark: OmitFirstArg<typeof Editor.addMark>
   /**
    * Collapse the selection.
    * @param options Type also exported as `SelectionCollapseOptions`
@@ -207,8 +197,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  collapse: (options?: SelectionCollapseOptions) => void
-
+  collapse: OmitFirstArg<typeof Transforms.collapse>
   /**
    * Delete content in the editor.
    * @param options Type also exported as `TextDeleteOptions`
@@ -216,8 +205,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  delete: (options?: TextDeleteOptions) => void
-
+  delete: OmitFirstArg<typeof Transforms.delete>
   /**
    * Delete content in the editor backward from the current selection.
    * @see {@link EditorInterface#deleteBackward} - A static version of this method.
@@ -225,7 +213,6 @@ export interface BaseEditor {
    * @category Commands
    */
   deleteBackward: (unit: TextUnit) => void
-
   /**
    * Delete content in the editor forward from the current selection.
    * @see {@link EditorInterface#deleteForward} - A static version of this method.
@@ -233,7 +220,6 @@ export interface BaseEditor {
    * @category Commands
    */
   deleteForward: (unit: TextUnit) => void
-
   /**
    * Delete the content in the current selection.
    *
@@ -248,16 +234,14 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  deleteFragment: (options?: EditorFragmentDeletionOptions) => void
-
+  deleteFragment: OmitFirstArg<typeof Editor.deleteFragment>
   /**
    * Unset the selection.
    * @see {@link TransformsInterface#deselect} - A static version of this method.
    * @group Methods
    * @category Commands
    */
-  deselect: () => void
-
+  deselect: OmitFirstArg<typeof Transforms.deselect>
   /**
    * Insert a block break at the current selection. If the selection is
    * currently expanded, delete it first.
@@ -265,8 +249,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  insertBreak: () => void
-
+  insertBreak: OmitFirstArg<typeof Editor.insertBreak>
   /**
    * Inserts a fragment at the specified location or (if not defined) the
    * current selection or (if not defined) the end of the document. If the
@@ -277,11 +260,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  insertFragment: (
-    fragment: Node[],
-    options?: TextInsertFragmentOptions
-  ) => void
-
+  insertFragment: OmitFirstArg<typeof Editor.insertFragment>
   /**
    * Insert a node at the specified location or (if not defined) the current
    * selection or (if not defined) the end of the document. If the selection is
@@ -305,11 +284,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  insertNode: <T extends Node>(
-    node: Node,
-    options?: NodeInsertNodesOptions<T>
-  ) => void
-
+  insertNode: OmitFirstArg<typeof Editor.insertNode>
   /**
    * Insert nodes in the editor at the specified location or (if not defined)
    * the current selection or (if not defined) the end of the document.
@@ -330,11 +305,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  insertNodes: <T extends Node>(
-    nodes: Node | Node[],
-    options?: NodeInsertNodesOptions<T>
-  ) => void
-
+  insertNodes: OmitFirstArg<typeof Transforms.insertNodes>
   /**
    * Insert a soft break at the current selection. If the selection is
    * currently expanded, delete it first.
@@ -343,8 +314,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  insertSoftBreak: () => void
-
+  insertSoftBreak: OmitFirstArg<typeof Editor.insertSoftBreak>
   /**
    * Insert text at the specified location or (if not defined) the current
    * selection or (if not defined) the end of the document. If the selection is
@@ -365,8 +335,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  insertText: (text: string, options?: TextInsertTextOptions) => void
-
+  insertText: OmitFirstArg<typeof Editor.insertText>
   /**
    * Lift nodes at a specific location upwards in the document tree, splitting
    * their parent in two if necessary.
@@ -374,13 +343,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  liftNodes: <T extends Node>(options?: {
-    at?: Location
-    match?: NodeMatch<T>
-    mode?: MaximizeMode
-    voids?: boolean
-  }) => void
-
+  liftNodes: OmitFirstArg<typeof Transforms.liftNodes>
   /**
    * Merge a node at a location with the previous node of the same depth,
    * removing any empty containing nodes after the merge if necessary.
@@ -395,14 +358,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  mergeNodes: <T extends Node>(options?: {
-    at?: Location
-    match?: NodeMatch<T>
-    mode?: RangeMode
-    hanging?: boolean
-    voids?: boolean
-  }) => void
-
+  mergeNodes: OmitFirstArg<typeof Transforms.mergeNodes>
   /**
    * Move the selection's point forward or backward.
    * @param options Type also exported as `SelectionMoveOptions`
@@ -410,8 +366,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  move: (options?: SelectionMoveOptions) => void
-
+  move: OmitFirstArg<typeof Transforms.move>
   /**
    * Move the nodes from an origin to a destination. A destination must be
    * specified in the `options`. If no origin is specified, move the selection.
@@ -420,20 +375,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  moveNodes: <T extends Node>(options: {
-    at?: Location
-    match?: NodeMatch<T>
-    mode?: MaximizeMode
-    /**
-     * The path the node ends up at once the move is done, not the path it is
-     * inserted before. For example, with four blocks `1 2 3 4`, moving `[0]` to
-     * `[2]` gives `2 3 1 4`. When `match` selects several nodes, they are moved
-     * one at a time, each to `to`.
-     */
-    to: Path
-    voids?: boolean
-  }) => void
-
+  moveNodes: OmitFirstArg<typeof Transforms.moveNodes>
   /**
    * Normalize any dirty objects in the editor.
    * @param options Type also exported as `EditorNormalizeOptions`
@@ -441,8 +383,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Normalization
    */
-  normalize: (options?: EditorNormalizeOptions) => void
-
+  normalize: OmitFirstArg<typeof Editor.normalize>
   /**
    * Remove a custom property from the leaf text nodes within non-void nodes
    * or void nodes that `editor.markableVoid()` allows in the current
@@ -452,22 +393,14 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  removeMark: (key: string) => void
-
+  removeMark: OmitFirstArg<typeof Editor.removeMark>
   /**
    * Remove the nodes at a specific location in the document.
    * @see {@link TransformsInterface#removeNodes} - A static version of this method.
    * @group Methods
    * @category Commands
    */
-  removeNodes: <T extends Node>(options?: {
-    at?: Location
-    match?: NodeMatch<T>
-    mode?: RangeMode
-    hanging?: boolean
-    voids?: boolean
-  }) => void
-
+  removeNodes: OmitFirstArg<typeof Transforms.removeNodes>
   /**
    * Set the selection to a new value.
    *
@@ -484,8 +417,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  select: (target: Location) => void
-
+  select: OmitFirstArg<typeof Transforms.select>
   /**
    * Set properties of nodes at the specified location. If no location is
    * specified, use the selection. Optional node properties can be set to `null`
@@ -560,8 +492,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  setChildren: (children: Descendant[]) => void
-
+  setChildren: OmitFirstArg<typeof Transforms.setChildren>
   /**
    * Manually set if the editor should currently be normalizing.
    *
@@ -570,8 +501,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Normalization
    */
-  setNormalizing: (isNormalizing: boolean) => void
-
+  setNormalizing: OmitFirstArg<typeof Editor.setNormalizing>
   /**
    * Set new properties on one of the selection's points.
    * @param options Type also exported as `SelectionSetPointOptions`
@@ -579,49 +509,28 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  setPoint: (props: Partial<Point>, options?: SelectionSetPointOptions) => void
-
+  setPoint: OmitFirstArg<typeof Transforms.setPoint>
   /**
    * Set new properties on the selection.
    * @see {@link TransformsInterface#setSelection} - A static version of this method.
    * @group Methods
    * @category Commands
    */
-  setSelection: (props: Partial<Selection>) => void
-
+  setSelection: OmitFirstArg<typeof Transforms.setSelection>
   /**
    * Split the nodes at a specific location.
    * @see {@link TransformsInterface#splitNodes} - A static version of this method.
    * @group Methods
    * @category Commands
    */
-  splitNodes: <T extends Node>(options?: {
-    at?: Location
-    match?: NodeMatch<T>
-    mode?: RangeMode
-    always?: boolean
-    height?: number
-    voids?: boolean
-  }) => void
-
+  splitNodes: OmitFirstArg<typeof Transforms.splitNodes>
   /**
    * Unset properties on the nodes at a location.
    * @see {@link TransformsInterface#unsetNodes} - A static version of this method.
    * @group Methods
    * @category Commands
    */
-  unsetNodes: <T extends Node>(
-    props: string | string[],
-    options?: {
-      at?: Location
-      match?: NodeMatch<T>
-      mode?: MaximizeMode
-      hanging?: boolean
-      split?: boolean
-      voids?: boolean
-    }
-  ) => void
-
+  unsetNodes: OmitFirstArg<typeof Transforms.unsetNodes>
   /**
    * Unwrap the nodes at a location from a parent node, splitting the parent
    * if necessary to ensure that only the content in the range is unwrapped.
@@ -629,22 +538,14 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  unwrapNodes: <T extends Node>(options?: {
-    at?: Location
-    match?: NodeMatch<T>
-    mode?: MaximizeMode
-    split?: boolean
-    voids?: boolean
-  }) => void
-
+  unwrapNodes: OmitFirstArg<typeof Transforms.unwrapNodes>
   /**
    * Call a function, deferring normalization until after it completes.
    * @see {@link EditorInterface#withoutNormalizing} - A static version of this method.
    * @group Methods
    * @category Normalization
    */
-  withoutNormalizing: (fn: () => void) => void
-
+  withoutNormalizing: OmitFirstArg<typeof Editor.withoutNormalizing>
   /**
    * Wrap the nodes at a location in a new container node, splitting the edges
    * of the range first to ensure that only the content in the range is wrapped.
@@ -652,19 +553,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Commands
    */
-  wrapNodes: <T extends Node>(
-    element: Element,
-    options?: {
-      at?: Location
-      match?: NodeMatch<T>
-      mode?: MaximizeMode
-      split?: boolean
-      voids?: boolean
-    }
-  ) => void
-
-  // Overrideable core queries.
-
+  wrapNodes: OmitFirstArg<typeof Transforms.wrapNodes>
   /**
    * Get the ancestor above a location in the document.
    * @param options Type also exported as `EditorAboveOptions<T extends Ancestor>`
@@ -675,7 +564,6 @@ export interface BaseEditor {
   above: <T extends Ancestor>(
     options?: EditorAboveOptions<T>
   ) => NodeEntry<T> | undefined
-
   /**
    * Get the point after a location.
    * @param options Type also exported as `EditorAfterOptions`
@@ -683,8 +571,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  after: (at: Location, options?: EditorAfterOptions) => Point | undefined
-
+  after: OmitFirstArg<typeof Editor.after>
   /**
    * Get the point before a location.
    * @param options Type also exported as `EditorBeforeOptions`
@@ -692,16 +579,14 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  before: (at: Location, options?: EditorBeforeOptions) => Point | undefined
-
+  before: OmitFirstArg<typeof Editor.before>
   /**
    * Get the start and end points of a location.
    * @see {@link EditorInterface#edges} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  edges: (at: Location) => [Point, Point]
-
+  edges: OmitFirstArg<typeof Editor.edges>
   /**
    * Match a read-only element in the current branch of the editor.
    * @param options Type also exported as `EditorElementReadOnlyOptions`
@@ -709,34 +594,28 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  elementReadOnly: (
-    options?: EditorElementReadOnlyOptions
-  ) => NodeEntry<Element> | undefined
-
+  elementReadOnly: OmitFirstArg<typeof Editor.elementReadOnly>
   /**
    * Get the end point of a location.
    * @see {@link EditorInterface#end} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  end: (at: Location) => Point
-
+  end: OmitFirstArg<typeof Editor.end>
   /**
    * Get the first node at a location.
    * @see {@link EditorInterface#first} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  first: (at: Location) => NodeEntry
-
+  first: OmitFirstArg<typeof Editor.first>
   /**
    * Get the fragment at a location.
    * @see {@link EditorInterface#fragment} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  fragment: (at: Location) => Descendant[]
-
+  fragment: OmitFirstArg<typeof Editor.fragment>
   /**
    * Get the marks that would be added to text at the current selection.
    *
@@ -757,32 +636,28 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  getMarks: () => Omit<Text, 'text'> | null
-
+  getMarks: OmitFirstArg<typeof Editor.marks>
   /**
    * Check if a node has block children.
    * @see {@link EditorInterface#hasBlocks} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  hasBlocks: (element: Element) => boolean
-
+  hasBlocks: OmitFirstArg<typeof Editor.hasBlocks>
   /**
    * Check if a node has inline and text children.
    * @see {@link EditorInterface#hasInlines} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  hasInlines: (element: Element) => boolean
-
+  hasInlines: OmitFirstArg<typeof Editor.hasInlines>
   /**
    * Check if a descendant node exists at a specific path.
    * @see {@link EditorInterface#hasPath} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  hasPath: (path: Path) => boolean
-
+  hasPath: OmitFirstArg<typeof Editor.hasPath>
   /**
    * Check whether both endpoint paths of a range exist in the editor. This checks paths, not whether offsets are within the text.
    * @group Methods
@@ -796,8 +671,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  hasTexts: (element: Element) => boolean
-
+  hasTexts: OmitFirstArg<typeof Editor.hasTexts>
   /**
    * Resolve a caret to the point that implicit insertion will use. Applies
    * `inlineEdgeAffinity` first, then `leafEdgeAffinity`, with at most one move
@@ -826,32 +700,28 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  isBlock: (value: Element) => boolean
-
+  isBlock: OmitFirstArg<typeof Editor.isBlock>
   /**
    * Check if a point is an edge of a location.
    * @see {@link EditorInterface#isEdge} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  isEdge: (point: Point, at: Location) => boolean
-
+  isEdge: OmitFirstArg<typeof Editor.isEdge>
   /**
    * Check if an element is empty, accounting for void nodes.
    * @see {@link EditorInterface#isEmpty} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  isEmpty: (element: Element) => boolean
-
+  isEmpty: OmitFirstArg<typeof Editor.isEmpty>
   /**
    * Check if a point is the end point of a location.
    * @see {@link EditorInterface#isEnd} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  isEnd: (point: Point, at: Location) => boolean
-
+  isEnd: OmitFirstArg<typeof Editor.isEnd>
   /**
    * Check if an element is an inline element. It only accepts an `Element`, so
    * check other values with `Element.isElement` first.
@@ -860,24 +730,21 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  isInline: (value: Element) => boolean
-
+  isInline: OmitFirstArg<typeof Editor.isInline>
   /**
    * Check if the editor is currently normalizing after each operation.
    * @see {@link EditorInterface#isNormalizing} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  isNormalizing: () => boolean
-
+  isNormalizing: OmitFirstArg<typeof Editor.isNormalizing>
   /**
    * Check if a point is the start point of a location.
    * @see {@link EditorInterface#isStart} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  isStart: (point: Point, at: Location) => boolean
-
+  isStart: OmitFirstArg<typeof Editor.isStart>
   /**
    * Check if an element is a void element. It only accepts an `Element`, so
    * check other values with `Element.isElement` first.
@@ -886,16 +753,14 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  isVoid: (value: Element) => boolean
-
+  isVoid: OmitFirstArg<typeof Editor.isVoid>
   /**
    * Get the last node at a location.
    * @see {@link EditorInterface#last} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  last: (at: Location) => NodeEntry
-
+  last: OmitFirstArg<typeof Editor.last>
   /**
    * Get the leaf text node at a location.
    * @param options Type also exported as `EditorLeafOptions`
@@ -903,8 +768,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  leaf: (at: Location, options?: EditorLeafOptions) => NodeEntry<Text>
-
+  leaf: OmitFirstArg<typeof Editor.leaf>
   /**
    * Iterate through all of the levels at a location.
    * @param options Type also exported as `EditorLevelsOptions<T>`
@@ -915,7 +779,6 @@ export interface BaseEditor {
   levels: <T extends Node>(
     options?: EditorLevelsOptions<T>
   ) => Generator<NodeEntry<T>, void, undefined>
-
   /**
    * Get the matching node in the branch of the document after a location.
    * @param options Type also exported as `EditorNextOptions<T>`
@@ -926,7 +789,6 @@ export interface BaseEditor {
   next: <T extends Descendant>(
     options?: EditorNextOptions<T>
   ) => NodeEntry<T> | undefined
-
   /**
    * Get the node at a location.
    * @param options Type also exported as `EditorNodeOptions`
@@ -934,8 +796,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  node: (at: Location, options?: EditorNodeOptions) => NodeEntry
-
+  node: OmitFirstArg<typeof Editor.node>
   /**
    * Iterate through all of the nodes in the Editor.
    * @param options Type also exported as `EditorNodesOptions<T>`
@@ -946,7 +807,6 @@ export interface BaseEditor {
   nodes: <T extends Node>(
     options?: EditorNodesOptions<T>
   ) => Generator<NodeEntry<T>, void, undefined>
-
   /**
    * Get the parent node of a location.
    * @param options Type also exported as `EditorParentOptions`
@@ -954,8 +814,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  parent: (at: Location, options?: EditorParentOptions) => NodeEntry<Ancestor>
-
+  parent: OmitFirstArg<typeof Editor.parent>
   /**
    * Get the path of a location.
    * @param options Type also exported as `EditorPathOptions`
@@ -963,8 +822,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  path: (at: Location, options?: EditorPathOptions) => Path
-
+  path: OmitFirstArg<typeof Editor.path>
   /**
    * Create a mutable ref for a `Path` object, which will stay in sync as new
    * operations are applied to the editor.
@@ -973,16 +831,14 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  pathRef: (path: Path, options?: EditorPathRefOptions) => PathRef
-
+  pathRef: OmitFirstArg<typeof Editor.pathRef>
   /**
    * Get the set of currently tracked path refs of the editor.
    * @see {@link EditorInterface#pathRefs} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  pathRefs: () => Set<PathRef>
-
+  pathRefs: OmitFirstArg<typeof Editor.pathRefs>
   /**
    * Get the start or end point of a location.
    * @param options Type also exported as `EditorPointOptions`
@@ -990,8 +846,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  point: (at: Location, options?: EditorPointOptions) => Point
-
+  point: OmitFirstArg<typeof Editor.point>
   /**
    * Create a mutable ref for a `Point` object, which will stay in sync as new
    * operations are applied to the editor.
@@ -1000,16 +855,14 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  pointRef: (point: Point, options?: EditorPointRefOptions) => PointRef
-
+  pointRef: OmitFirstArg<typeof Editor.pointRef>
   /**
    * Get the set of currently tracked point refs of the editor.
    * @see {@link EditorInterface#pointRefs} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  pointRefs: () => Set<PointRef>
-
+  pointRefs: OmitFirstArg<typeof Editor.pointRefs>
   /**
    * Iterate through all of the positions in the document where a `Point` can be
    * placed. The first `Point` returns is always the starting point followed by
@@ -1031,10 +884,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  positions: (
-    options?: EditorPositionsOptions
-  ) => Generator<Point, void, undefined>
-
+  positions: OmitFirstArg<typeof Editor.positions>
   /**
    * Get the matching node in the branch of the document before a location.
    * @param options Type also exported as `EditorPreviousOptions<T>`
@@ -1045,15 +895,13 @@ export interface BaseEditor {
   previous: <T extends Node>(
     options?: EditorPreviousOptions<T>
   ) => NodeEntry<T> | undefined
-
   /**
    * Get a range of a location.
    * @see {@link EditorInterface#range} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  range: (at: Location, to?: Location) => Range
-
+  range: OmitFirstArg<typeof Editor.range>
   /**
    * Create a mutable ref for a `Range` object, which will stay in sync as new
    * operations are applied to the editor.
@@ -1062,24 +910,21 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  rangeRef: (range: Range, options?: EditorRangeRefOptions) => RangeRef
-
+  rangeRef: OmitFirstArg<typeof Editor.rangeRef>
   /**
    * Get the set of currently tracked range refs of the editor.
    * @see {@link EditorInterface#rangeRefs} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  rangeRefs: () => Set<RangeRef>
-
+  rangeRefs: OmitFirstArg<typeof Editor.rangeRefs>
   /**
    * Get the start point of a location.
    * @see {@link EditorInterface#start} - A static version of this method.
    * @group Methods
    * @category Queries
    */
-  start: (at: Location) => Point
-
+  start: OmitFirstArg<typeof Editor.start>
   /**
    * Get the text string content of a location.
    *
@@ -1090,8 +935,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  string: (at: Location, options?: EditorStringOptions) => string
-
+  string: OmitFirstArg<typeof Editor.string>
   /**
    * Convert a range into a non-hanging one.
    *
@@ -1116,8 +960,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  unhangRange: (range: Range, options?: EditorUnhangRangeOptions) => Range
-
+  unhangRange: OmitFirstArg<typeof Editor.unhangRange>
   /**
    * Match a void node in the current branch of the editor.
    * @param options Type also exported as `EditorVoidOptions`
@@ -1125,8 +968,7 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  void: (options?: EditorVoidOptions) => NodeEntry<Element> | undefined
-
+  void: OmitFirstArg<typeof Editor.void>
   /**
    * Get the range of the word around a point, within its block. Defaults to the selection's focus. Returns `undefined` when the point isn't touching a word, is inside a void, or there is no selection.
    *
@@ -1142,10 +984,9 @@ export interface BaseEditor {
    * @group Methods
    * @category Queries
    */
-  shouldMergeNodesRemovePrevNode: (
-    prevNodeEntry: NodeEntry,
-    curNodeEntry: NodeEntry
-  ) => boolean
+  shouldMergeNodesRemovePrevNode: OmitFirstArg<
+    typeof Editor.shouldMergeNodesRemovePrevNode
+  >
 }
 
 export type Editor = ExtendedType<'Editor', BaseEditor>
