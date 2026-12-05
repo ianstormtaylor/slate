@@ -70,7 +70,7 @@ These pre-packaged editors are built on top of Slate, and can be helpful to see 
 - [Chatterslate](https://github.com/chatterbugapp/chatterslate) helps teach language grammar and more
   at [Chatterbug](https://chatterbug.com).
 - [CoCalc](https://github.com/sagemathinc/cocalc/) Collaborative Calculation editor in the Cloud
-- [French Press Editor](https://github.com/roast-cms/french-press-editor) is a customizeable editor with offline
+- [French Press Editor](https://github.com/roast-cms/french-press-editor) is a customizable editor with offline
   support.
 - [Nossas Editor](http://slate-editor.bonde.org/) is a drop-in WYSIWYG editor.
 - [Notestamp](https://github.com/fortyoneplustwo/notestamp-editor-react): Synchronize your text entries to media using this rich text editor that inserts clickable stamps alongside text.
