@@ -30,7 +30,7 @@ export const normalizeNode: WithEditorFirstArg<Editor['normalizeNode']> = (
     //
     // To prevent slate from breaking, we can add the `children` field,
     // and now that it is valid, we can to many more operations easily,
-    // such as extend normalizers to fix erronous structure.
+    // such as extend normalizers to fix erroneous structure.
     ;(node as Element).children = []
   }
   let element = node as Ancestor // we will have to refetch the element any time we modify its children since it clones to a new immutable reference when we do
