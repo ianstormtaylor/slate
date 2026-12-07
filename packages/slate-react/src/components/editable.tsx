@@ -459,7 +459,7 @@ export const Editable = forwardRef(
     })
 
     const readUnsyncedSelection = useCallback(
-      (domSelection: Selection | null, exactMatch = false) => {
+      (domSelection: Selection | null) => {
         const androidInputManager = androidInputManagerRef.current
 
         if (
@@ -482,7 +482,7 @@ export const Editable = forwardRef(
         }
 
         const range = ReactEditor.toSlateRange(editor, domSelection, {
-          exactMatch,
+          exactMatch: false,
           suppressThrow: true,
         })
 
@@ -620,8 +620,7 @@ export const Editable = forwardRef(
           root.activeElement === editorElement &&
           isInSlateText(anchorNode) &&
           isInSlateText(focusNode)
-            ? readUnsyncedSelection(domSelection, true) ??
-              state.pendingSelection
+            ? readUnsyncedSelection(domSelection) ?? state.pendingSelection
             : state.pendingSelection
         state.pendingSelection = null
 
