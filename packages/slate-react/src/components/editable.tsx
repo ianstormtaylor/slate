@@ -404,6 +404,7 @@ export const Editable = forwardRef(
 
                   if (
                     isCaretOutsideText &&
+                    activeElement === el &&
                     editor.selection &&
                     Range.equals(range, editor.selection)
                   ) {

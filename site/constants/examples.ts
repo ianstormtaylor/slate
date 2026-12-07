@@ -12,6 +12,7 @@ export const EXAMPLE_NAMES_AND_PATHS = [
   ['Hovering Toolbar', 'hovering-toolbar'],
   ['Huge Document', 'huge-document'],
   ['Images', 'images'],
+  ['Inline Void Input', 'inline-void-input'],
   ['Inlines', 'inlines'],
   ['Input Events', 'input-events'],
   ['Insert Text Noop', 'insert-text-noop'],
@@ -32,6 +33,7 @@ export const EXAMPLE_NAMES_AND_PATHS = [
 
 export const HIDDEN_EXAMPLES = [
   'android-tests',
+  'inline-void-input',
   'input-events',
   'insert-text-noop',
 ] as const
