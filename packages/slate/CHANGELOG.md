@@ -1,5 +1,13 @@
 # slate
 
+## 0.147.8
+
+### Patch Changes
+
+- [#6384](https://github.com/ianstormtaylor/slate/pull/6384) [`380edaa`](https://github.com/ianstormtaylor/slate/commit/380edaadbe6b706835ef0fea51ba3f5221214303) Thanks [@itisrmk](https://github.com/itisrmk)! - Fix `isDeepEqual` treating an array and an object with the same entries (such as `[]` and `{}`) as equal, which made `Transforms.setChildren` skip the property change and normalization merge text nodes whose properties differed.
+
+- [#6386](https://github.com/ianstormtaylor/slate/pull/6386) [`273525f`](https://github.com/ianstormtaylor/slate/commit/273525f1a32781e12dd9ba50de6125d1f0b4305c) Thanks [@farisbasha](https://github.com/farisbasha)! - Moving or deleting by character now treats CR LF as one character and always breaks around other line breaks and control characters (UAX #29 GB3, GB4 and GB5), so deleting backward after `\r\n` removes both, and a combining mark after a newline is no longer deleted together with it.
+
 ## 0.147.7
 
 ### Patch Changes
