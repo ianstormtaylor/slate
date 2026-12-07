@@ -1,5 +1,13 @@
 # slate-react
 
+## 0.147.9
+
+### Patch Changes
+
+- [#6391](https://github.com/ianstormtaylor/slate/pull/6391) [`b03cdff`](https://github.com/ianstormtaylor/slate/commit/b03cdff7fe7b4ebff2b0fb66c570a3e5e525c57d) Thanks [@dylans](https://github.com/dylans)! - Keep typed characters in an input inside an inline void. The editor no longer moves the browser selection back into Slate text while another element inside the editor has focus.
+
+- [#6390](https://github.com/ianstormtaylor/slate/pull/6390) [`7cdbd12`](https://github.com/ianstormtaylor/slate/commit/7cdbd128c00791c94bca5c1dc509dc3416d4b85e) Thanks [@puzi12138](https://github.com/puzi12138)! - Preserve a newer browser selection when the editor renders before the browser dispatches `selectionchange`. This prevents rapid Shift+Arrow navigation from losing a character of the selection.
+
 ## 0.147.7
 
 ### Patch Changes
