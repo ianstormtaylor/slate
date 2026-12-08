@@ -3,8 +3,15 @@ import { Editor, Text, Path, Element, Node } from 'slate'
 
 import { ReactEditor, useSlateStatic } from '..'
 import { useIsomorphicLayoutEffect } from '../hooks/use-isomorphic-layout-effect'
-import { IS_ANDROID, IS_COMPOSING, IS_FIREFOX, DOMText } from 'slate-dom'
+import {
+  IS_ANDROID,
+  IS_CHROME,
+  IS_COMPOSING,
+  IS_FIREFOX,
+  DOMText,
+} from 'slate-dom'
 import { MARK_PLACEHOLDER_SYMBOL } from 'slate-dom'
+import { insertAtCaret } from '../utils/insert-at-caret'
 
 /**
  * Leaf content strings.
@@ -94,6 +101,19 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
         if (composingNode && ref.current.contains(composingNode)) {
           return
         }
+      }
+
+      // COMPAT: Assigning `textContent` replaces the text node, so Chromium
+      // moves the caret out of the leaf and Slate has to write it back, which
+      // forces a layout on both sides of the keystroke. Inserting into the
+      // existing node keeps the caret the browser already advanced. Only plain
+      // insertions at a collapsed caret take this path.
+      if (
+        IS_CHROME &&
+        !isTrailing &&
+        insertAtCaret(editor, ref.current, textWithTrailing)
+      ) {
+        return
       }
 
       ref.current.textContent = textWithTrailing
