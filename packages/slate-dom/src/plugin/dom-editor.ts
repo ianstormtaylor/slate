@@ -1190,7 +1190,16 @@ export const DOMEditor: DOMEditorInterface = {
         // (2020/08/08)
         // https://bugs.chromium.org/p/chromium/issues/detail?id=447523
         // IsCollapsed might not work in firefox, but this will
-        if ((IS_CHROME && hasShadowRoot(anchorNode)) || IS_FIREFOX) {
+        // Reading `isCollapsed` asks the browser for the current range, which
+        // forces a layout in Chromium: a single read took 69-73ms on a long
+        // document, and this runs on every selection change. A selection with
+        // one range is collapsed exactly when its endpoints are equal, so
+        // compare the endpoints that were read above instead.
+        if (
+          domRange.rangeCount === 1 ||
+          (IS_CHROME && hasShadowRoot(anchorNode)) ||
+          IS_FIREFOX
+        ) {
           isCollapsed =
             domRange.anchorNode === domRange.focusNode &&
             domRange.anchorOffset === domRange.focusOffset
