@@ -3,8 +3,15 @@ import { Editor, Text, Path, Element, Node } from 'slate'
 
 import { ReactEditor, useSlateStatic } from '..'
 import { useIsomorphicLayoutEffect } from '../hooks/use-isomorphic-layout-effect'
-import { IS_ANDROID, IS_COMPOSING, IS_FIREFOX, DOMText } from 'slate-dom'
-import { MARK_PLACEHOLDER_SYMBOL } from 'slate-dom'
+import {
+  DOMText,
+  getSelection,
+  IS_ANDROID,
+  IS_CHROME,
+  IS_COMPOSING,
+  IS_FIREFOX,
+  MARK_PLACEHOLDER_SYMBOL,
+} from 'slate-dom'
 
 /**
  * Leaf content strings.
@@ -67,6 +74,7 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
     return `${text ?? ''}${isTrailing ? '\n' : ''}`
   }
   const [initialText] = useState(getTextContent)
+  const previousText = useRef(initialText)
 
   // This is the actual text rendering boundary where we interface with the DOM
   // The text is not rendered as part of the virtual DOM, as since we handle basic character insertions natively,
@@ -80,6 +88,8 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
   useIsomorphicLayoutEffect(() => {
     // null coalescing text to make sure we're not outputing "null" as a string in the extreme case it is nullish at runtime
     const textWithTrailing = getTextContent()
+    const textChanged = previousText.current !== textWithTrailing
+    previousText.current = textWithTrailing
 
     if (ref.current && ref.current.textContent !== textWithTrailing) {
       // On Android the DOM intentionally runs ahead of the value while the IME
@@ -90,6 +100,23 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
       if (IS_ANDROID && IS_COMPOSING.get(editor)) {
         const composingNode =
           ReactEditor.getWindow(editor).getSelection()?.anchorNode
+
+        if (composingNode && ref.current.contains(composingNode)) {
+          return
+        }
+      }
+
+      // A host render can run while Chromium is still composing in this leaf.
+      // If its model text is unchanged, leave the browser-owned text node intact.
+      if (
+        IS_CHROME &&
+        !IS_ANDROID &&
+        !textChanged &&
+        IS_COMPOSING.get(editor)
+      ) {
+        const composingNode = getSelection(
+          ReactEditor.findDocumentOrShadowRoot(editor)
+        )?.anchorNode
 
         if (composingNode && ref.current.contains(composingNode)) {
           return
