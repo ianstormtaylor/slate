@@ -7,7 +7,6 @@ import {
   DOMText,
   getSelection,
   IS_ANDROID,
-  IS_CHROME,
   IS_COMPOSING,
   IS_FIREFOX,
   MARK_PLACEHOLDER_SYMBOL,
@@ -92,32 +91,13 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
     previousText.current = textWithTrailing
 
     if (ref.current && ref.current.textContent !== textWithTrailing) {
-      // On Android the DOM intentionally runs ahead of the value while the IME
-      // composes, since input is buffered as pending diffs. Writing
-      // `textContent` here would replace the text node the composition lives in
-      // and cancel it; the pending diffs reconcile this span when the
-      // composition ends.
-      if (IS_ANDROID && IS_COMPOSING.get(editor)) {
-        const composingNode =
-          ReactEditor.getWindow(editor).getSelection()?.anchorNode
-
-        if (composingNode && ref.current.contains(composingNode)) {
-          return
-        }
-      }
-
-      // A host render can run while Chromium is still composing in this leaf.
-      // If its model text is unchanged, leave the browser-owned text node intact.
-      if (
-        IS_CHROME &&
-        !IS_ANDROID &&
-        !textChanged &&
-        IS_COMPOSING.get(editor)
-      ) {
-        const composingNode = getSelection(
-          ReactEditor.findDocumentOrShadowRoot(editor)
-        )?.anchorNode
-
+      // Preserve the browser-owned text while composing in this leaf. Android
+      // buffers input as pending diffs, so its DOM can run ahead of model edits.
+      if (IS_COMPOSING.get(editor) && (IS_ANDROID || !textChanged)) {
+        const selection = IS_ANDROID
+          ? ReactEditor.getWindow(editor).getSelection()
+          : getSelection(ReactEditor.findDocumentOrShadowRoot(editor))
+        const composingNode = selection?.anchorNode
         if (composingNode && ref.current.contains(composingNode)) {
           return
         }
