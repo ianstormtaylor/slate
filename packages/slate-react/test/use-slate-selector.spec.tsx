@@ -28,7 +28,7 @@ describe('useSlateSelector', () => {
     )
 
     // One call in the render body, and one call in the effect
-    expect(callback1).toBeCalledTimes(2)
+    expect(callback1).toHaveBeenCalledTimes(2)
 
     const firstResult = result.current
 
@@ -37,22 +37,22 @@ describe('useSlateSelector', () => {
     })
 
     // The new call is from the effect
-    expect(callback1).toBeCalledTimes(3)
+    expect(callback1).toHaveBeenCalledTimes(3)
 
     // Return values should have referential equality because of the custom equality function
     expect(firstResult).toBe(result.current)
 
     // Callback 2 has not been used yet
-    expect(callback2).toBeCalledTimes(0)
+    expect(callback2).toHaveBeenCalledTimes(0)
 
     // Re-render with new function identity
     rerender({ callback: callback2 })
 
     // Callback 1 is not called
-    expect(callback1).toBeCalledTimes(3)
+    expect(callback1).toHaveBeenCalledTimes(3)
 
     // Callback 2 is used instead
-    expect(callback2).toBeCalledTimes(1)
+    expect(callback2).toHaveBeenCalledTimes(1)
 
     // Return values should have referential equality because of the custom equality function
     expect(firstResult).toBe(result.current)
