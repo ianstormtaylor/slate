@@ -8,8 +8,6 @@
     "glob@^13.0.6": "^14.0.6",
     "mocha/glob": "^14.0.6",
     "mocha/minimatch": "^11.0.10",
-    "node-gyp/tar": "^8.1.3",
-    "node-gyp@npm:latest": "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-npm-13.1.0-f9d5b0b5a3.patch",
     "postcss": "^8.5.26",
     "serialize-javascript": "^7.1.0",
     "test-exclude/glob": "^14.0.6",
