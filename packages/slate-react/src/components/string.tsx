@@ -94,9 +94,9 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
       // Preserve the browser-owned text while composing in this leaf. Android
       // buffers input as pending diffs, so its DOM can run ahead of model edits.
       if (IS_COMPOSING.get(editor) && (IS_ANDROID || !textChanged)) {
-        const selection = IS_ANDROID
-          ? ReactEditor.getWindow(editor).getSelection()
-          : getSelection(ReactEditor.findDocumentOrShadowRoot(editor))
+        const selection = getSelection(
+          ReactEditor.findDocumentOrShadowRoot(editor)
+        )
         const composingNode = selection?.anchorNode
         if (composingNode && ref.current.contains(composingNode)) {
           return

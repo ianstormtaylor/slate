@@ -113,7 +113,12 @@ test('preserves the Android composing node while model edits are buffered', asyn
   expect(leaf.textContent).toBe('!正文')
 })
 
-test('uses the selection inside a shadow root to protect the composing leaf', () => {
+test.each([false, true])('keeps shadow preedit (Android: %s)', isAndroid => {
+  jest.replaceProperty(
+    jest.requireMock<typeof SlateDOM>('slate-dom'),
+    'IS_ANDROID',
+    isAndroid
+  )
   const host = document.createElement('div')
   document.body.appendChild(host)
   const shadowRoot = host.attachShadow({ mode: 'open' })
@@ -126,6 +131,7 @@ test('uses the selection inside a shadow root to protect the composing leaf', ()
     const getSelection = jest.fn(() => ({ anchorNode: nativeText }))
     Object.defineProperty(shadowRoot, 'getSelection', { value: getSelection })
     document.getSelection()!.collapse(host)
+    expect(document.getSelection()!.anchorNode).toBe(host)
     SlateDOM.IS_COMPOSING.set(editor, true)
     nativeText.appendData('pin')
 
