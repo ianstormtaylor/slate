@@ -1,5 +1,23 @@
 # slate
 
+## 0.147.8
+
+### Patch Changes
+
+- [#6384](https://github.com/ianstormtaylor/slate/pull/6384) [`380edaa`](https://github.com/ianstormtaylor/slate/commit/380edaadbe6b706835ef0fea51ba3f5221214303) Thanks [@itisrmk](https://github.com/itisrmk)! - Fix `isDeepEqual` treating an array and an object with the same entries (such as `[]` and `{}`) as equal, which made `Transforms.setChildren` skip the property change and normalization merge text nodes whose properties differed.
+
+- [#6386](https://github.com/ianstormtaylor/slate/pull/6386) [`273525f`](https://github.com/ianstormtaylor/slate/commit/273525f1a32781e12dd9ba50de6125d1f0b4305c) Thanks [@farisbasha](https://github.com/farisbasha)! - Moving or deleting by character now treats CR LF as one character and always breaks around other line breaks and control characters (UAX #29 GB3, GB4 and GB5), so deleting backward after `\r\n` removes both, and a combining mark after a newline is no longer deleted together with it.
+
+## 0.147.7
+
+### Patch Changes
+
+- [#6381](https://github.com/ianstormtaylor/slate/pull/6381) [`b7132c1`](https://github.com/ianstormtaylor/slate/commit/b7132c160e84e3135d51adec4621d6c8a099b1c8) Thanks [@adityajai119](https://github.com/adityajai119)! - Fix `isDeepEqual` treating keys that only exist on `Object.prototype` (such as `constructor`) as present on the first object.
+
+- [#6382](https://github.com/ianstormtaylor/slate/pull/6382) [`5a2bf1e`](https://github.com/ianstormtaylor/slate/commit/5a2bf1e36bd3ad3a94ac41cf48b4d1e250ddb551) Thanks [@adityajai119](https://github.com/adityajai119)! - Fix `Range.includes` returning `false` when the target range fully surrounds the range
+
+- [#6374](https://github.com/ianstormtaylor/slate/pull/6374) [`86a1820`](https://github.com/ianstormtaylor/slate/commit/86a18205015be8dd469c865228eb4aa1ece24e23) Thanks [@NotAFlightRisk](https://github.com/NotAFlightRisk)! - `Range.surrounds` now returns `true` for a backward target inside the range, such as a selection made from right to left.
+
 ## 0.147.4
 
 ### Patch Changes

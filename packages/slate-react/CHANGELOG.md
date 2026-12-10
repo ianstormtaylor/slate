@@ -1,5 +1,27 @@
 # slate-react
 
+## 0.147.9
+
+### Patch Changes
+
+- [#6391](https://github.com/ianstormtaylor/slate/pull/6391) [`b03cdff`](https://github.com/ianstormtaylor/slate/commit/b03cdff7fe7b4ebff2b0fb66c570a3e5e525c57d) Thanks [@dylans](https://github.com/dylans)! - Keep typed characters in an input inside an inline void. The editor no longer moves the browser selection back into Slate text while another element inside the editor has focus.
+
+- [#6390](https://github.com/ianstormtaylor/slate/pull/6390) [`7cdbd12`](https://github.com/ianstormtaylor/slate/commit/7cdbd128c00791c94bca5c1dc509dc3416d4b85e) Thanks [@puzi12138](https://github.com/puzi12138)! - Preserve a newer browser selection when the editor renders before the browser dispatches `selectionchange`. This prevents rapid Shift+Arrow navigation from losing a character of the selection.
+
+## 0.147.7
+
+### Patch Changes
+
+- [#6376](https://github.com/ianstormtaylor/slate/pull/6376) [`6a03708`](https://github.com/ianstormtaylor/slate/commit/6a037082f5c38820ab09662f56410d33bf280fa9) Thanks [@LexaTang](https://github.com/LexaTang)! - Discard queued deferred selector callbacks when their subscriptions are removed.
+
+- [#6378](https://github.com/ianstormtaylor/slate/pull/6378) [`7f015d6`](https://github.com/ianstormtaylor/slate/commit/7f015d6483d1e74640e891f726519f42bb6bbe1a) Thanks [@karudo](https://github.com/karudo)! - `Editable` no longer throws `Cannot resolve a Slate range from DOM range` when it re-syncs a stale selection of a focused editor while the page has no DOM selection: the re-sync now uses `ReactEditor.resolveSlateRange`, which returns `null` for an empty selection, instead of `toSlateRange` with `suppressThrow`, which still throws there.
+
+## 0.147.6
+
+### Patch Changes
+
+- [#6364](https://github.com/ianstormtaylor/slate/pull/6364) [`6f00413`](https://github.com/ianstormtaylor/slate/commit/6f004138c4b1ab48949352de53713628407d1165) Thanks [@dannelundqvist](https://github.com/dannelundqvist)! - Copy and cut now use the selection the user just made. Selection changes reach `editor.selection` a little later than they happen, and copy and cut wrote the clipboard from `editor.selection`, so a copy straight after selecting, such as Ctrl+A followed at once by Ctrl+C, could copy the previous selection or nothing at all. Copy and cut now process any pending selection change first, before an `onCopy` or `onCut` handler runs.
+
 ## 0.147.5
 
 ### Patch Changes

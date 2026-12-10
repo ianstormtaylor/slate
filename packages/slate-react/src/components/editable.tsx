@@ -367,6 +367,13 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
     const editor = useSlate()
     // Rerender editor when composition status changed
     const [isComposing, setIsComposing] = useState(false)
+    const setComposing = useCallback(
+      (composing: boolean) => {
+        setIsComposing(composing)
+        IS_COMPOSING.set(editor, composing)
+      },
+      [editor]
+    )
     useIsomorphicLayoutEffect(() => {
       EDITOR_TO_COMPOSING.set(editor, isComposing)
       return () => {
@@ -376,6 +383,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
     const ref = useRef<HTMLDivElement | null>(null)
     const previousChildren = useRef(editor.children)
     const previousSelection = useRef(editor.selection)
+    const lastDOMSelection = useRef<Range | null>(null)
     const pendingInputScroll = useRef(false)
     const pendingNavigationScroll = useRef(false)
     const deferredOperations = useRef<DeferredOperation[]>([])
@@ -448,6 +456,17 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
     const androidInputManagerRef = useRef<
       AndroidInputManager | null | undefined
     >(undefined)
+
+    const selectFromDOM = useCallback(
+      (range: Range) => {
+        Transforms.select(editor, range)
+        lastDOMSelection.current =
+          editor.selection && Range.equals(editor.selection, range)
+            ? editor.selection
+            : null
+      },
+      [editor]
+    )
 
     // Listen on the native `selectionchange` event to be able to update any time
     // the selection changes. This is required because React's `onSelect` is leaky
@@ -535,12 +554,13 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
 
                   if (
                     isCaretOutsideText &&
+                    activeElement === el &&
                     editor.selection &&
                     Range.equals(range, editor.selection)
                   ) {
                     restoreDomSelection(editor, domSelection, state)
                   } else {
-                    Transforms.select(editor, range)
+                    selectFromDOM(range)
                   }
                 } else {
                   androidInputManager?.handleUserSelect(range)
@@ -554,7 +574,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
             }
           }
         }, 100),
-      [editor, readOnly, state]
+      [editor, readOnly, selectFromDOM, state]
     )
 
     const scheduleOnDOMSelectionChange = useMemo(
@@ -577,6 +597,39 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
       scheduleOnDOMSelectionChange,
     })
 
+    const readUnsyncedSelection = useCallback(
+      (domSelection: Selection | null) => {
+        const androidInputManager = androidInputManagerRef.current
+
+        if (
+          !domSelection ||
+          state.isUpdatingSelection ||
+          state.isDraggingInternally ||
+          ReactEditor.isComposing(editor) ||
+          androidInputManager?.hasPendingChanges() ||
+          androidInputManager?.isFlushing() ||
+          IS_NODE_MAP_DIRTY.get(editor)
+        ) {
+          return null
+        }
+
+        if (
+          !ReactEditor.hasSelectableTarget(editor, domSelection.anchorNode) ||
+          !ReactEditor.hasTarget(editor, domSelection.focusNode)
+        ) {
+          return null
+        }
+
+        const range = ReactEditor.toSlateRange(editor, domSelection, {
+          exactMatch: false,
+          suppressThrow: true,
+        })
+
+        return range ? { range, basedOn: editor.selection } : null
+      },
+      [editor, state]
+    )
+
     useIsomorphicLayoutEffect(() => {
       // Update element-related weak maps with the DOM element ref.
       let window
@@ -595,12 +648,18 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
       pendingInputScroll.current = false
       const scrollForNavigation = pendingNavigationScroll.current
       pendingNavigationScroll.current = false
+      const contentChanged = previousChildren.current !== editor.children
       const selectionChangedByInput =
-        ((scrollForInput && previousChildren.current !== editor.children) ||
-          scrollForNavigation) &&
+        ((scrollForInput && contentChanged) || scrollForNavigation) &&
         !!selection &&
         (!previousSelection.current ||
           !Range.equals(previousSelection.current, selection))
+      const canReadNewerDOMSelection =
+        !IS_ANDROID &&
+        !contentChanged &&
+        !!selection &&
+        (selection === previousSelection.current ||
+          selection === lastDOMSelection.current)
       previousChildren.current = editor.children
       previousSelection.current = selection
       const root = ReactEditor.findDocumentOrShadowRoot(editor)
@@ -688,14 +747,20 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
         // but Slate's value is not being updated through any operation
         // and thus it doesn't transform selection on its own
         if (selection && !ReactEditor.hasRange(editor, selection)) {
-          editor.selection = ReactEditor.toSlateRange(editor, domSelection, {
-            exactMatch: false,
-            suppressThrow: true,
-          })
+          editor.selection = ReactEditor.resolveSlateRange(editor, domSelection)
           return
         }
 
-        const pending = state.pendingSelection
+        // The live selection may have advanced again before selectionchange
+        // fires. Respect it when no content or programmatic selection changed.
+        const pending =
+          !forceChange &&
+          canReadNewerDOMSelection &&
+          root.activeElement === editorElement &&
+          isInSlateText(anchorNode) &&
+          isInSlateText(focusNode)
+            ? readUnsyncedSelection(domSelection) ?? state.pendingSelection
+            : state.pendingSelection
         state.pendingSelection = null
 
         if (
@@ -704,7 +769,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
           pending.basedOn === selection &&
           !(selection && Range.equals(pending.range, selection))
         ) {
-          Transforms.select(editor, pending.range)
+          selectFromDOM(pending.range)
           return
         }
 
@@ -1113,8 +1178,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                 // won't be updated properly.
                 // https://www.w3.org/TR/input-events-2/
                 if (ReactEditor.isComposing(editor)) {
-                  setIsComposing(false)
-                  IS_COMPOSING.set(editor, false)
+                  setComposing(false)
                 }
               }
 
@@ -1171,6 +1235,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
         compositionDOM,
         flushDOMSelectionChange,
         readOnly,
+        setComposing,
       ]
     )
 
@@ -1221,53 +1286,14 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
       // <textarea> elements are appended to the DOM, causing
       // `editor.selection` to be overwritten in some circumstances.
       // (2025/01/16) https://issues.chromium.org/issues/389368412
-      const readUnsyncedSelection = () => {
-        const androidInputManager = androidInputManagerRef.current
-
-        if (
-          state.isUpdatingSelection ||
-          state.isDraggingInternally ||
-          ReactEditor.isComposing(editor) ||
-          androidInputManager?.hasPendingChanges() ||
-          androidInputManager?.isFlushing() ||
-          IS_NODE_MAP_DIRTY.get(editor)
-        ) {
-          return null
-        }
-
-        const domSelection = getSelection(
-          ReactEditor.findDocumentOrShadowRoot(editor)
-        )
-
-        if (
-          !domSelection ||
-          !(
-            ReactEditor.hasEditableTarget(editor, domSelection.anchorNode) ||
-            ReactEditor.isTargetInsideNonReadonlyVoid(
-              editor,
-              domSelection.anchorNode
-            )
-          ) ||
-          !ReactEditor.hasTarget(editor, domSelection.focusNode)
-        ) {
-          return null
-        }
-
-        const range = ReactEditor.toSlateRange(editor, domSelection, {
-          exactMatch: false,
-          suppressThrow: true,
-        })
-
-        return range ? { range, basedOn: editor.selection } : null
-      }
-
       const onSelectionChange = ({ target }: Event) => {
         const targetElement = target instanceof HTMLElement ? target : null
         const targetTagName = targetElement?.tagName
         if (targetTagName === 'INPUT' || targetTagName === 'TEXTAREA') {
           return
         }
-        state.pendingSelection = readUnsyncedSelection()
+        const root = ReactEditor.findDocumentOrShadowRoot(editor)
+        state.pendingSelection = readUnsyncedSelection(getSelection(root))
         scheduleOnDOMSelectionChange()
       }
 
@@ -1308,7 +1334,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
         window.document.removeEventListener('dragend', stoppedDragging)
         window.document.removeEventListener('drop', stoppedDragging)
       }
-    }, [editor, scheduleOnDOMSelectionChange, state])
+    }, [editor, readUnsyncedSelection, scheduleOnDOMSelectionChange, state])
 
     const decorations = decorate([editor, []])
     const decorateContext = useDecorateContext(decorate)
@@ -1571,6 +1597,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                     editor,
                     compositionDOM,
                     nativeFormatDOM,
+                    state,
                   ]
                 )}
                 onBlur={useCallback(
@@ -1800,8 +1827,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                     }
                     if (ReactEditor.hasSelectableTarget(editor, event.target)) {
                       Promise.resolve().then(() => {
-                        setIsComposing(false)
-                        IS_COMPOSING.set(editor, false)
+                        setComposing(false)
                       })
 
                       androidInputManagerRef.current?.handleCompositionEnd(
@@ -1865,6 +1891,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                     attributes.onCompositionEnd,
                     editor,
                     compositionDOM,
+                    setComposing,
                   ]
                 )}
                 onCompositionUpdate={useCallback(
@@ -1880,12 +1907,16 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                       !isDOMEventTargetInput(event)
                     ) {
                       if (!ReactEditor.isComposing(editor)) {
-                        setIsComposing(true)
-                        IS_COMPOSING.set(editor, true)
+                        setComposing(true)
                       }
                     }
                   },
-                  [readOnly, attributes.onCompositionUpdate, editor]
+                  [
+                    readOnly,
+                    attributes.onCompositionUpdate,
+                    editor,
+                    setComposing,
+                  ]
                 )}
                 onCompositionStart={useCallback(
                   (event: React.CompositionEvent<HTMLDivElement>) => {
@@ -1939,6 +1970,13 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                   (event: React.ClipboardEvent<HTMLDivElement>) => {
                     if (
                       ReactEditor.hasSelectableTarget(editor, event.target) &&
+                      !isDOMEventTargetInput(event)
+                    ) {
+                      flushDOMSelectionChange()
+                    }
+
+                    if (
+                      ReactEditor.hasSelectableTarget(editor, event.target) &&
                       !isEventHandled(event, attributes.onCopy) &&
                       !isDOMEventTargetInput(event)
                     ) {
@@ -1950,13 +1988,20 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                       )
                     }
                   },
-                  [attributes.onCopy, editor]
+                  [attributes.onCopy, editor, flushDOMSelectionChange]
                 )}
                 onCut={useCallback(
                   (event: React.ClipboardEvent<HTMLDivElement>) => {
                     if (readOnly) {
                       isEventHandled(event, attributes.onCut)
                       return
+                    }
+
+                    if (
+                      ReactEditor.hasSelectableTarget(editor, event.target) &&
+                      !isDOMEventTargetInput(event)
+                    ) {
+                      flushDOMSelectionChange()
                     }
 
                     if (
@@ -1988,7 +2033,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                       }
                     }
                   },
-                  [readOnly, editor, attributes.onCut]
+                  [readOnly, editor, attributes.onCut, flushDOMSelectionChange]
                 )}
                 onDragOver={useCallback(
                   (event: React.DragEvent<HTMLDivElement>) => {
@@ -2195,8 +2240,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                         (nativeEvent.isComposing === false ||
                           isDeletingInVoid(editor, nativeEvent))
                       ) {
-                        IS_COMPOSING.set(editor, false)
-                        setIsComposing(false)
+                        setComposing(false)
                       }
 
                       if (
@@ -2564,7 +2608,7 @@ export const Editable: ForwardRefExoticComponent<EditableProps> = forwardRef(
                       }
                     }
                   },
-                  [readOnly, editor, attributes.onKeyDown]
+                  [readOnly, editor, attributes.onKeyDown, setComposing]
                 )}
                 onPaste={useCallback(
                   (event: React.ClipboardEvent<HTMLDivElement>) => {

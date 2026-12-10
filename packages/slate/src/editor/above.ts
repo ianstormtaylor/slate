@@ -17,7 +17,7 @@ export const above: EditorInterface['above'] = (editor, options = {}) => {
 
   let path = Editor.path(editor, at)
 
-  // If `at` is a Range that spans mulitple nodes, `path` will be their common ancestor.
+  // If `at` is a Range that spans multiple nodes, `path` will be their common ancestor.
   // Otherwise `path` will be a text node and/or the same as `at`, in which cases we want to start with its parent.
   if (!Location.isRange(at) || Path.equals(at.focus.path, at.anchor.path)) {
     if (path.length === 0) return

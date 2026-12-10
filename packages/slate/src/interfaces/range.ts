@@ -174,7 +174,8 @@ export const Range: RangeInterface = {
     if (!intersectionRange) {
       return false
     }
-    return Range.equals(intersectionRange, target)
+    const [start, end] = Range.edges(target)
+    return Range.equals(intersectionRange, { anchor: start, focus: end })
   },
 
   includes(range: Range, target: Location): boolean {
@@ -188,7 +189,7 @@ export const Range: RangeInterface = {
 
       const [rs, re] = Range.edges(range)
       const [ts, te] = Range.edges(target)
-      return Point.isBefore(rs, ts) && Point.isAfter(re, te)
+      return Point.isBefore(ts, rs) && Point.isAfter(te, re)
     }
 
     const [start, end] = Range.edges(range)

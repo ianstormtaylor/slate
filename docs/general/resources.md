@@ -38,6 +38,7 @@ These products use Slate, and can give you an idea of what's possible:
 - [Dropdeck](https://www.dropdeck.com/): Magically create beautiful slides — faster than ever
 - [Easy Email Pro](https://www.easyemail.pro/): A powerful, highly customizable email editor
 - [Eraser](https://www.tryeraser.com/): The Whiteboard for Engineering Teams
+- [Formstep](https://formstep.io/): Collect information from anyone, without the back-and-forth
 - [GitBook](https://www.gitbook.com/): Plan, centralize and share knowledge
 - [Discord](https://discord.com/): Text & voice channels to collaborate & share
 - [Grafana](https://grafana.com/): Operational dashboards for your data
@@ -69,7 +70,7 @@ These pre-packaged editors are built on top of Slate, and can be helpful to see 
 - [Chatterslate](https://github.com/chatterbugapp/chatterslate) helps teach language grammar and more
   at [Chatterbug](https://chatterbug.com).
 - [CoCalc](https://github.com/sagemathinc/cocalc/) Collaborative Calculation editor in the Cloud
-- [French Press Editor](https://github.com/roast-cms/french-press-editor) is a customizeable editor with offline
+- [French Press Editor](https://github.com/roast-cms/french-press-editor) is a customizable editor with offline
   support.
 - [Nossas Editor](http://slate-editor.bonde.org/) is a drop-in WYSIWYG editor.
 - [Notestamp](https://github.com/fortyoneplustwo/notestamp-editor-react): Synchronize your text entries to media using this rich text editor that inserts clickable stamps alongside text.
