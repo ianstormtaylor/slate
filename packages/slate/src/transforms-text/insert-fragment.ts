@@ -22,6 +22,7 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       voids = false,
       select = options.at == null,
       filter,
+      preserveBlockContainers = false,
     } = options
     let insertion: ReturnType<typeof getInsertionPoint> | undefined
     if (
@@ -160,6 +161,15 @@ export const insertFragment: TextTransforms['insertFragment'] = (
     const [, firstLeafPath] = Node.first({ children: fragment }, [])
     const [, lastLeafPath] = Node.last({ children: fragment }, [])
 
+    // A block that contains other blocks cannot be merged into the
+    // destination block without losing its structure, so with
+    // `preserveBlockContainers` it is inserted whole even when it holds the
+    // first or last leaf of the fragment.
+    const containsBlocks = (node: Element) =>
+      node.children.some(
+        child => Node.isElement(child) && Editor.isBlock(editor, child)
+      )
+
     // For each node in the fragment, determine what level of wrapping should
     // be kept. At minimum, all text nodes will be inserted, but if
     // `shouldInsert` returns true for some ancestor of a particular text node,
@@ -184,7 +194,8 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         Path.isAncestor(p, firstLeafPath) &&
         Node.isElement(n) &&
         !editor.isVoid(n) &&
-        !editor.isInline(n)
+        !editor.isInline(n) &&
+        !(preserveBlockContainers && containsBlocks(n))
       ) {
         return false
       }
@@ -196,7 +207,8 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         Path.isAncestor(p, lastLeafPath) &&
         Node.isElement(n) &&
         !editor.isVoid(n) &&
-        !editor.isInline(n)
+        !editor.isInline(n) &&
+        !(preserveBlockContainers && containsBlocks(n))
       ) {
         return false
       }

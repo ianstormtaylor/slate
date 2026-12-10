@@ -35,6 +35,15 @@ export interface TextInsertFragmentOptions {
   voids?: boolean
   batchDirty?: boolean
   filter?: InsertFragmentFilter
+  /**
+   * Keep the block structure of a fragment's first and last block when it
+   * contains other blocks. Defaults to `false`, which merges those blocks into
+   * the block around the insertion point and unwraps their text. When `true`,
+   * a table or a list that starts or ends the fragment is inserted whole and
+   * the destination block is split around it. Blocks that only contain text
+   * and inline nodes keep merging.
+   */
+  preserveBlockContainers?: boolean
 }
 
 export interface TextInsertTextOptions {
