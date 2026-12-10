@@ -201,4 +201,4 @@ Don't pass a server's response to an earlier save into `value` while the user is
 
 To change how values are applied, override `editor.setChildren`, for example wrapping it in `HistoryEditor.withoutSaving` for a stream. Undo still reverts only the user's own edits, since saved steps are moved past unsaved changes. Updates wait while the user is composing text or Android has pending input.
 
-See the [controlled value API](../libraries/slate-react/slate.md#propsvalue-descendant) and the [Controlled value example](https://www.slatejs.org/examples/controlled-value).
+See the [controlled value API](../api/slate-react/functions/Slate.md#value) and the [Controlled value example](https://www.slatejs.org/examples/controlled-value).
