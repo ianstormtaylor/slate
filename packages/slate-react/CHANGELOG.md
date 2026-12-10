@@ -1,5 +1,11 @@
 # slate-react
 
+## 0.147.11
+
+### Patch Changes
+
+- [#6399](https://github.com/ianstormtaylor/slate/pull/6399) [`ff46ae0`](https://github.com/ianstormtaylor/slate/commit/ff46ae0002525ed768c104df4918243f6acc4ec5) Thanks [@advance-hub](https://github.com/advance-hub)! - Preserve IME preedit text and its caret when the editor re-renders without changing the text of the composing leaf.
+
 ## 0.147.9
 
 ### Patch Changes
