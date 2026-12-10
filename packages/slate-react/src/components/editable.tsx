@@ -348,7 +348,12 @@ export const Editable = forwardRef(
           const el = ReactEditor.toDOMNode(editor, editor)
           const root = el.getRootNode()
 
-          if (!processing.current && IS_WEBKIT && root instanceof ShadowRoot) {
+          if (
+            !processing.current &&
+            IS_WEBKIT &&
+            root instanceof ShadowRoot &&
+            !ReactEditor.isComposing(editor)
+          ) {
             processing.current = true
 
             const active = getActiveElement()
@@ -1536,6 +1541,14 @@ export const Editable = forwardRef(
                     if (IS_WEBKIT) {
                       const domSelection = getSelection(root)
                       domSelection?.removeAllRanges()
+
+                      // COMPAT: Removing the selection while an input method is
+                      // composing makes Safari drop the composition without a
+                      // `compositionend` event. Clear the composing state, or the
+                      // editor ignores selection changes until the next key press.
+                      if (ReactEditor.isComposing(editor)) {
+                        setComposing(false)
+                      }
                     }
 
                     IS_FOCUSED.delete(editor)
@@ -1546,7 +1559,34 @@ export const Editable = forwardRef(
                     editor,
                     attributes.onBlur,
                     flushDOMSelectionChange,
+                    setComposing,
                   ]
+                )}
+                onMouseDown={useCallback(
+                  (event: React.MouseEvent<HTMLDivElement>) => {
+                    // COMPAT: WebKit on macOS ends an open composition when a
+                    // `mousedown` runs its default action. In a shadow root,
+                    // the re-render that `compositionend` triggers can come
+                    // after the click has moved the caret, and moves it back to
+                    // where the composition started. Clear the composing state
+                    // now, so the re-render happens before the caret moves. A
+                    // prevented `mousedown` keeps the composition open, and
+                    // WebKit on iOS and iPadOS doesn't end one on `mousedown`.
+                    // iPadOS reports a Mac user agent, so rule out touch
+                    // devices as well.
+                    if (
+                      !isEventHandled(event, attributes.onMouseDown) &&
+                      !event.isDefaultPrevented() &&
+                      IS_WEBKIT &&
+                      !IS_IOS &&
+                      !navigator.maxTouchPoints &&
+                      ReactEditor.isComposing(editor) &&
+                      ReactEditor.hasTarget(editor, event.target)
+                    ) {
+                      setComposing(false)
+                    }
+                  },
+                  [attributes.onMouseDown, editor, setComposing]
                 )}
                 onClick={useCallback(
                   (event: React.MouseEvent<HTMLDivElement>) => {
