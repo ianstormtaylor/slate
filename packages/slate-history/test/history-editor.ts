@@ -21,6 +21,75 @@ const undoAll = (editor: HistoryEditor) => {
 }
 
 describe('HistoryEditor', () => {
+  describe('rejected operations', () => {
+    const rejectInsert = (editor: HistoryEditor) => {
+      assert.throws(
+        () =>
+          Transforms.insertNodes(
+            editor,
+            { children: [{ text: 'x' }] },
+            { at: [3] }
+          ),
+        /past the end/
+      )
+    }
+
+    it('preserves the redo stack after an out-of-bounds insert', () => {
+      const editor = createTestEditor([{ children: [{ text: 'a' }] }])
+      Transforms.insertText(editor, 'b', { at: Editor.end(editor, []) })
+      editor.undo()
+      rejectInsert(editor)
+      assert.strictEqual(editor.history.undos.length, 0)
+      editor.redo()
+      assert.strictEqual(Editor.string(editor, []), 'ab')
+    })
+
+    it('removes only the rejected operation from a merged batch', () => {
+      const editor = createTestEditor([{ children: [{ text: 'a' }] }])
+      Transforms.insertText(editor, 'b', { at: Editor.end(editor, []) })
+      rejectInsert(editor)
+      assert.strictEqual(editor.history.undos[0].operations.length, 1)
+      editor.undo()
+      editor.redo()
+      assert.strictEqual(Editor.string(editor, []), 'ab')
+    })
+
+    it('preserves the oldest batch and a pending split at the history limit', () => {
+      const editor = createTestEditor([{ children: [{ text: '' }] }])
+      HistoryEditor.withoutMerging(editor, () => {
+        for (let i = 0; i < 100; i++) {
+          Transforms.insertText(editor, 'a', { at: Editor.end(editor, []) })
+        }
+      })
+      const before = editor.history.undos.slice()
+      HistoryEditor.withNewBatch(editor, () => {
+        rejectInsert(editor)
+        assert.strictEqual(HistoryEditor.isSplittingOnce(editor), true)
+      })
+      assert.deepStrictEqual(editor.history.undos, before)
+    })
+
+    it('keeps an applied operation if normalization throws afterwards', () => {
+      const editor = createTestEditor([{ children: [{ text: 'a' }] }])
+      const normalize = editor.normalizeNode
+      editor.normalizeNode = boom
+      assert.throws(
+        () =>
+          editor.apply({
+            type: 'insert_text',
+            path: [0, 0],
+            offset: 1,
+            text: 'b',
+          }),
+        /boom/
+      )
+      editor.normalizeNode = normalize
+      assert.strictEqual(Editor.string(editor, []), 'ab')
+      editor.undo()
+      assert.strictEqual(Editor.string(editor, []), 'a')
+    })
+  })
+
   describe('withMerging', () => {
     it('restores the merging flag when fn throws', () => {
       const editor = withHistory(createEditor())
