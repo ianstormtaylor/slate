@@ -1,0 +1,20 @@
+import { Point } from 'slate'
+
+export const input = {
+  path: [0, 0],
+  offset: 1,
+  key: 'cursor',
+}
+export const test = value => {
+  return Point.transform(value, {
+    type: 'insert_text',
+    path: [0, 0],
+    offset: 0,
+    text: 'a',
+  })
+}
+export const output = {
+  path: [0, 0],
+  offset: 2,
+  key: 'cursor',
+}
