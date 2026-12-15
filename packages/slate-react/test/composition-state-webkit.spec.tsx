@@ -21,16 +21,24 @@ Object.defineProperty(HTMLElement.prototype, 'isContentEditable', {
   },
 })
 
+let shadowHost: HTMLElement | undefined
+
 afterEach(() => {
   jest.restoreAllMocks()
   delete (window.navigator as { maxTouchPoints?: number }).maxTouchPoints
+  delete (document as { execCommand?: unknown }).execCommand
+  shadowHost?.remove()
+  shadowHost = undefined
 })
 
 const initialValue: Descendant[] = [
   { type: 'paragraph', children: [{ text: 'hello world' }] } as Descendant,
 ]
 
-const setup = (props: React.ComponentProps<typeof Editable> = {}) => {
+const setup = (
+  props: React.ComponentProps<typeof Editable> = {},
+  container?: HTMLElement
+) => {
   const editor = withReact(createEditor())
   const composing: boolean[] = []
   const ComposingProbe = () => {
@@ -54,7 +62,8 @@ const setup = (props: React.ComponentProps<typeof Editable> = {}) => {
         )}
         {...props}
       />
-    </Slate>
+    </Slate>,
+    container && { container }
   )
   const textbox = getByRole('textbox')
   const chip = getByTestId('chip')
@@ -184,5 +193,45 @@ describe('composition state in WebKit', () => {
     })
 
     expect(isComposing()).toEqual(idleState)
+  })
+})
+
+describe('shadow root selection workaround in WebKit', () => {
+  const setupInShadowRoot = () => {
+    shadowHost = document.createElement('div')
+    document.body.appendChild(shadowHost)
+    const container = document.createElement('div')
+    shadowHost.attachShadow({ mode: 'open' }).appendChild(container)
+
+    // jsdom does not implement `execCommand`.
+    const execCommand = jest.fn()
+    document.execCommand = execCommand
+
+    return { ...setup({}, container), execCommand }
+  }
+
+  // The editor handles `selectionchange` at most once per 100 ms.
+  const selectionChange = async () => {
+    await act(async () => {
+      fireEvent(document, new Event('selectionchange'))
+      await new Promise(resolve => setTimeout(resolve, 150))
+    })
+  }
+
+  test('selectionchange outside a composition reads the selection with execCommand', async () => {
+    const { execCommand } = setupInShadowRoot()
+
+    await selectionChange()
+
+    expect(execCommand).toHaveBeenCalledWith('indent')
+  })
+
+  test('selectionchange during a composition leaves execCommand alone', async () => {
+    const { textbox, execCommand } = setupInShadowRoot()
+
+    await startComposition(textbox)
+    await selectionChange()
+
+    expect(execCommand).not.toHaveBeenCalled()
   })
 })
