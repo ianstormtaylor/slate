@@ -7,7 +7,6 @@ import {
   Scrubber,
   Text,
 } from '../interfaces'
-import { BLOCK_ROOTS } from './weak-maps'
 
 export const insertChildren = <T>(
   children: T[],
@@ -98,8 +97,7 @@ export const modifyLeaf = (
   root: Ancestor,
   path: Path,
   f: (leaf: Text) => Text
-) => {
-  const children = root.children
+) =>
   modifyDescendant(root, path, node => {
     if (!Node.isText(node)) {
       throw new Error(
@@ -111,10 +109,3 @@ export const modifyLeaf = (
 
     return f(node)
   })
-
-  // Editing a leaf below a block cannot turn a top-level block into text.
-  // Structural edits produce unmarked arrays, even within a normalization batch.
-  if (path.length > 1 && BLOCK_ROOTS.has(children)) {
-    BLOCK_ROOTS.set(root.children, 'text')
-  }
-}

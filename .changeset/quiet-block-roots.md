@@ -2,4 +2,4 @@
 'slate': patch
 ---
 
-Avoid rechecking every top-level block after text edits when using Slate's default `isInline`. Forced normalization and custom inline rules still check the full root.
+Speed up normalization of large block lists while still checking every child and honoring custom `isInline` rules.

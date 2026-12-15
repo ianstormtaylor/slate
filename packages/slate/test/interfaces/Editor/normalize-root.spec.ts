@@ -1,103 +1,75 @@
 import assert from 'assert'
-import { createEditor, Editor, Node, Transforms } from 'slate'
+import { createEditor, Editor, Transforms } from 'slate'
 
 const block = (text: string) => ({ children: [{ text }] })
 
+const setup = () => {
+  const editor = createEditor()
+  editor.children = [block('a'), block('b')]
+  Editor.normalize(editor, { force: true })
+  Transforms.select(editor, Editor.end(editor, [0]))
+  return editor
+}
+
 describe('root normalization after text edits', () => {
-  it('still visits the root without rereading unrelated blocks', () => {
-    const editor = createEditor()
-    let reads = 0
-    const sibling = Object.defineProperty(block('other'), 'text', {
-      get() {
-        reads++
-        return undefined
-      },
-    })
-    editor.children = [block('a'), sibling]
-    Editor.normalize(editor, { force: true })
-    Transforms.select(editor, Editor.end(editor, [0]))
+  it('still calls the root normalizer for inserts and removals', () => {
+    const editor = setup()
     const { normalizeNode } = editor
-    let roots = 0
+    let visits = 0
     editor.normalizeNode = (entry, options) => {
-      if (entry[0] === editor) roots++
+      if (entry[0] === editor) visits++
       normalizeNode(entry, options)
     }
-
-    reads = 0
-    editor.insertText('b')
-    editor.apply({ type: 'remove_text', path: [0, 0], offset: 1, text: 'b' })
-    assert.strictEqual(roots, 2)
-    assert.strictEqual(reads, 0)
-    assert.strictEqual(Node.string(editor.children[0]), 'a')
+    editor.insertText('!')
+    editor.deleteBackward('character')
+    assert.strictEqual(visits, 2)
+    assert.deepStrictEqual(editor.children, [block('a'), block('b')])
   })
 
-  it('checks the first edit and edits after replacing children', () => {
-    const editor = createEditor()
-    for (const text of ['a', 'b']) {
-      editor.children = [block(text), { text: 'invalid' }]
-      editor.apply({ type: 'insert_text', path: [0, 0], offset: 1, text: '!' })
-      assert.deepStrictEqual(editor.children, [block(`${text}!`)])
-    }
+  it('removes even empty text when the root array is reused', () => {
+    const editor = setup()
+    editor.children[1] = { text: '' }
+    editor.insertText('!')
+    assert.deepStrictEqual(editor.children, [block('a!')])
   })
 
-  it('checks structural changes before or during deferred normalization', () => {
-    const editor = createEditor()
-    editor.children = [block('a')]
-    Editor.normalize(editor, { force: true })
-    const insertInvalid = () =>
-      editor.apply({ type: 'insert_node', path: [1], node: { text: 'x' } })
+  it('recognizes only string text on a sibling modified in place', () => {
+    const editor = setup()
+    const sibling = editor.children[1]
+    Object.assign(sibling, { text: 42 })
+    editor.insertText('!')
+    assert.strictEqual(editor.children[1], sibling)
+    Object.assign(sibling, { text: 'invalid' })
+    editor.insertText('!')
+    assert.deepStrictEqual(editor.children, [block('a!!')])
+  })
 
+  it('repairs structural changes between batched text edits', () => {
+    const editor = setup()
     Editor.withoutNormalizing(editor, () => {
-      insertInvalid()
-      editor.apply({ type: 'insert_text', path: [0, 0], offset: 1, text: 'b' })
+      editor.insertText('!')
+      Transforms.insertNodes(editor, { text: 'invalid' }, { at: [1] })
+      editor.insertText('?')
     })
-    assert.deepStrictEqual(editor.children, [block('ab')])
-
-    let nested = false
-    const { normalizeNode } = editor
-    editor.normalizeNode = (entry, options) => {
-      if (!nested && entry[0] === editor) {
-        nested = true
-        insertInvalid()
-        normalizeNode(entry, options)
-        assert.strictEqual(editor.children.length, 1)
-        return
-      }
-      normalizeNode(entry, options)
-    }
-    editor.apply({ type: 'insert_text', path: [0, 0], offset: 2, text: 'c' })
-    assert(nested)
-    assert.deepStrictEqual(editor.children, [block('abc')])
+    assert.deepStrictEqual(editor.children, [block('a!?'), block('b')])
   })
 
-  it('honors inline rules that depend on other blocks or external state', () => {
-    const editor = createEditor()
-    const second = block('second')
-    const third = block('third')
-    editor.children = [block('a'), second, third]
-    Editor.normalize(editor, { force: true })
-    let hideThird = false
-    editor.isInline = element =>
-      (element === second && Node.string(editor.children[0]) === 'ab') ||
-      (element === third && hideThird)
-    editor.apply({ type: 'insert_text', path: [0, 0], offset: 1, text: 'b' })
-    assert.deepStrictEqual(editor.children, [block('ab'), third])
-    hideThird = true
-    editor.apply({ type: 'remove_text', path: [0, 0], offset: 1, text: 'b' })
+  it('honors a custom inline rule when its result changes', () => {
+    const editor = setup()
+    const sibling = editor.children[1]
+    let inline = false
+    editor.isInline = node => node === sibling && inline
+    editor.insertText('!')
+    assert.strictEqual(editor.children[1], sibling)
+    inline = true
+    editor.deleteBackward('character')
     assert.deepStrictEqual(editor.children, [block('a')])
   })
 
-  it('always rechecks the root when forced', () => {
-    const editor = createEditor()
-    editor.children = [block('a'), block('b')]
-    Editor.normalize(editor, { force: true })
-    Editor.setNormalizing(editor, false)
-    editor.apply({ type: 'insert_text', path: [0, 0], offset: 1, text: '!' })
-    // Simulate a host asking Slate to repair an in-place mutation while a
-    // text edit is still waiting for normalization.
+  it('always repairs the root on forced normalization', () => {
+    const editor = setup()
     editor.children[1] = { text: 'invalid' }
-    Editor.setNormalizing(editor, true)
     Editor.normalize(editor, { force: true })
-    assert.deepStrictEqual(editor.children, [block('a!')])
+    assert.deepStrictEqual(editor.children, [block('a')])
   })
 })

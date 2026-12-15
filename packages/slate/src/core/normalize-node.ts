@@ -1,5 +1,4 @@
 import { WithEditorFirstArg } from '../utils/types'
-import { BLOCK_ROOTS, DEFAULT_IS_INLINE } from '../utils/weak-maps'
 import {
   Editor,
   Element,
@@ -10,6 +9,12 @@ import {
   Path,
   Ancestor,
 } from '../interfaces'
+
+// Keep this Node.isText check local to the block scan. On long documents
+// this property access sees mostly blocks, unlike the shared check which
+// also sees editors, text leaves and many other node shapes.
+const isTextChild = (child: Descendant): child is Text =>
+  typeof (child as Text).text === 'string'
 
 export const normalizeNode: WithEditorFirstArg<Editor['normalizeNode']> = (
   editor,
@@ -114,23 +119,12 @@ export const normalizeNode: WithEditorFirstArg<Editor['normalizeNode']> = (
       }
     }
   } else {
-    // A custom isInline may depend on any descendant or even external state.
-    // Only the default predicate makes the root check independent of text.
-    const root =
-      element === editor && DEFAULT_IS_INLINE.has(editor.isInline)
-        ? editor.children
-        : null
-    if (root && !options?.force && BLOCK_ROOTS.get(root) === 'text') {
-      BLOCK_ROOTS.set(root, 'checked')
-      return
-    }
-
     // Since we'll be applying operations while iterating, we also modify `n` when adding/removing nodes
     for (let n = 0; n < element.children.length; n++) {
       const child = element.children[n]
 
       // Allow only block nodes in the top-level children and parent blocks that only contain block nodes
-      if (Node.isText(child) || editor.isInline(child)) {
+      if (isTextChild(child) || editor.isInline(child)) {
         if (options?.fallbackElement) {
           Transforms.wrapNodes(editor, options.fallbackElement(), {
             at: path.concat(n),
@@ -142,10 +136,6 @@ export const normalizeNode: WithEditorFirstArg<Editor['normalizeNode']> = (
         element = Node.get(editor, path) as Ancestor
         n--
       }
-    }
-
-    if (root && root === editor.children) {
-      BLOCK_ROOTS.set(root, 'checked')
     }
   }
 }
