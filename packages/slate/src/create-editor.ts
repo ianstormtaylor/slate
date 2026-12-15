@@ -16,6 +16,7 @@ import {
   shouldNormalize,
 } from './'
 import { apply } from './core'
+import { DEFAULT_IS_INLINE } from './utils/weak-maps'
 import {
   above,
   after,
@@ -200,5 +201,6 @@ export const createEditor = <E extends BaseEditor = Editor>(): E => {
       shouldMergeNodesRemovePrevNode(editor, ...args),
   }
 
+  DEFAULT_IS_INLINE.add(editor.isInline)
   return editor as unknown as E
 }
