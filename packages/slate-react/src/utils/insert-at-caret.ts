@@ -2,20 +2,6 @@ import { Range } from 'slate'
 import { DOMEditor, DOMText, IS_ANDROID, IS_COMPOSING } from 'slate-dom'
 import type { ReactEditor } from '../plugin/react-editor'
 
-/**
- * Update a leaf's text node in place when `nextText` is the current text with
- * characters inserted at the caret.
- *
- * Assigning `textContent` replaces the text node, which detaches the browser
- * selection from it. Slate then writes the caret back with `setBaseAndExtent`,
- * and both the read that notices the detach and that write force a synchronous
- * layout in Chromium (about 70ms each on a long document), once per keystroke.
- * Inserting into the existing node keeps it, and the browser advances its own
- * caret past the inserted characters.
- *
- * Returns false, leaving the update to `textContent`, for every change that is
- * not a plain insertion at a collapsed caret inside the leaf's only text node.
- */
 export const insertAtCaret = (
   editor: ReactEditor,
   span: HTMLElement,
@@ -62,17 +48,16 @@ export const insertAtCaret = (
     return false
   }
 
-  // Insert one character that is already in front of the caret together with
-  // the new ones, then remove the duplicate. A replacement that starts before
-  // the caret moves the live range by the number of inserted characters, so
-  // the caret ends up after the new text.
-  const before = text.slice(0, offset)
-  const start = /[\uD800-\uDBFF][\uDC00-\uDFFF]$/.test(before)
-    ? offset - 2
-    : offset - 1
+  const previousCharLength = /[\uD800-\uDBFF][\uDC00-\uDFFF]$/.test(
+    text.slice(0, offset)
+  )
+    ? 2
+    : 1
+  const start = offset - previousCharLength
+  const nextOffset = offset + added
   const node = textNode as DOMText
-  node.insertData(start, nextText.slice(start, offset + added))
-  node.deleteData(offset + added, offset - start)
+  node.insertData(start, nextText.slice(start, nextOffset))
+  node.deleteData(nextOffset, previousCharLength)
 
   return true
 }

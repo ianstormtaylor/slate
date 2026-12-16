@@ -7,15 +7,14 @@ test.describe('inserting characters at a collapsed selection', () => {
     'Only desktop Chromium keeps the browser caret in the leaf text node'
   )
 
-  test('keeps the DOM text node of the leaf', async ({ page }) => {
+  test('advances the DOM caret without writing the selection back', async ({
+    page,
+  }) => {
     await page.goto('/examples/plaintext')
 
     const editable = page.getByRole('textbox', { name: 'Plain text editor' })
     await editable.click()
 
-    // The mobile project has no keyboard, so move the selection through the
-    // editor instead of pressing End, then wait for Slate to write it to the
-    // DOM before inserting.
     const editor = await getEditorHandle(editable)
     await editor.evaluate(editor => editor.select(editor.end([])))
     await expect
@@ -34,32 +33,41 @@ test.describe('inserting characters at a collapsed selection', () => {
       )
       .toBe(true)
 
-    const before = await editable.evaluate(element => {
-      const string = element.querySelector('[data-slate-string]')
-      if (!string || !string.firstChild) throw new Error('Expected text node')
-      ;(window as unknown as { caretNode: Node }).caretNode = string.firstChild
-      return string.textContent
-    })
+    const result = await editor.evaluate(async editor => {
+      const selection = window.getSelection()!
+      const caretNode = selection.anchorNode as Text
+      const before = caretNode.data
+      const setBaseAndExtent = Selection.prototype.setBaseAndExtent
+      let writes = 0
+      Selection.prototype.setBaseAndExtent = function (...args) {
+        writes++
+        setBaseAndExtent.apply(this, args)
+      }
 
-    await editor.evaluate(editor => editor.insertText('!'))
-
-    await expect
-      .poll(() =>
-        editable.evaluate(
-          element =>
-            element.querySelector('[data-slate-string]')?.textContent ?? ''
+      try {
+        editor.insertText('!')
+        await new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
         )
-      )
-      .toBe(`${before}!`)
-
-    const kept = await editable.evaluate(element => {
-      const string = element.querySelector('[data-slate-string]')
-      return (
-        string?.firstChild ===
-        (window as unknown as { caretNode: Node }).caretNode
-      )
+        return {
+          before,
+          text: caretNode.data,
+          kept: caretNode.isConnected && selection.anchorNode === caretNode,
+          collapsed: selection.isCollapsed,
+          offset: selection.anchorOffset,
+          writes,
+        }
+      } finally {
+        Selection.prototype.setBaseAndExtent = setBaseAndExtent
+      }
     })
 
-    expect(kept).toBe(true)
+    expect(result).toMatchObject({
+      text: `${result.before}!`,
+      kept: true,
+      collapsed: true,
+      offset: result.before.length + 1,
+      writes: 0,
+    })
   })
 })

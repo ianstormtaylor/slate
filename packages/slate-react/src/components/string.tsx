@@ -105,11 +105,6 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
         }
       }
 
-      // COMPAT: Assigning `textContent` replaces the text node, so Chromium
-      // moves the caret out of the leaf and Slate has to write it back, which
-      // forces a layout on both sides of the keystroke. Inserting into the
-      // existing node keeps the caret the browser already advanced. Only plain
-      // insertions at a collapsed caret take this path.
       if (
         IS_CHROME &&
         !isTrailing &&

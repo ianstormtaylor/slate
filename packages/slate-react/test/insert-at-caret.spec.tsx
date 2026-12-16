@@ -14,13 +14,10 @@ Object.defineProperty(HTMLElement.prototype, 'isContentEditable', {
   },
 })
 
-const setup = async () => {
+const setup = async (value = 'hello world', offset = 5) => {
   const editor = withReact(createEditor())
   const view = render(
-    <Slate
-      editor={editor}
-      initialValue={[{ children: [{ text: 'hello world' }] }]}
-    >
+    <Slate editor={editor} initialValue={[{ children: [{ text: value }] }]}>
       <Editable />
     </Slate>
   )
@@ -34,43 +31,35 @@ const setup = async () => {
   await act(async () => {
     editable.focus()
     IS_FOCUSED.set(editor, true)
-    selection.collapse(text, 5)
-    Transforms.select(editor, { path: [0, 0], offset: 5 })
+    selection.collapse(text, offset)
+    Transforms.select(editor, { path: [0, 0], offset })
   })
 
   return { editor, span, text, selection }
 }
 
 describe('insertAtCaret', () => {
-  it('keeps the text node and advances its text', async () => {
-    const { editor, span, text } = await setup()
+  it.each([
+    ['hello', '!', ' world'],
+    ['hello 😀', '!', ''],
+    ['a', '😀b', 'c'],
+  ])(
+    'keeps the caret after inserting %s + %s + %s',
+    async (before, insert, after) => {
+      const { editor, span, text, selection } = await setup(
+        before + after,
+        before.length
+      )
+      const next = before + insert + after
 
-    await act(async () => {
-      expect(insertAtCaret(editor, span, 'hello! world')).toBe(true)
-    })
-
-    expect(span.firstChild).toBe(text)
-    expect(text.data).toBe('hello! world')
-  })
-
-  it('keeps a surrogate pair in front of the caret whole', async () => {
-    const { editor, span, text } = await setup()
-
-    await act(async () => {
-      text.data = 'hello 😀'
-      ;(window.getSelection() as Selection).collapse(text, 8)
-      editor.selection = {
-        anchor: { path: [0, 0], offset: 8 },
-        focus: { path: [0, 0], offset: 8 },
-      }
-    })
-
-    await act(async () => {
-      expect(insertAtCaret(editor, span, 'hello 😀!')).toBe(true)
-    })
-
-    expect(text.data).toBe('hello 😀!')
-  })
+      expect(insertAtCaret(editor, span, next)).toBe(true)
+      expect(span.firstChild).toBe(text)
+      expect(text.data).toBe(next)
+      expect(selection.isCollapsed).toBe(true)
+      expect(selection.anchorNode).toBe(text)
+      expect(selection.anchorOffset).toBe(before.length + insert.length)
+    }
+  )
 
   it('refuses changes that are not an insertion at the caret', async () => {
     const { editor, span } = await setup()
@@ -81,10 +70,10 @@ describe('insertAtCaret', () => {
   })
 
   it('refuses an expanded selection', async () => {
-    const { editor, span, text } = await setup()
+    const { editor, span, text, selection } = await setup()
 
     await act(async () => {
-      ;(window.getSelection() as Selection).setBaseAndExtent(text, 2, text, 4)
+      selection.setBaseAndExtent(text, 2, text, 4)
       Transforms.select(editor, {
         anchor: { path: [0, 0], offset: 2 },
         focus: { path: [0, 0], offset: 4 },
