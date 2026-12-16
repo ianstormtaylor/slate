@@ -36,10 +36,6 @@ export const moveNodes: NodeTransforms['moveNodes'] = (editor, options) => {
       let newPath = toRef.current!
 
       if (path.length !== 0 && Path.isSibling(path, newPath)) {
-        // A destination at the parent's length reads as "move to the end",
-        // but the node itself ends up at the last index, so clamp to that.
-        // Emitting the unclamped path would leave the selection and the
-        // inverse operation pointing past the end of the parent.
         const parent = Node.ancestor(editor, Path.parent(path))
         const lastIndex = parent.children.length - 1
 
