@@ -403,6 +403,80 @@ describe('decorations', () => {
     })
 
     describe('redecorating', () => {
+      afterEach(() => jest.restoreAllMocks())
+
+      it('skips splitting empty decorations when typing leaves the child count unchanged', async () => {
+        const editor = createEditor()
+        const initialValue = [{ children: [{ text: 'a' }] }, ...otherNodes()]
+        const split = jest.spyOn(
+          jest.requireActual<typeof import('slate-dom')>('slate-dom'),
+          'splitDecorationsByChild'
+        )
+
+        render(
+          <Slate editor={editor} initialValue={initialValue}>
+            <Editable renderLeaf={renderLeaf} />
+          </Slate>
+        )
+        split.mockClear()
+        await act(async () => {
+          Transforms.insertText(editor, 'b', {
+            at: { path: [0, 0], offset: 1 },
+          })
+        })
+
+        expect(getDecoratedLeaves(editor, [0, 0])).toEqual([
+          { text: 'ab', decorations: [] },
+        ])
+        expect(split.mock.calls.some(([, node]) => node === editor)).toBe(false)
+      })
+
+      it('updates empty child decorations as ranges and children change', async () => {
+        const editor = createEditor()
+        const initialValue = [{ children: [{ text: 'a' }] }, ...otherNodes()]
+        const view = (bold: boolean) => (
+          <Slate editor={editor} initialValue={initialValue}>
+            <Editable
+              decorate={decoratePaths(editor, [
+                {
+                  path: [],
+                  decorations: () =>
+                    bold ? [{ ...Editor.range(editor, [0]), bold: true }] : [],
+                },
+              ])}
+              renderLeaf={renderLeaf}
+            />
+          </Slate>
+        )
+        const { rerender } = render(view(false))
+        rerender(view(true))
+        expect(getDecoratedLeaves(editor, [0, 0])).toEqual([
+          { text: 'a', decorations: ['bold'] },
+        ])
+        rerender(view(false))
+        expect(getDecoratedLeaves(editor, [0, 0])).toEqual([
+          { text: 'a', decorations: [] },
+        ])
+
+        const index = initialValue.length
+        await act(async () => {
+          Transforms.insertNodes(
+            editor,
+            { children: [{ text: 'b' }] },
+            { at: [index] }
+          )
+        })
+        expect(getDecoratedLeaves(editor, [index, 0])).toEqual([
+          { text: 'b', decorations: [] },
+        ])
+        await act(async () => {
+          Transforms.removeNodes(editor, { at: [0] })
+        })
+        expect(getDecoratedLeaves(editor, [index - 1, 0])).toEqual([
+          { text: 'b', decorations: [] },
+        ])
+      })
+
       it('redecorates when only the decoration paths change', () => {
         const editor = createEditor()
         const initialValue = [
