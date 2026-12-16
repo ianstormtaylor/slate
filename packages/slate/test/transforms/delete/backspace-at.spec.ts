@@ -1,5 +1,6 @@
 import assert from 'assert'
 import { createEditor, Editor, Transforms } from 'slate'
+import { withHistory } from 'slate-history'
 
 const block = (text: string) => ({ children: [{ text }] })
 
@@ -24,6 +25,30 @@ describe('backspace at an explicit location', () => {
       assert.deepStrictEqual(editor.children, [block(expected), block('dog')])
       assert.deepStrictEqual(editor.selection, selection)
       assert.strictEqual(Editor.pointRefs(editor).size, 0)
+    })
+  }
+
+  for (const [text, distance, expected] of [
+    ['😀ก', 2, ''],
+    ['กิ😀', 2, 'ก'],
+    ['😀กิ😀', 3, '😀'],
+    ['😀กิ', 5, ''],
+  ] as const) {
+    it(`deletes ${distance} code points backwards from the end of ${text}`, () => {
+      const editor = withHistory(createEditor())
+      editor.children = [block(text), block('dog')]
+      const caret = Editor.start(editor, [1])
+      Transforms.select(editor, caret)
+      const at = Editor.end(editor, [0])
+
+      Transforms.delete(editor, { at, reverse: true, distance })
+
+      assert.deepStrictEqual(editor.children, [block(expected), block('dog')])
+      assert.deepStrictEqual(editor.selection, { anchor: caret, focus: caret })
+      editor.undo()
+      assert.deepStrictEqual(editor.children, [block(text), block('dog')])
+      editor.redo()
+      assert.deepStrictEqual(editor.children, [block(expected), block('dog')])
     })
   }
 
