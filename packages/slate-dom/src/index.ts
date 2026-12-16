@@ -19,6 +19,7 @@ export {
 
 export {
   closestShadowAware,
+  collectShadowRoots,
   containsShadowAware,
   DOMElement,
   DOMNode,
@@ -28,6 +29,7 @@ export {
   DOMStaticRange,
   DOMText,
   getActiveElement,
+  getComposedRanges,
   getDefaultView,
   getSelection,
   hasShadowRoot,
