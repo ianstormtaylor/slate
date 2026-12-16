@@ -1,17 +1,28 @@
 /** @jsx jsx */
+import assert from 'assert'
 import { Transforms } from 'slate'
 import { jsx } from '../../..'
 
 export const run = (editor, options = {}) => {
+  const visited: (string | undefined)[] = []
   Transforms.insertFragment(
     editor,
     <fragment>
-      <block a>
-        <block b>one</block>
+      <block type="table">
+        <block type="row">
+          <block type="cell">one</block>
+        </block>
       </block>
     </fragment>,
-    { ...options, preserveBlockContainers: true }
+    {
+      ...options,
+      shouldPreserve: node => {
+        visited.push(node.type)
+        return node.type === 'table'
+      },
+    }
   )
+  assert.deepStrictEqual(visited, ['table'])
 }
 export const input = (
   <editor>
@@ -25,10 +36,12 @@ export const input = (
 export const output = (
   <editor>
     <block>wo</block>
-    <block a>
-      <block b>
-        one
-        <cursor />
+    <block type="table">
+      <block type="row">
+        <block type="cell">
+          one
+          <cursor />
+        </block>
       </block>
     </block>
     <block>rd</block>

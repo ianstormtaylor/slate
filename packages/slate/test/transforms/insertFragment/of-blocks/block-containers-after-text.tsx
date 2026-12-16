@@ -7,11 +7,11 @@ export const run = (editor, options = {}) => {
     editor,
     <fragment>
       <block>one</block>
-      <block a>
-        <block b>two</block>
+      <block type="table">
+        <block type="cell">two</block>
       </block>
     </fragment>,
-    { ...options, preserveBlockContainers: true }
+    { ...options, shouldPreserve: node => node.type === 'table' }
   )
 }
 export const input = (
@@ -26,8 +26,8 @@ export const input = (
 export const output = (
   <editor>
     <block>woone</block>
-    <block a>
-      <block b>
+    <block type="table">
+      <block type="cell">
         two
         <cursor />
       </block>

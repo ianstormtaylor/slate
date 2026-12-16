@@ -30,7 +30,10 @@ interface Editor {
   deleteForward: (unit: 'character' | 'word' | 'line' | 'block') => void
   deleteFragment: () => void
   insertBreak: () => void
-  insertFragment: (fragment: Node[]) => void
+  insertFragment: (
+    fragment: Node[],
+    options?: TextInsertFragmentOptions
+  ) => void
   insertNode: (node: Node) => void
   insertText: (text: string) => void
   removeMark: (key: string) => void
@@ -303,7 +306,15 @@ Insert a soft break at the current selection.
 
 Inserts a fragment at the specified location or (if not defined) the current selection or (if not defined) the end of the document.
 
-Options: `{at?: Location, hanging?: boolean, voids?: boolean}`
+Options: `{at?: Location, hanging?: boolean, voids?: boolean, select?: boolean, batchDirty?: boolean, filter?: InsertFragmentFilter, shouldPreserve?: (node: Element) => boolean}`
+
+Use `shouldPreserve` to keep selected block containers intact at the edges of the fragment. For example, this preserves tables and lets list items merge as usual.
+
+```javascript
+Editor.insertFragment(editor, fragment, {
+  shouldPreserve: node => node.type === 'table',
+})
+```
 
 #### `Editor.insertNode(editor: Editor, node: Node, options?) => void`
 
@@ -599,9 +610,9 @@ Delete the content of the current selection.
 
 ### Insert methods
 
-#### `insertFragment(fragment: Node[]) => void`
+#### `insertFragment(fragment: Node[], options?) => void`
 
-Insert a fragment at the current selection. If the selection is currently expanded, delete it first.
+Accepts the same options as `Editor.insertFragment`. By default, insert a fragment at the current selection. If the selection is currently expanded, delete it first.
 
 #### `insertBreak() => void`
 
