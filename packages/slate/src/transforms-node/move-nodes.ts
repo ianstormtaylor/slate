@@ -1,6 +1,7 @@
 import { NodeTransforms } from '../interfaces/transforms/node'
 import { Editor } from '../interfaces/editor'
 import { Path } from '../interfaces/path'
+import { PathRef } from '../interfaces/path-ref'
 import { matchPath } from '../utils/match-path'
 import { Location, Node, Transforms } from '../interfaces'
 
@@ -26,35 +27,44 @@ export const moveNodes: NodeTransforms['moveNodes'] = (editor, options) => {
     }
 
     const toRef = Editor.pathRef(editor, to)
-    const targets = Editor.nodes(editor, { at, match, mode, voids })
-    const pathRefs = Array.from(targets, ([, p]) => Editor.pathRef(editor, p))
-
+    const pathRefs: PathRef[] = []
     let movedPath: Path | undefined
 
-    for (const pathRef of pathRefs) {
-      const path = pathRef.unref()!
-      const newPath = toRef.current!
-
-      if (path.length !== 0) {
-        editor.apply({ type: 'move_node', path, newPath })
-        movedPath =
-          Path.transform(path, { type: 'move_node', path, newPath }) ??
-          undefined
+    try {
+      // Keep partially collected refs reachable if a match callback throws.
+      for (const [, p] of Editor.nodes(editor, { at, match, mode, voids })) {
+        pathRefs.push(Editor.pathRef(editor, p))
       }
 
-      if (
-        toRef.current &&
-        Path.isSibling(newPath, path) &&
-        Path.isAfter(newPath, path)
-      ) {
-        // When performing a sibling move to a later index, the path at the destination is shifted
-        // to before the insertion point instead of after. To ensure our group of nodes are inserted
-        // in the correct order we increment toRef to account for that
-        toRef.current = Path.next(toRef.current)
+      for (const pathRef of pathRefs) {
+        const path = pathRef.unref()!
+        const newPath = toRef.current!
+
+        if (path.length !== 0) {
+          editor.apply({ type: 'move_node', path, newPath })
+          movedPath =
+            Path.transform(path, { type: 'move_node', path, newPath }) ??
+            undefined
+        }
+
+        if (
+          toRef.current &&
+          Path.isSibling(newPath, path) &&
+          Path.isAfter(newPath, path)
+        ) {
+          // When performing a sibling move to a later index, the path at the destination is shifted
+          // to before the insertion point instead of after. To ensure our group of nodes are inserted
+          // in the correct order we increment toRef to account for that
+          toRef.current = Path.next(toRef.current)
+        }
+      }
+    } finally {
+      toRef.unref()
+      for (const ref of pathRefs) {
+        if (ref.current) ref.unref()
       }
     }
 
-    toRef.unref()
     if (select && movedPath)
       Transforms.select(editor, Editor.end(editor, movedPath))
   })

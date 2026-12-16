@@ -343,22 +343,17 @@ export function transformTextDiff(
         return textDiff
       }
 
-      if (op.offset + op.text.length <= diff.start) {
-        return {
-          diff: {
-            start: diff.start - op.text.length,
-            end: diff.end - op.text.length,
-            text: diff.text,
-          },
-          id,
-          path,
-        }
-      }
+      // Offsets inside the removed text collapse to the removal point, so the
+      // diff stays a valid range when the removal overlaps either of its ends.
+      const transformOffset = (offset: number) =>
+        offset <= op.offset
+          ? offset
+          : Math.max(op.offset, offset - op.text.length)
 
       return {
         diff: {
-          start: diff.start,
-          end: diff.end - op.text.length,
+          start: transformOffset(diff.start),
+          end: transformOffset(diff.end),
           text: diff.text,
         },
         id,
