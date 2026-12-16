@@ -64,28 +64,26 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
     }
 
     const [current] = Editor.nodes(editor, { at, match, voids, mode })
+    if (!current || current[1].length === 0) {
+      return
+    }
+
+    const [node, path] = current
     const previousPath =
       usesDefaultSiblingMatch && pathAt && Path.hasPrevious(pathAt)
         ? Path.previous(pathAt)
         : null
     const prev = previousPath
       ? Editor.node(editor, previousPath)
-      : Editor.previous(editor, { at, match, voids, mode })
+      : Editor.previous(editor, { at: path, match, voids, mode })
 
-    if (!current || !prev) {
+    if (!prev || !Path.isBefore(prev[1], path)) {
       return
     }
 
-    const [node, path] = current
     const [prevNode, prevPath] = prev
-
-    if (path.length === 0 || prevPath.length === 0) {
-      return
-    }
-
     const newPath = Path.next(prevPath)
     const commonPath = Path.common(path, prevPath)
-    const isPreviousSibling = Path.isSibling(path, prevPath)
     const levels = Array.from(Editor.levels(editor, { at: path }), ([n]) => n)
       .slice(commonPath.length)
       .slice(0, -1)
@@ -140,7 +138,7 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
 
     // If the node isn't already the next sibling of the previous node, move
     // it so that it is before merging.
-    if (!isPreviousSibling) {
+    if (!Path.equals(path, newPath)) {
       Transforms.moveNodes(editor, { at: path, to: newPath, voids })
     }
 
