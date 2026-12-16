@@ -367,7 +367,7 @@ export const DOMEditor: DOMEditorInterface = {
       event = event.nativeEvent
     }
 
-    const { clientX: x, clientY: y, target } = event
+    const { clientX: x, clientY: y } = event
 
     if (x == null || y == null) {
       if (suppressThrow) {
@@ -376,9 +376,25 @@ export const DOMEditor: DOMEditorInterface = {
       throw new Error(`Cannot resolve a Slate range from a DOM event: ${event}`)
     }
 
+    let root: Document | ShadowRoot
+    try {
+      root = DOMEditor.findDocumentOrShadowRoot(editor)
+    } catch (e) {
+      if (suppressThrow) {
+        return null as T extends true ? Range | null : Range
+      }
+      throw e
+    }
+
+    const composedPath = event.composedPath?.()
+    const target =
+      composedPath?.find(
+        (node: EventTarget) => isDOMNode(node) && node.getRootNode() === root
+      ) ?? event.target
+
     let node
     try {
-      node = DOMEditor.toSlateNode(editor, event.target)
+      node = DOMEditor.toSlateNode(editor, target)
     } catch (e) {
       if (suppressThrow) {
         return null as T extends true ? Range | null : Range
@@ -399,7 +415,9 @@ export const DOMEditor: DOMEditorInterface = {
     // next or previous node, depending on which side the `x` and `y`
     // coordinates are closest to.
     if (Node.isElement(node) && Editor.isVoid(editor, node)) {
-      const rect = target.getBoundingClientRect()
+      const rect = (
+        isDOMElement(target) ? target : target.parentElement
+      ).getBoundingClientRect()
       const isPrev = editor.isInline(node)
         ? x - rect.left < rect.left + rect.width - x
         : y - rect.top < rect.top + rect.height - y
@@ -420,8 +438,7 @@ export const DOMEditor: DOMEditorInterface = {
     // Else resolve a range from the caret position where the drop occurred.
     let domRange
     const { document } = DOMEditor.getWindow(editor)
-    const root = DOMEditor.findDocumentOrShadowRoot(editor)
-    const shadowRoot = root === document ? null : (root as ShadowRoot)
+    const shadowRoot = root instanceof ShadowRoot ? root : null
 
     const rangeFromCaretPosition = (position: CaretPosition | null) => {
       if (!position) {
@@ -436,7 +453,9 @@ export const DOMEditor: DOMEditorInterface = {
 
     if (shadowRoot && document.caretPositionFromPoint) {
       domRange = rangeFromCaretPosition(
-        document.caretPositionFromPoint(x, y, { shadowRoots: [shadowRoot] })
+        document.caretPositionFromPoint(x, y, {
+          shadowRoots: [shadowRoot],
+        })
       )
     } else if (document.caretRangeFromPoint) {
       // COMPAT: In Firefox, `caretRangeFromPoint` doesn't exist. (2016/07/25)
