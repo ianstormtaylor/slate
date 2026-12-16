@@ -326,4 +326,67 @@ test.describe('shadow-dom example', () => {
       'This 中文Editor is rendered within a nested Shadow DOM.'
     )
   })
+
+  test('drops text at the targeted offset inside nested shadow DOM', async ({
+    page,
+  }) => {
+    const outerShadow = page.locator('[data-cy="outer-shadow-root"]')
+    const innerShadow = outerShadow.locator('> div')
+    const textbox = innerShadow.getByRole('textbox')
+    const slateString = textbox.locator('[data-slate-string]')
+
+    await expect(slateString).toHaveText(
+      'This Editor is rendered within a nested Shadow DOM.'
+    )
+
+    const editor = await getEditorHandle(textbox)
+    await editor.evaluate(editor => {
+      editor.select({ anchor: editor.start([]), focus: editor.start([]) })
+    })
+
+    const dropOffset = 'This Editor'.length
+    await slateString.evaluate((el, offset) => {
+      const textNode = el.firstChild as Text
+      const range = document.createRange()
+      range.setStart(textNode, offset)
+      range.setEnd(textNode, offset)
+      const rect = range.getBoundingClientRect()
+      const clientX = rect.left
+      const clientY = rect.top + rect.height / 2
+
+      const dataTransfer = new DataTransfer()
+      dataTransfer.setData('text/plain', ' [dropped]')
+
+      el.dispatchEvent(
+        new DragEvent('dragover', {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+          clientX,
+          clientY,
+          dataTransfer,
+        })
+      )
+      el.dispatchEvent(
+        new DragEvent('drop', {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+          clientX,
+          clientY,
+          dataTransfer,
+        })
+      )
+    }, dropOffset)
+
+    await expect(slateString).toHaveText(
+      'This Editor [dropped] is rendered within a nested Shadow DOM.'
+    )
+    const selection = await editor.evaluate(editor => editor.selection)
+    expect(selection).toEqual({
+      anchor: { path: [0, 0], offset: dropOffset + ' [dropped]'.length },
+      focus: { path: [0, 0], offset: dropOffset + ' [dropped]'.length },
+    })
+    await editor.dispose()
+  })
 })
