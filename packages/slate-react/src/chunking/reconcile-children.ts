@@ -41,6 +41,21 @@ export const reconcileChildren = (
   // children array to determine whether nodes have been inserted, removed or
   // updated.
   while ((treeLeaf = chunkTreeHelper.readLeaf())) {
+    // Most siblings retain both their identity and their index when typing.
+    // Explicit invalidations (e.g. decorations) still need the normal traversal.
+    const index = childrenHelper.pointerIndex
+    if (
+      !rerenderChildren.length &&
+      treeLeaf.index === index &&
+      treeLeaf.node === children[index]
+    ) {
+      childrenHelper.pointerIndex = chunkTreeHelper.skipUnchangedSiblings(
+        children,
+        index + 1
+      )
+      continue
+    }
+
     // Check where the tree node appears in the children array. In the most
     // common case (where no insertions or removals have occurred), this will be
     // 0. If the node has been removed, this will be -1. If new nodes have been
@@ -60,24 +75,22 @@ export const reconcileChildren = (
 
     // Get the matching Slate node and any nodes that may have been inserted
     // prior to it. Insert these into the chunk tree.
-    const insertedChildrenStartIndex = childrenHelper.pointerIndex
-    const insertedChildren = childrenHelper.read(lookAhead + 1)
-    const matchingChild = insertedChildren.pop()!
-
-    if (insertedChildren.length) {
+    if (lookAhead > 0) {
+      const insertedChildren = childrenHelper.read(lookAhead)
       const leavesToInsert = childrenHelper.toChunkLeaves(
         insertedChildren,
-        insertedChildrenStartIndex
+        index
       )
 
       chunkTreeHelper.insertBefore(leavesToInsert)
 
       insertedChildren.forEach((node, relativeIndex) => {
-        onInsert?.(node, insertedChildrenStartIndex + relativeIndex)
+        onInsert?.(node, index + relativeIndex)
       })
     }
 
-    const matchingChildIndex = childrenHelper.pointerIndex - 1
+    const matchingChildIndex = childrenHelper.pointerIndex++
+    const matchingChild = children[matchingChildIndex]
 
     // Make sure the chunk tree contains the most recent version of the Slate
     // node

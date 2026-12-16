@@ -12,6 +12,8 @@ import {
   getChunkTreeForNode,
 } from '../src/chunking'
 import { ReconcileOptions } from '../src/chunking/reconcile-children'
+import { ChunkTreeHelper } from '../src/chunking/chunk-tree-helper'
+import { ChildrenHelper } from '../src/chunking/children-helper'
 
 const block = (text: string): Element => ({ children: [{ text }] })
 
@@ -766,6 +768,63 @@ describe('getChunkTreeForNode', () => {
   })
 
   describe('updating nodes', () => {
+    afterEach(() => jest.restoreAllMocks())
+
+    it('skips unchanged runs between text edits without reading singleton arrays', () => {
+      const editor = withChunking(withReact(createEditor()))
+      editor.children = blocks(27)
+      const tree = reconcileEditor(editor)
+      tree.modifiedChunks.clear()
+      const readLeaf = jest.spyOn(ChunkTreeHelper.prototype, 'readLeaf')
+      const read = jest.spyOn(ChildrenHelper.prototype, 'read')
+      const onUpdate = jest.fn()
+      const onIndexChange = jest.fn()
+      const keys = [4, 22].map(i =>
+        ReactEditor.findKey(editor, editor.children[i])
+      )
+
+      for (const i of [4, 22]) {
+        Transforms.insertText(editor, 'x', { at: { path: [i, 0], offset: 0 } })
+      }
+      Transforms.select(editor, { path: [12, 0], offset: 0 })
+      reconcileEditor(editor, { onUpdate, onIndexChange })
+
+      expect(onUpdate.mock.calls).toEqual([
+        [editor.children[4], 4],
+        [editor.children[22], 22],
+      ])
+      expect(onIndexChange).not.toHaveBeenCalled()
+      expect(readLeaf.mock.calls.length).toBeLessThan(editor.children.length)
+      expect(read).not.toHaveBeenCalled()
+      for (const [i, index] of [4, 22].entries()) {
+        const parent = tree.children[Math.floor(index / 9)] as Chunk
+        const chunk = parent.children[1] as Chunk
+        const leaf = chunk.children[1] as ChunkLeaf
+        expect(leaf.node).toBe(editor.children[index])
+        expect(leaf.key).toBe(keys[i])
+        expect(tree.modifiedChunks.has(parent)).toBe(true)
+        expect(tree.modifiedChunks.has(chunk)).toBe(true)
+      }
+      expect(tree.modifiedChunks.size).toBe(4)
+    })
+
+    it('stops a run for a new node at the same index and honors forced renders', () => {
+      const editor = createEditorWithShape([
+        ['0', '1', '2'],
+        ['3', '4', '5'],
+      ])
+      Transforms.removeNodes(editor, { at: [1] })
+      Transforms.insertNodes(editor, block('x'), { at: [1] })
+      const tree = reconcileEditor(editor)
+      expect(getTreeShape(tree)).toEqual([
+        ['0', 'x', '2'],
+        ['3', '4', '5'],
+      ])
+      tree.modifiedChunks.clear()
+      reconcileEditor(editor, { rerenderChildren: [4] })
+      expect(tree.modifiedChunks).toEqual(new Set([tree.children[1]]))
+    })
+
     it('replaces updated Slate nodes in the chunk tree', () => {
       const editor = createEditorWithShape(['0', ['1'], '2'])
       Transforms.setNodes(editor, { updated: true } as any, { at: [1] })
