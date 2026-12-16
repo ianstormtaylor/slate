@@ -1,5 +1,12 @@
 import assert from 'assert'
-import { createEditor, Descendant, Editor, Node, Transforms } from 'slate'
+import {
+  createEditor,
+  Descendant,
+  Editor,
+  Node,
+  Operation,
+  Transforms,
+} from 'slate'
 import { HistoryEditor, withHistory } from '..'
 
 const createTestEditor = (children: Descendant[]) => {
@@ -10,22 +17,21 @@ const createTestEditor = (children: Descendant[]) => {
 
 describe('rebase', () => {
   it('rebases a 10,000-operation batch across consecutive unsaved changes', () => {
-    const editor = createTestEditor([{ children: [{ text: 'anchor' }] }])
-    const insertedNodes: Descendant[] = Array.from(
-      { length: 10_000 },
-      (_, index) => ({ children: [{ text: `node-${index}` }] })
-    )
-
-    HistoryEditor.withNewBatch(editor, () => {
-      Editor.withoutNormalizing(editor, () => {
-        for (let i = 0; i < insertedNodes.length; i++) {
-          editor.apply({
-            type: 'insert_node',
-            path: [i + 1],
-            node: insertedNodes[i],
-          })
-        }
-      })
+    const editor = createTestEditor([
+      { children: [{ text: 'anchor' }] },
+      { children: [{ text: 'a'.repeat(10_000) }] },
+    ])
+    editor.history.undos.push({
+      operations: Array.from(
+        { length: 10_000 },
+        (_, index): Operation => ({
+          type: 'insert_text',
+          path: [1, 0],
+          offset: index,
+          text: 'a',
+        })
+      ),
+      selectionBefore: null,
     })
 
     assert.strictEqual(editor.history.undos.length, 1)
@@ -35,27 +41,34 @@ describe('rebase', () => {
       HistoryEditor.withoutSaving(editor, () => {
         editor.apply({
           type: 'insert_text',
-          path: [0, 0],
-          offset: 6 + step,
+          path: [1, 0],
+          offset: step,
           text: String(step),
         })
       })
     }
 
-    assert.strictEqual(editor.children.length, 10_001)
-    assert.strictEqual(Node.string(editor.children[0]), 'anchor01234')
-    assert.strictEqual(Node.string(editor.children[10_000]), 'node-9999')
+    assert.strictEqual(editor.children.length, 2)
+    assert.strictEqual(Node.string(editor.children[0]), 'anchor')
+    assert.strictEqual(
+      Node.string(editor.children[1]),
+      `01234${'a'.repeat(10_000)}`
+    )
 
     editor.undo()
     assert.deepStrictEqual(editor.children, [
-      { children: [{ text: 'anchor01234' }] },
+      { children: [{ text: 'anchor' }] },
+      { children: [{ text: '01234' }] },
     ])
 
     editor.redo()
-    assert.strictEqual(editor.children.length, 10_001)
-    assert.strictEqual(Node.string(editor.children[0]), 'anchor01234')
-    assert.strictEqual(Node.string(editor.children[10_000]), 'node-9999')
-  }).timeout(60_000)
+    assert.strictEqual(editor.children.length, 2)
+    assert.strictEqual(Node.string(editor.children[0]), 'anchor')
+    assert.strictEqual(
+      Node.string(editor.children[1]),
+      `01234${'a'.repeat(10_000)}`
+    )
+  })
 
   describe('empty batches', () => {
     it('keeps selection-only batches in redos and undos and transforms selectionBefore', () => {
