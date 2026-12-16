@@ -93,18 +93,17 @@ export const withHistory = <T extends Editor>(editor: T) => {
     }
 
     if (save) {
-      if (merge == null) {
-        if (lastBatch == null) {
-          merge = false
-        } else if (operations.includes(lastOp)) {
-          merge = true
-        } else {
-          merge = shouldMerge(op, lastOp)
-        }
-      }
-
-      if (!merge && !isSettled && lastBatch && operations.includes(lastOp)) {
+      // The last saved operation is usually at the end of the pending list.
+      // Search backwards past any unsaved operations without rescanning the
+      // entire prefix on every edit in a synchronous batch.
+      if (
+        lastBatch &&
+        (merge == null || (!merge && !isSettled)) &&
+        operations.lastIndexOf(lastOp) !== -1
+      ) {
         merge = true
+      } else if (merge == null) {
+        merge = lastBatch != null && shouldMerge(op, lastOp)
       }
 
       if (HistoryEditor.isSplittingOnce(e)) {
