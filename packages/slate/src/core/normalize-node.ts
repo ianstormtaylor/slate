@@ -10,9 +10,6 @@ import {
   Ancestor,
 } from '../interfaces'
 
-// Keep this Node.isText check local to the block scan. On long documents
-// this property access sees mostly blocks, unlike the shared check which
-// also sees editors, text leaves and many other node shapes.
 const isTextChild = (child: Descendant): child is Text =>
   typeof (child as Text).text === 'string'
 
