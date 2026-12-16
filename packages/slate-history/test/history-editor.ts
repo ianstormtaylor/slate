@@ -54,6 +54,30 @@ describe('HistoryEditor', () => {
       assert.strictEqual(Editor.string(editor, []), 'ab')
     })
 
+    for (const mode of ['skips', 'redirects']) {
+      it(`keeps both undo batches when writeHistory ${mode} the rejected insert`, () => {
+        const editor = createTestEditor([{ children: [{ text: 'a' }] }])
+        HistoryEditor.withoutMerging(editor, () => {
+          Transforms.insertText(editor, 'b', { at: Editor.end(editor, []) })
+          Transforms.insertText(editor, 'c', { at: Editor.end(editor, []) })
+        })
+        const writeHistory = editor.writeHistory
+        const redirected: typeof editor.history.undos = []
+        editor.writeHistory = (_, batch) => {
+          if (mode === 'redirects') redirected.push(batch)
+        }
+        HistoryEditor.withNewBatch(editor, () => rejectInsert(editor))
+        editor.writeHistory = writeHistory
+
+        assert.strictEqual(redirected.length, mode === 'redirects' ? 1 : 0)
+        assert.strictEqual(editor.history.undos.length, 2)
+        editor.undo()
+        assert.strictEqual(Editor.string(editor, []), 'ab')
+        editor.undo()
+        assert.strictEqual(Editor.string(editor, []), 'a')
+      })
+    }
+
     it('preserves the oldest batch and a pending split at the history limit', () => {
       const editor = createTestEditor([{ children: [{ text: '' }] }])
       HistoryEditor.withoutMerging(editor, () => {

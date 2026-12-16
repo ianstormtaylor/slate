@@ -94,6 +94,7 @@ export const withHistory = <T extends Editor>(editor: T) => {
     }
 
     const split = save && HistoryEditor.isSplittingOnce(e)
+    let newBatch: (typeof undos)[number] | undefined
     if (save) {
       if (merge == null) {
         if (lastBatch == null) {
@@ -117,11 +118,11 @@ export const withHistory = <T extends Editor>(editor: T) => {
       if (lastBatch && merge) {
         lastBatch.operations.push(op)
       } else {
-        const batch = {
+        newBatch = {
           operations: [op],
           selectionBefore: e.selection,
         }
-        e.writeHistory('undos', batch)
+        e.writeHistory('undos', newBatch)
       }
 
       while (undos.length > 100) {
@@ -139,13 +140,10 @@ export const withHistory = <T extends Editor>(editor: T) => {
     try {
       apply(op)
     } catch (error) {
-      // Record before apply so normalization can merge into this batch. Slate
-      // appends the operation before normalizing, so a later normalization
-      // error must leave the applied edit undoable.
       if (save && operations.length === operationCount) {
         if (lastBatch && merge) {
           lastBatch.operations.pop()
-        } else {
+        } else if (newBatch && undos[undos.length - 1] === newBatch) {
           undos.pop()
           if (oldestBatch && undos[0] !== oldestBatch) {
             undos.unshift(oldestBatch)
