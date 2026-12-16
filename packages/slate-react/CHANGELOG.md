@@ -1,5 +1,17 @@
 # slate-react
 
+## 0.147.11
+
+### Patch Changes
+
+- [#6416](https://github.com/ianstormtaylor/slate/pull/6416) [`5a024a2`](https://github.com/ianstormtaylor/slate/commit/5a024a207a0b1dd4e63c79a827ebd7b1fda2a1c4) Thanks [@advance-hub](https://github.com/advance-hub)! - Reduce work when typing in chunked editors by scanning unchanged siblings together and avoiding temporary arrays for matching children.
+
+- [#6394](https://github.com/ianstormtaylor/slate/pull/6394) [`5392141`](https://github.com/ianstormtaylor/slate/commit/5392141b9e2629825b9429d0bbea9310a141983e) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep the leaf's DOM text node when an edit only inserts characters at a collapsed selection. Assigning `textContent` replaced the node, so Chromium moved the caret out of the leaf and Slate wrote the selection back with `setBaseAndExtent`; on a long document that write forced a synchronous layout of the page (about 70ms) after every keystroke. The caret now stays in the existing node and the browser advances it by the inserted characters. Expanded selections, IME composition, Android and changes that are not an insertion at the caret still replace the content.
+
+- [#6415](https://github.com/ianstormtaylor/slate/pull/6415) [`0268abb`](https://github.com/ianstormtaylor/slate/commit/0268abba8366b25cca23200e01f2d6b804ea32d5) Thanks [@advance-hub](https://github.com/advance-hub)! - Reuse empty child decoration lists when typing leaves the child count unchanged, avoiding an allocation per sibling on every keystroke.
+
+- [#6399](https://github.com/ianstormtaylor/slate/pull/6399) [`ff46ae0`](https://github.com/ianstormtaylor/slate/commit/ff46ae0002525ed768c104df4918243f6acc4ec5) Thanks [@advance-hub](https://github.com/advance-hub)! - Preserve IME preedit text and its caret when the editor re-renders without changing the text of the composing leaf.
+
 ## 0.147.9
 
 ### Patch Changes

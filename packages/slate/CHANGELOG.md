@@ -1,5 +1,11 @@
 # slate
 
+## 0.147.11
+
+### Patch Changes
+
+- [#6405](https://github.com/ianstormtaylor/slate/pull/6405) [`072dc68`](https://github.com/ianstormtaylor/slate/commit/072dc68b4fdd1bfae74784dce0cc6b1c109a9fcf) Thanks [@advance-hub](https://github.com/advance-hub)! - Release temporary path references when matching or applying a move in `Transforms.moveNodes` throws.
+
 ## 0.147.8
 
 ### Patch Changes
