@@ -17,8 +17,12 @@ const deleteRange = (editor: Editor, range: Range): Point | null => {
   } else {
     const [, end] = Range.edges(range)
     const pointRef = Editor.pointRef(editor, end)
-    Transforms.delete(editor, { at: range })
-    return pointRef.unref()
+    try {
+      Transforms.delete(editor, { at: range })
+      return pointRef.current
+    } finally {
+      pointRef.unref()
+    }
   }
 }
 
