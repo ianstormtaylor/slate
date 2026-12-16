@@ -303,7 +303,7 @@ Insert a soft break at the current selection.
 
 Inserts a fragment at the specified location or (if not defined) the current selection or (if not defined) the end of the document.
 
-Options: `{at?: Location, hanging?: boolean, voids?: boolean}`
+Accepts the same options as [`Transforms.insertFragment`](../transforms.md#transformsinsertfragmenteditor-editor-fragment-node-options), including `filter`. A fully filtered fragment leaves the selection intact.
 
 #### `Editor.insertNode(editor: Editor, node: Node, options?) => void`
 

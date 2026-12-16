@@ -50,7 +50,17 @@ To clear an editable document, pass a schema-valid empty block, for example `[{ 
 
 Insert a fragment of nodes at the specified location or (if not defined) the current selection or (if not defined) the end of the document.
 
-Options: `{at?: Location, hanging?: boolean, voids?: boolean}`
+Options: `{at?: Location, hanging?: boolean, voids?: boolean, filter?: InsertFragmentFilter}`
+
+`filter(node, { blockEntry })` runs before editing the document. `blockEntry` is the block containing the start of the target range. Return `false` to skip a node and its descendants. A non-void element with no remaining children is also skipped.
+
+If nothing remains, the paste leaves the document, selection and history unchanged. For example, pasting only images over selected text with the following filter preserves that text.
+
+```js
+Transforms.insertFragment(editor, fragment, {
+  filter: node => !Element.isElement(node) || node.type !== 'image',
+})
+```
 
 With `voids: true`, replacing an expanded range also deletes within void content instead of removing the void nodes as atomic units. At an inline boundary, insertion uses the surrounding text in that block, adding the empty text required by normalization if replacement temporarily removes it.
 
