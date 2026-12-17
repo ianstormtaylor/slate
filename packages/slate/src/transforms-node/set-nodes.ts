@@ -10,6 +10,18 @@ import { NON_SETTABLE_NODE_PROPERTIES } from '../interfaces/transforms/general'
 
 type GetProps = (node: Node, path: Path) => Partial<NullableProps<Node>>
 
+const getUnsetKeys = (props: object) => {
+  const keys: string[] = []
+  for (const key in props) {
+    const descriptor = Object.getOwnPropertyDescriptor(props, key)
+    if (!descriptor || !('value' in descriptor) || descriptor.value != null) {
+      return
+    }
+    keys.push(key)
+  }
+  return keys
+}
+
 export const setNodes: NodeTransforms['setNodes'] = (
   editor,
   props,
@@ -48,12 +60,9 @@ export const setNodes: NodeTransforms['setNodes'] = (
         // set that won't get normalized away
         return
       }
-      if (
-        !replace &&
-        typeof props !== 'function' &&
-        Object.values(props).every(value => value == null)
-      ) {
-        const keys = Object.keys(props)
+      const keys =
+        !replace && typeof props !== 'function' && getUnsetKeys(props)
+      if (keys) {
         let hasProperty = false
         for (const [node] of Editor.nodes(editor, { at, match, mode, voids })) {
           if (keys.some(key => Object.hasOwn(node, key))) {
