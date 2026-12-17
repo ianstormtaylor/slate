@@ -904,6 +904,93 @@ const cases: Case[] = [
   },
 ]
 
+const paragraphs = (...texts: string[]): Descendant[] =>
+  texts.map(text => ({ type: 'p', children: [{ text }] }))
+
+const both = (
+  name: string,
+  doc: Descendant[],
+  a: Operation,
+  b: Operation
+): Case[] => [
+  { name: `${name}, after`, side: 'after', doc, a, b },
+  { name: `${name}, before`, side: 'before', doc, a, b },
+]
+
+const quoteDoc: Descendant[] = [
+  { type: 'p', children: [{ text: 'a' }] },
+  { type: 'quote', children: [{ type: 'p', children: [{ text: 'b' }] }] },
+  { type: 'p', children: [{ text: 'c' }] },
+]
+
+const splitDoc: Descendant[] = [
+  { type: 'p', children: [{ text: 'ab' }] },
+  { type: 'p', children: [{ text: 'c' }, { text: 'd', bold: true }] },
+]
+
+const keptCases: Case[] = [
+  ...both(
+    'move_node into a subtree removed by remove_node',
+    quoteDoc,
+    { type: 'move_node', path: [2], newPath: [1, 1] },
+    {
+      type: 'remove_node',
+      path: [1],
+      node: {
+        type: 'quote',
+        children: [{ type: 'p', children: [{ text: 'b' }] }],
+      },
+    }
+  ),
+  ...both(
+    'remove_node of a subtree a move_node went into',
+    quoteDoc,
+    {
+      type: 'remove_node',
+      path: [1],
+      node: {
+        type: 'quote',
+        children: [{ type: 'p', children: [{ text: 'b' }] }],
+      },
+    },
+    { type: 'move_node', path: [0], newPath: [1, 1] }
+  ),
+  ...both(
+    'merge_node by split_node of the same node',
+    splitDoc,
+    { type: 'merge_node', path: [1], position: 1, properties: { type: 'p' } },
+    { type: 'split_node', path: [1], position: 1, properties: { type: 'p' } }
+  ),
+  ...both(
+    'merge_node by remove_node of the previous sibling',
+    paragraphs('ab', 'cd'),
+    { type: 'merge_node', path: [1], position: 1, properties: { type: 'p' } },
+    { type: 'remove_node', path: [0], node: paragraphs('ab')[0] }
+  ),
+  ...both(
+    'merge_node by remove_node of the merged node',
+    paragraphs('ab', 'cd'),
+    { type: 'merge_node', path: [1], position: 1, properties: { type: 'p' } },
+    { type: 'remove_node', path: [1], node: paragraphs('cd')[0] }
+  ),
+  ...both(
+    'merge_node by the same merge_node',
+    paragraphs('ab', 'cd'),
+    { type: 'merge_node', path: [1], position: 1, properties: { type: 'p' } },
+    { type: 'merge_node', path: [1], position: 1, properties: { type: 'p' } }
+  ),
+]
+
+describe('keeping operations that used to be dropped', () => {
+  for (const { name, side, doc, a, b } of keptCases) {
+    it(`keeps and converges for ${name}`, () => {
+      assert.notStrictEqual(transformOperation(a, b, side), null)
+      assert.notStrictEqual(transformOperation(b, a, opposite(side)), null)
+      converge(doc, a, b, side)
+    })
+  }
+})
+
 describe('transforming two operations against each other', () => {
   for (const { name, side, doc, a, b } of cases) {
     it(`converges for ${name}`, () => converge(doc, a, b, side))

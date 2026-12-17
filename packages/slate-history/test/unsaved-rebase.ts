@@ -354,4 +354,15 @@ describe('normalization after undo and redo', () => {
     assert.doesNotThrow(() => editor.undo())
     assert.deepStrictEqual(strings(editor), ['', 'a', ''])
   })
+
+  it('undoes a break after the new paragraph is split remotely', () => {
+    const editor = setup([block('abcd')])
+    Transforms.select(editor, { path: [0, 0], offset: 2 })
+    editor.insertBreak()
+    remote(editor, () =>
+      Transforms.splitNodes(editor, { at: { path: [1, 0], offset: 1 } })
+    )
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['abc', 'd'])
+  })
 })
