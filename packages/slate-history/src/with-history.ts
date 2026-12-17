@@ -18,6 +18,7 @@ export const withHistory = <T extends Editor>(editor: T) => {
   const { apply, normalize, setChildren } = e
   let isSettled = true
   let isReplaying = false
+  let isNormalizingReplay = false
   e.history = { undos: [], redos: [] }
 
   e.redo = () => {
@@ -31,21 +32,26 @@ export const withHistory = <T extends Editor>(editor: T) => {
         Transforms.select(e, batch.selectionBefore)
       }
 
-      HistoryEditor.withoutSaving(e, () => {
-        Editor.withoutNormalizing(e, () => {
-          isReplaying = true
-          try {
-            for (const op of batch.operations) {
-              e.apply(op)
+      try {
+        HistoryEditor.withoutSaving(e, () => {
+          Editor.withoutNormalizing(e, () => {
+            isReplaying = true
+            try {
+              for (const op of batch.operations) {
+                e.apply(op)
+              }
+            } finally {
+              isReplaying = false
             }
-          } finally {
-            isReplaying = false
-          }
 
-          history.redos.pop()
-          e.writeHistory('undos', batch)
+            history.redos.pop()
+            e.writeHistory('undos', batch)
+            isNormalizingReplay = true
+          })
         })
-      })
+      } finally {
+        isNormalizingReplay = false
+      }
     }
   }
 
@@ -56,26 +62,33 @@ export const withHistory = <T extends Editor>(editor: T) => {
     if (undos.length > 0) {
       const batch = undos[undos.length - 1]
 
-      HistoryEditor.withoutSaving(e, () => {
-        Editor.withoutNormalizing(e, () => {
-          isReplaying = true
-          try {
-            const inverseOps = batch.operations.map(Operation.inverse).reverse()
+      try {
+        HistoryEditor.withoutSaving(e, () => {
+          Editor.withoutNormalizing(e, () => {
+            isReplaying = true
+            try {
+              const inverseOps = batch.operations
+                .map(Operation.inverse)
+                .reverse()
 
-            for (const op of inverseOps) {
-              e.apply(op)
+              for (const op of inverseOps) {
+                e.apply(op)
+              }
+              if (batch.selectionBefore) {
+                Transforms.select(e, batch.selectionBefore)
+              }
+            } finally {
+              isReplaying = false
             }
-            if (batch.selectionBefore) {
-              Transforms.select(e, batch.selectionBefore)
-            }
-          } finally {
-            isReplaying = false
-          }
 
-          e.writeHistory('redos', batch)
-          history.undos.pop()
+            e.writeHistory('redos', batch)
+            history.undos.pop()
+            isNormalizingReplay = true
+          })
         })
-      })
+      } finally {
+        isNormalizingReplay = false
+      }
     }
   }
 
@@ -127,7 +140,7 @@ export const withHistory = <T extends Editor>(editor: T) => {
 
       history.redos = []
     } else if (!isReplaying && op.type !== 'set_selection') {
-      rebaseHistory(history, op)
+      rebaseHistory(history, op, isNormalizingReplay ? 'before' : 'after')
     }
 
     isSettled = false

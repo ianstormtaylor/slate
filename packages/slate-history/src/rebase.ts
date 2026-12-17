@@ -11,7 +11,14 @@ const isChildOf = (path: Path, parent: Path) =>
 const mapPath = (path: Path, by: Operation): Path | null =>
   Path.transform(path, by)
 
-const mapSlot = (path: Path, by: Operation): Path | null => {
+const mapSlot = (path: Path, by: Operation, side: Side): Path | null => {
+  if (
+    by.type === 'insert_node' &&
+    side === 'before' &&
+    Path.equals(by.path, path)
+  ) {
+    return path
+  }
   if (
     (by.type === 'remove_node' || by.type === 'merge_node') &&
     Path.equals(by.path, path)
@@ -156,20 +163,13 @@ const transform = (
       return path ? [{ ...op, path }] : []
     }
     case 'insert_node': {
-      if (
-        by.type === 'insert_node' &&
-        Path.equals(by.path, op.path) &&
-        side === 'before'
-      ) {
-        return [op]
-      }
-      const path = mapSlot(op.path, by)
+      const path = mapSlot(op.path, by, side)
       return path ? [{ ...op, path }] : []
     }
     case 'move_node': {
       const path = mapPath(op.path, by)
       if (!path) return []
-      const newPath = mapSlot(op.newPath, by)
+      const newPath = mapSlot(op.newPath, by, side)
       return newPath ? [{ ...op, path, newPath }] : null
     }
     case 'insert_text': {
@@ -241,11 +241,11 @@ export const transformRange = (
 const same = (a: Operation[], b: Operation[]) =>
   a.length === b.length && a.every((op, index) => op === b[index])
 
-const rebaseRedos = (redos: History['redos'], op: Operation) => {
+const rebaseRedos = (redos: History['redos'], op: Operation, side: Side) => {
   let unsaved: Operation[] = [op]
   for (let i = redos.length - 1; i >= 0 && unsaved.length; i--) {
     const batch = redos[i]
-    const result = transformOperations(batch.operations, unsaved, 'after')
+    const result = transformOperations(batch.operations, unsaved, side)
     if (!result || !result[0].length) {
       redos.splice(0, i + 1)
       return
@@ -256,12 +256,12 @@ const rebaseRedos = (redos: History['redos'], op: Operation) => {
   }
 }
 
-const rebaseUndos = (undos: History['undos'], op: Operation) => {
+const rebaseUndos = (undos: History['undos'], op: Operation, side: Side) => {
   let unsaved: Operation[] = [op]
   for (let i = undos.length - 1; i >= 0 && unsaved.length; i--) {
     const batch = undos[i]
     const inverse = batch.operations.map(Operation.inverse).reverse()
-    const result = transformOperations(inverse, unsaved, 'after')
+    const result = transformOperations(inverse, unsaved, side)
     if (!result) {
       unsaved = batch.operations.concat(unsaved)
       undos.splice(i, 1)
@@ -279,7 +279,11 @@ const rebaseUndos = (undos: History['undos'], op: Operation) => {
   }
 }
 
-export const rebaseHistory = (history: History, op: Operation) => {
-  rebaseRedos(history.redos, op)
-  rebaseUndos(history.undos, op)
+export const rebaseHistory = (
+  history: History,
+  op: Operation,
+  side: Side = 'after'
+) => {
+  rebaseRedos(history.redos, op, side)
+  rebaseUndos(history.undos, op, side)
 }
