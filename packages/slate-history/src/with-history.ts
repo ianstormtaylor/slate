@@ -13,7 +13,14 @@ import { rebaseHistory } from './rebase'
  * See https://docs.slatejs.org/concepts/11-typescript to learn how.
  */
 
-export const withHistory = <T extends Editor>(editor: T) => {
+export interface WithHistoryOptions {
+  keepRemoteContent?: boolean
+}
+
+export const withHistory = <T extends Editor>(
+  editor: T,
+  { keepRemoteContent = false }: WithHistoryOptions = {}
+) => {
   const e = editor as T & HistoryEditor
   const { apply, normalize, setChildren } = e
   let isSettled = true
@@ -140,7 +147,12 @@ export const withHistory = <T extends Editor>(editor: T) => {
 
       history.redos = []
     } else if (!isReplaying && op.type !== 'set_selection') {
-      rebaseHistory(history, op, isNormalizingReplay ? 'before' : 'after')
+      rebaseHistory(
+        history,
+        op,
+        isNormalizingReplay ? 'before' : 'after',
+        keepRemoteContent
+      )
     }
 
     isSettled = false
