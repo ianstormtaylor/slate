@@ -41,4 +41,27 @@ describe('unhanging a backward selection', () => {
     Transforms.move(editor, { edge: 'focus' })
     assert.strictEqual(Editor.string(editor, editor.selection!), 'oo')
   })
+
+  it('keeps the direction when only an empty leaf precedes a link', () => {
+    const editor = createEditor()
+    editor.isInline = node => node.type === 'link'
+    editor.children = [
+      {
+        children: [
+          { text: '' },
+          { type: 'link', children: [{ text: 'foo' }] },
+          { text: '' },
+        ],
+      },
+    ]
+    const selection = {
+      anchor: Editor.start(editor, [0, 1]),
+      focus: Editor.start(editor, [0, 0]),
+    }
+    Transforms.select(editor, selection)
+
+    Editor.addMark(editor, 'bold', true)
+
+    assert.deepStrictEqual(editor.selection, selection)
+  })
 })
