@@ -246,6 +246,44 @@ describe('rebase', () => {
       ])
     })
 
+    it('rebases unsaved inserts across split history batches without duplicating them', () => {
+      const editor = createTestEditor([{ children: [{ text: '' }] }])
+
+      HistoryEditor.withNewBatch(editor, () => {
+        editor.apply({
+          type: 'insert_text',
+          path: [0, 0],
+          offset: 0,
+          text: 'ab',
+        })
+      })
+      HistoryEditor.withNewBatch(editor, () => {
+        editor.apply({
+          type: 'insert_text',
+          path: [0, 0],
+          offset: 1,
+          text: 'cd',
+        })
+      })
+      assert.strictEqual(Node.string(editor.children[0]), 'acdb')
+
+      HistoryEditor.withoutSaving(editor, () => {
+        editor.apply({
+          type: 'insert_text',
+          path: [0, 0],
+          offset: 2,
+          text: 'X',
+        })
+      })
+      assert.strictEqual(Node.string(editor.children[0]), 'acXdb')
+
+      editor.undo()
+      assert.strictEqual(Node.string(editor.children[0]), 'aXb')
+
+      editor.undo()
+      assert.strictEqual(Node.string(editor.children[0]), 'X')
+    })
+
     it('preserves remaining unsaved operations when a history operation vanishes during rebase', () => {
       const editor = createTestEditor([{ children: [{ text: '' }] }])
 
