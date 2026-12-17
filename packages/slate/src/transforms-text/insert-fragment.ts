@@ -22,10 +22,42 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       voids = false,
       select = options.at == null,
       filter,
+      shouldPreserve,
     } = options
+    if (!fragment.length) return
+
+    const blockAt = (point: Point) =>
+      Editor.above<Element>(editor, {
+        match: n => Node.isElement(n) && Editor.isBlock(editor, n),
+        at: point,
+        voids,
+      })
+
+    if (filter) {
+      const at = options.at ?? getDefaultInsertLocation(editor)
+      const start = Editor.start(editor, at)
+      const blockEntry = blockAt(start)
+      if (!blockEntry) return
+      const filterOptions = { blockEntry }
+      const filterNode = (node: Node): Node | null => {
+        if (!filter(node, filterOptions)) return null
+        if (!Node.isElement(node)) return node
+
+        const children = node.children
+          .map(filterNode)
+          .filter((child): child is Descendant => child !== null)
+        if (!children.length && !editor.isVoid(node)) return null
+        return { ...node, children }
+      }
+
+      fragment = fragment
+        .map(filterNode)
+        .filter((node): node is Node => node !== null)
+      if (!fragment.length) return
+    }
+
     let insertion: ReturnType<typeof getInsertionPoint> | undefined
     if (
-      fragment.length &&
       options.at == null &&
       editor.selection &&
       Range.isCollapsed(editor.selection)
@@ -35,10 +67,6 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         Transforms.select(editor, insertion.point)
     }
     let { at = getDefaultInsertLocation(editor), batchDirty = true } = options
-
-    if (!fragment.length) {
-      return
-    }
 
     if (Location.isRange(at)) {
       if (!hanging) {
@@ -113,51 +141,7 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       }
     }
 
-    const blockMatch = Editor.above(editor, {
-      match: n => Node.isElement(n) && Editor.isBlock(editor, n),
-      at,
-      voids,
-    })!
-    const [, blockPath] = blockMatch
-
-    const filterOptions = { blockEntry: blockMatch }
-    const filterNode = (node: Node): Node | null => {
-      if (!filter) return node
-
-      if (Node.isText(node)) {
-        return filter(node, filterOptions) ? node : null
-      }
-
-      if (Node.isElement(node)) {
-        if (!filter(node, filterOptions)) {
-          return null
-        }
-
-        const filteredChildren = node.children
-          .map(filterNode)
-          .filter((child): child is Descendant => child !== null)
-
-        if (filteredChildren.length === 0 && !editor.isVoid(node)) {
-          return null
-        }
-
-        return { ...node, children: filteredChildren }
-      }
-
-      return node
-    }
-
-    const filteredFragment = filter
-      ? (fragment
-          .map(filterNode)
-          .filter((node): node is Descendant => node !== null) as Node[])
-      : fragment
-
-    if (!filteredFragment.length) {
-      return
-    }
-
-    fragment = filteredFragment
+    const [, blockPath] = blockAt(at)!
     const isBlockStart = Editor.isStart(editor, at, blockPath)
     const isBlockEnd = Editor.isEnd(editor, at, blockPath)
     const isBlockEmpty = isBlockStart && isBlockEnd
@@ -181,28 +165,17 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         return true
       }
 
-      // Unless we're at the start of the destination block, unwrap any
-      // non-void blocks that contain the first leaf node in the fragment.
+      const mergesAtStart = !isBlockStart && Path.isAncestor(p, firstLeafPath)
+      const mergesAtEnd = !isBlockEnd && Path.isAncestor(p, lastLeafPath)
       if (
-        !isBlockStart &&
-        Path.isAncestor(p, firstLeafPath) &&
+        (mergesAtStart || mergesAtEnd) &&
         Node.isElement(n) &&
         !editor.isVoid(n) &&
         !editor.isInline(n)
       ) {
-        return false
-      }
-
-      // Unless we're at the end of the destination block, unwrap any non-void
-      // blocks that contain the last leaf node in the fragment.
-      if (
-        !isBlockEnd &&
-        Path.isAncestor(p, lastLeafPath) &&
-        Node.isElement(n) &&
-        !editor.isVoid(n) &&
-        !editor.isInline(n)
-      ) {
-        return false
+        return (
+          !!shouldPreserve && Editor.hasBlocks(editor, n) && shouldPreserve(n)
+        )
       }
 
       // Always insert void nodes, inline elements and text nodes.
@@ -224,9 +197,10 @@ export const insertFragment: TextTransforms['insertFragment'] = (
     // empty.
     const ends: Descendant[] = []
 
+    let insertWhole = false
     for (const entry of Node.nodes(
       { children: fragment },
-      { pass: shouldInsert }
+      { pass: () => insertWhole }
     )) {
       const [node, path] = entry
 
@@ -241,7 +215,8 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         starting = false
       }
 
-      if (shouldInsert(entry)) {
+      insertWhole = shouldInsert(entry)
+      if (insertWhole) {
         if (Node.isElement(node) && !editor.isInline(node)) {
           starting = false
           middles.push(node)

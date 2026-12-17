@@ -36,6 +36,7 @@ export interface TextInsertFragmentOptions {
   voids?: boolean
   batchDirty?: boolean
   filter?: InsertFragmentFilter
+  shouldPreserve?: (node: Element) => boolean
 }
 
 export interface TextInsertTextOptions {
