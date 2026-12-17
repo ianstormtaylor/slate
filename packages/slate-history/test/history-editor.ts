@@ -54,6 +54,22 @@ describe('HistoryEditor', () => {
       assert.strictEqual(Editor.string(editor, []), 'ab')
     })
 
+    it('keeps the next edit separate after a rejected insert', () => {
+      const editor = createTestEditor([{ children: [{ text: 'a' }] }])
+      Transforms.insertText(editor, 'b', { at: Editor.end(editor, []) })
+      rejectInsert(editor)
+
+      HistoryEditor.withoutMerging(editor, () => {
+        Transforms.insertText(editor, 'z', { at: Editor.start(editor, []) })
+      })
+
+      assert.strictEqual(editor.history.undos.length, 2)
+      editor.undo()
+      assert.strictEqual(Editor.string(editor, []), 'ab')
+      editor.undo()
+      assert.strictEqual(Editor.string(editor, []), 'a')
+    })
+
     for (const mode of ['skips', 'redirects']) {
       it(`keeps both undo batches when writeHistory ${mode} the rejected insert`, () => {
         const editor = createTestEditor([{ children: [{ text: 'a' }] }])
