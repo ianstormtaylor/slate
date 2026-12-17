@@ -64,6 +64,20 @@ Transforms.insertFragment(editor, fragment, {
 
 With `voids: true`, replacing an expanded range also deletes within void content instead of removing the void nodes as atomic units. At an inline boundary, insertion uses the surrounding text in that block, adding the empty text required by normalization if replacement temporarily removes it.
 
+**Filtering a fragment**
+
+`filter?: InsertFragmentFilter`
+
+Slate calls `filter(node, { blockEntry })` before replacing the selection. `blockEntry` is the block at the start of the target range. For example, if the whole paragraph is selected, the filter still sees its text.
+
+Returning `false` skips a node and its descendants. Slate also drops non-void elements whose children were all filtered out. If nothing remains, the document, selection and history stay unchanged.
+
+```js
+Transforms.insertFragment(editor, fragment, {
+  filter: node => !Element.isElement(node) || node.type !== 'image',
+})
+```
+
 #### `Transforms.insertNodes(editor: Editor, nodes: Node | Node[], options?)`
 
 Atomically insert `nodes` at the specified location or (if not defined) the current selection or (if not defined) the end of the document.

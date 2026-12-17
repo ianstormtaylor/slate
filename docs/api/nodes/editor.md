@@ -304,7 +304,7 @@ Insert a soft break at the current selection.
 
 #### `Editor.insertFragment(editor: Editor, fragment: Node[], options?) => void`
 
-Inserts a fragment at the specified location or (if not defined) the current selection or (if not defined) the end of the document.
+Inserts a fragment at the specified location. If `at` is omitted, Slate uses the selection or, if there is none, the end of the document. The optional [`filter`](../transforms.md#transformsinsertfragmenteditor-editor-fragment-node-options) sees the destination block before the edit. If it rejects the entire fragment, the selection stays intact.
 
 Options: `{at?: Location, hanging?: boolean, voids?: boolean, select?: boolean, batchDirty?: boolean, filter?: InsertFragmentFilter, shouldPreserve?: (node: Element) => boolean}`
 
