@@ -22,6 +22,7 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       voids = false,
       select = options.at == null,
       filter,
+      shouldPreserve,
     } = options
     let insertion: ReturnType<typeof getInsertionPoint> | undefined
     if (
@@ -181,28 +182,17 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         return true
       }
 
-      // Unless we're at the start of the destination block, unwrap any
-      // non-void blocks that contain the first leaf node in the fragment.
+      const mergesAtStart = !isBlockStart && Path.isAncestor(p, firstLeafPath)
+      const mergesAtEnd = !isBlockEnd && Path.isAncestor(p, lastLeafPath)
       if (
-        !isBlockStart &&
-        Path.isAncestor(p, firstLeafPath) &&
+        (mergesAtStart || mergesAtEnd) &&
         Node.isElement(n) &&
         !editor.isVoid(n) &&
         !editor.isInline(n)
       ) {
-        return false
-      }
-
-      // Unless we're at the end of the destination block, unwrap any non-void
-      // blocks that contain the last leaf node in the fragment.
-      if (
-        !isBlockEnd &&
-        Path.isAncestor(p, lastLeafPath) &&
-        Node.isElement(n) &&
-        !editor.isVoid(n) &&
-        !editor.isInline(n)
-      ) {
-        return false
+        return (
+          !!shouldPreserve && Editor.hasBlocks(editor, n) && shouldPreserve(n)
+        )
       }
 
       // Always insert void nodes, inline elements and text nodes.
@@ -224,9 +214,10 @@ export const insertFragment: TextTransforms['insertFragment'] = (
     // empty.
     const ends: Descendant[] = []
 
+    let insertWhole = false
     for (const entry of Node.nodes(
       { children: fragment },
-      { pass: shouldInsert }
+      { pass: () => insertWhole }
     )) {
       const [node, path] = entry
 
@@ -241,7 +232,8 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         starting = false
       }
 
-      if (shouldInsert(entry)) {
+      insertWhole = shouldInsert(entry)
+      if (insertWhole) {
         if (Node.isElement(node) && !editor.isInline(node)) {
           starting = false
           middles.push(node)
