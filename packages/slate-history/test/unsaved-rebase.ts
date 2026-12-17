@@ -267,3 +267,35 @@ describe('merging after changes applied without saving', () => {
     assert.deepStrictEqual(strings(editor), ['a', 'bR'])
   })
 })
+
+describe('normalization after undo and redo', () => {
+  const unnormalized = (): Descendant[] => [
+    { type: 'paragraph', children: [{ text: 'abc' }, { text: '' }] },
+  ]
+
+  it('redoes after normalization removes a node the undo restored', () => {
+    const editor = setup(unnormalized())
+    Transforms.mergeNodes(editor, { at: [0, 1] })
+    editor.undo()
+    assert.doesNotThrow(() => editor.redo())
+    assert.deepStrictEqual(editor.children, [
+      { type: 'paragraph', children: [{ text: 'abc' }] },
+    ])
+  })
+
+  it('drops redo steps that depend on a node normalization removed', () => {
+    const editor = setup(unnormalized())
+    Transforms.mergeNodes(editor, { at: [0, 1] })
+    HistoryEditor.withNewBatch(editor, () =>
+      Transforms.insertText(editor, 'x', { at: { path: [0, 0], offset: 3 } })
+    )
+    editor.undo()
+    editor.undo()
+    assert.doesNotThrow(() => {
+      editor.redo()
+      editor.redo()
+    })
+    assert.deepStrictEqual(strings(editor), ['abc'])
+    assert.strictEqual(editor.history.redos.length, 0)
+  })
+})

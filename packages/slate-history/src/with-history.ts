@@ -31,21 +31,21 @@ export const withHistory = <T extends Editor>(editor: T) => {
         Transforms.select(e, batch.selectionBefore)
       }
 
-      isReplaying = true
-      try {
-        HistoryEditor.withoutSaving(e, () => {
-          Editor.withoutNormalizing(e, () => {
+      HistoryEditor.withoutSaving(e, () => {
+        Editor.withoutNormalizing(e, () => {
+          isReplaying = true
+          try {
             for (const op of batch.operations) {
               e.apply(op)
             }
-          })
-        })
-      } finally {
-        isReplaying = false
-      }
+          } finally {
+            isReplaying = false
+          }
 
-      history.redos.pop()
-      e.writeHistory('undos', batch)
+          history.redos.pop()
+          e.writeHistory('undos', batch)
+        })
+      })
     }
   }
 
@@ -56,10 +56,10 @@ export const withHistory = <T extends Editor>(editor: T) => {
     if (undos.length > 0) {
       const batch = undos[undos.length - 1]
 
-      isReplaying = true
-      try {
-        HistoryEditor.withoutSaving(e, () => {
-          Editor.withoutNormalizing(e, () => {
+      HistoryEditor.withoutSaving(e, () => {
+        Editor.withoutNormalizing(e, () => {
+          isReplaying = true
+          try {
             const inverseOps = batch.operations.map(Operation.inverse).reverse()
 
             for (const op of inverseOps) {
@@ -68,14 +68,14 @@ export const withHistory = <T extends Editor>(editor: T) => {
             if (batch.selectionBefore) {
               Transforms.select(e, batch.selectionBefore)
             }
-          })
-        })
-      } finally {
-        isReplaying = false
-      }
+          } finally {
+            isReplaying = false
+          }
 
-      e.writeHistory('redos', batch)
-      history.undos.pop()
+          e.writeHistory('redos', batch)
+          history.undos.pop()
+        })
+      })
     }
   }
 
