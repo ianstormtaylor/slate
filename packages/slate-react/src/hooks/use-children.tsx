@@ -155,18 +155,36 @@ const useDecorationsByChild = (
   node: Ancestor,
   decorations: DecoratedRange[]
 ) => {
+  const cache = useRef<{
+    empty: boolean
+    byChild: DecoratedRange[][]
+  } | null>(null)
+  const empty = decorations.length === 0
+  const childrenToRedecorate: number[] = []
+
+  // Typing usually leaves the parent undecorated. Reuse its empty lists
+  // instead of allocating and comparing a new array for every sibling.
+  if (
+    empty &&
+    cache.current?.empty &&
+    cache.current.byChild.length === node.children.length
+  ) {
+    return { decorationsByChild: cache.current.byChild, childrenToRedecorate }
+  }
+
   const decorationsByChild = splitDecorationsByChild(editor, node, decorations)
+  if (!cache.current) {
+    cache.current = { empty, byChild: decorationsByChild }
+    return { decorationsByChild, childrenToRedecorate }
+  }
 
   // The value we return is a mutable array of `DecoratedRange[]` arrays. This
   // lets us avoid passing an immutable array of decorations for each child into
   // `ChunkTree` using props. Each `DecoratedRange[]` is only updated if the
   // decorations at that index have changed, which speeds up the equality check
   // for the `decorations` prop in the memoized `Element` and `Text` components.
-  const mutableDecorationsByChild = useRef(decorationsByChild).current
-
-  // Track the list of child indices whose decorations have changed, so that we
-  // can tell the chunk tree to re-render these children.
-  const childrenToRedecorate: number[] = []
+  const mutableDecorationsByChild = cache.current.byChild
+  cache.current.empty = empty
 
   // Resize the mutable array to match the latest result
   mutableDecorationsByChild.length = decorationsByChild.length

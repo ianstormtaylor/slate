@@ -1,5 +1,11 @@
 # slate-history
 
+## 0.147.11
+
+### Patch Changes
+
+- [#6414](https://github.com/ianstormtaylor/slate/pull/6414) [`61f791d`](https://github.com/ianstormtaylor/slate/commit/61f791d4307737e532a6cde9eeeb6cffadd6f1c2) Thanks [@advance-hub](https://github.com/advance-hub)! - Speed up large synchronous edits by looking for the last saved operation from the end of the pending operations list.
+
 ## 0.144.0
 
 ### Minor Changes

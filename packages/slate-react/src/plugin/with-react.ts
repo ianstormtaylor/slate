@@ -1,5 +1,5 @@
 import ReactDOM from 'react-dom'
-import { BaseEditor, Node, Operation } from 'slate'
+import { Editor, Node, Operation } from 'slate'
 import { withDOM, IS_ANDROID, EDITOR_TO_PENDING_SELECTION } from 'slate-dom'
 import { ReactEditor } from './react-editor'
 import { REACT_MAJOR_VERSION } from '../utils/environment'
@@ -21,7 +21,7 @@ const RERENDERING_OPERATIONS = new Set<Operation['type']>([
  *
  * See https://docs.slatejs.org/concepts/11-typescript to learn how.
  */
-export const withReact = <T extends BaseEditor>(
+export const withReact = <T extends Editor>(
   editor: T,
   clipboardFormatKey = 'x-slate-fragment'
 ): T & ReactEditor => {

@@ -50,7 +50,17 @@ To clear an editable document, pass a schema-valid empty block, for example `[{ 
 
 Insert a fragment of nodes at the specified location or (if not defined) the current selection or (if not defined) the end of the document.
 
-Options: `{at?: Location, hanging?: boolean, voids?: boolean}`
+Options: `{at?: Location, hanging?: boolean, voids?: boolean, select?: boolean, batchDirty?: boolean, filter?: InsertFragmentFilter, shouldPreserve?: (node: Element) => boolean}`
+
+By default, Slate unwraps blocks at the edges of the fragment when merging their content into the destination block. After filtering, `shouldPreserve` can keep a block container that would otherwise be unwrapped. Slate calls it only for non-void blocks with block children.
+
+For example, to paste a table between the two halves of a paragraph while keeping the usual list merging behavior, use
+
+```javascript
+Transforms.insertFragment(editor, fragment, {
+  shouldPreserve: node => node.type === 'table',
+})
+```
 
 With `voids: true`, replacing an expanded range also deletes within void content instead of removing the void nodes as atomic units. At an inline boundary, insertion uses the surrounding text in that block, adding the empty text required by normalization if replacement temporarily removes it.
 

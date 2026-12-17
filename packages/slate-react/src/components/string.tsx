@@ -7,10 +7,12 @@ import {
   DOMText,
   getSelection,
   IS_ANDROID,
+  IS_CHROME,
   IS_COMPOSING,
   IS_FIREFOX,
   MARK_PLACEHOLDER_SYMBOL,
 } from 'slate-dom'
+import { insertAtCaret } from '../utils/insert-at-caret'
 
 /**
  * Leaf content strings.
@@ -101,6 +103,14 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
         if (composingNode && ref.current.contains(composingNode)) {
           return
         }
+      }
+
+      if (
+        IS_CHROME &&
+        !isTrailing &&
+        insertAtCaret(editor, ref.current, textWithTrailing)
+      ) {
+        return
       }
 
       ref.current.textContent = textWithTrailing
