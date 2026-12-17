@@ -67,6 +67,47 @@ describe('Editor.isIsolated', () => {
     )
   })
 
+  for (const reverse of [false, true]) {
+    it(`leaves an empty isolated block next to a void intact (reverse: ${reverse})`, () => {
+      const image = { type: 'image', children: [{ text: '' }] }
+      const empty = cell({ text: '' })
+      const children = reverse ? [image, empty] : [empty, image]
+      const caret = { path: [reverse ? 1 : 0, 0], offset: 0 }
+      const editor = setup(children, caret)
+      editor.isVoid = node => (node as Block).type === 'image'
+
+      if (reverse) editor.deleteBackward('character')
+      else editor.deleteForward('word')
+
+      assert.deepStrictEqual(editor.children, children)
+      assert.deepStrictEqual(editor.selection, { anchor: caret, focus: caret })
+      assert.deepStrictEqual(editor.operations, [])
+    })
+  }
+
+  it('does not delete an empty paragraph into an isolated void', () => {
+    const children = [p(''), cell({ text: '' })]
+    const editor = setup(children, { path: [0, 0], offset: 0 })
+    editor.isVoid = node => (node as Block).type === 'cell'
+
+    editor.deleteForward('character')
+
+    assert.deepStrictEqual(editor.children, children)
+    assert.deepStrictEqual(editor.operations, [])
+  })
+
+  it('stops before an isolated void even when movement skips it', () => {
+    const children = [p(''), cell({ text: '' }), p('after')]
+    const editor = setup(children, { path: [0, 0], offset: 0 })
+    editor.isVoid = node => (node as Block).type === 'cell'
+    editor.isSelectable = node => !editor.isVoid(node)
+
+    editor.deleteForward('character')
+
+    assert.deepStrictEqual(editor.children, children)
+    assert.deepStrictEqual(editor.operations, [])
+  })
+
   it('does not pull a following paragraph into the last cell', () => {
     const children = [...twoCells, p('after')]
     unchanged(children, { path: [1, 0], offset: 0 }, e =>
