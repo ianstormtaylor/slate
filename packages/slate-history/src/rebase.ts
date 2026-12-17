@@ -170,7 +170,7 @@ const transform = (
       const path = mapPath(op.path, by)
       if (!path) return []
       const removedDestination =
-        by.type === 'remove_node' &&
+        (by.type === 'remove_node' || by.type === 'merge_node') &&
         Path.equals(by.path, op.newPath) &&
         Path.isSibling(op.path, op.newPath) &&
         Path.isBefore(op.path, op.newPath)
