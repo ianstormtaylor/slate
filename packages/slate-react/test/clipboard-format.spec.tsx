@@ -58,6 +58,15 @@ describe('clipboardFormatKey', () => {
     expect(paste(data)).toEqual(plain)
   })
 
+  it('distinguishes a colon in the key from the HTML separator', async () => {
+    const data = await copy('x:notes')
+    delete data['application/x:notes']
+
+    expect(paste(data, 'x')).toEqual(plain)
+    expect(paste(data, 'x:notes')).toEqual(rich)
+    expect(paste(data, 'x%3Anotes')).toEqual(plain)
+  })
+
   it('keeps the default HTML compatible with older editors', async () => {
     const data = await copy()
     const fragment = data['application/x-slate-fragment']
