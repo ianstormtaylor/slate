@@ -57,29 +57,40 @@ describe('positions across non-selectable elements', () => {
       assert.deepStrictEqual(editor.selection, { anchor: caret, focus: caret })
     })
 
-    it(`counts the offset beside a non-selectable inline once (reverse: ${reverse})`, () => {
-      const editor = createEditor()
-      editor.isSelectable = node => node.type !== 'hidden'
-      editor.isInline = node => node.type === 'hidden'
-      editor.children = [
-        {
-          children: [
-            { text: 'ab' },
-            { ...block('x'), type: 'hidden' },
-            { text: 'cd' },
-          ],
-        },
-      ]
-      const before = point(0, 2)
-      const after = { path: [0, 2], offset: 0 }
-      const positions = Editor.positions(editor, {
-        at: { anchor: before, focus: after },
-        reverse,
+    for (const unit of ['offset', 'character'] as const) {
+      it(`crosses a non-selectable inline by ${unit} (reverse: ${reverse})`, () => {
+        const editor = createEditor()
+        editor.isSelectable = node => node.type !== 'hidden'
+        editor.isInline = node => node.type === 'hidden'
+        editor.children = [
+          {
+            children: [
+              { text: 'ab' },
+              { ...block('x'), type: 'hidden' },
+              { text: 'cd' },
+            ],
+          },
+        ]
+        const before = point(0, 2)
+        const after = { path: [0, 2], offset: 0 }
+        const positions = Editor.positions(editor, {
+          at: { anchor: before, focus: after },
+          unit,
+          reverse,
+        })
+        assert.deepStrictEqual(
+          Array.from(positions),
+          reverse ? [after, before] : [before, after]
+        )
+
+        Transforms.select(editor, reverse ? after : before)
+        Transforms.move(editor, { unit, reverse, distance: 1 })
+        const caret = reverse ? before : after
+        assert.deepStrictEqual(editor.selection, {
+          anchor: caret,
+          focus: caret,
+        })
       })
-      assert.deepStrictEqual(
-        Array.from(positions),
-        reverse ? [after, before] : [before, after]
-      )
-    })
+    }
   }
 })
