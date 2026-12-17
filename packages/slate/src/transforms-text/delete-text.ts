@@ -163,6 +163,11 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
 
       if (emptyBlockNextToVoid) {
         const [blockPath, voidPath] = emptyBlockNextToVoid
+        const edge = reverse
+          ? Editor.end(editor, voidPath)
+          : Editor.start(editor, voidPath)
+        if (!isSameIsolation(editor, at, edge)) return
+
         const voidRef = Editor.pathRef(editor, voidPath)
         let target
         try {
