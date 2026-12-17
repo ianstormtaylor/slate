@@ -5,6 +5,7 @@ import {
   Editor,
   Element,
   Node,
+  Text,
   Transforms,
 } from 'slate'
 import { HistoryEditor, withHistory } from '..'
@@ -265,5 +266,92 @@ describe('merging after changes applied without saving', () => {
     assert.strictEqual(editor.history.undos.length, 1)
     editor.undo()
     assert.deepStrictEqual(strings(editor), ['a', 'bR'])
+  })
+})
+
+describe('normalization after undo and redo', () => {
+  const unnormalized = (): Descendant[] => [
+    { type: 'paragraph', children: [{ text: 'abc' }, { text: '' }] },
+  ]
+
+  it('redoes after normalization removes a node the undo restored', () => {
+    const editor = setup(unnormalized())
+    Transforms.mergeNodes(editor, { at: [0, 1] })
+    editor.undo()
+    assert.doesNotThrow(() => editor.redo())
+    assert.deepStrictEqual(editor.children, [
+      { type: 'paragraph', children: [{ text: 'abc' }] },
+    ])
+  })
+
+  it('drops redo steps that depend on a node normalization removed', () => {
+    const editor = setup(unnormalized())
+    Transforms.mergeNodes(editor, { at: [0, 1] })
+    HistoryEditor.withNewBatch(editor, () =>
+      Transforms.insertText(editor, 'x', { at: { path: [0, 0], offset: 3 } })
+    )
+    editor.undo()
+    editor.undo()
+    assert.doesNotThrow(() => {
+      editor.redo()
+      editor.redo()
+    })
+    assert.deepStrictEqual(strings(editor), ['abc'])
+    assert.strictEqual(editor.history.redos.length, 0)
+  })
+
+  it('undoes after normalization removes a node the redo emptied', () => {
+    const editor = setup([
+      { type: 'paragraph', children: [{ text: 'abcx', bold: true }] },
+    ])
+    Transforms.delete(editor, {
+      at: {
+        anchor: { path: [0, 0], offset: 1 },
+        focus: { path: [0, 0], offset: 4 },
+      },
+    })
+    editor.undo()
+    remote(editor, () =>
+      Transforms.setNodes(
+        editor,
+        { bold: undefined },
+        {
+          at: {
+            anchor: { path: [0, 0], offset: 0 },
+            focus: { path: [0, 0], offset: 1 },
+          },
+          match: Text.isText,
+          split: true,
+        }
+      )
+    )
+    editor.redo()
+    assert.doesNotThrow(() => editor.undo())
+    assert.deepStrictEqual(strings(editor), ['a'])
+  })
+
+  it('keeps history ahead of a node a trailing-paragraph normalizer appends', () => {
+    const editor = setup([block('a'), block('')])
+    const { normalizeNode } = editor
+    editor.normalizeNode = (entry, options) => {
+      const [node, path] = entry
+      if (path.length === 0 && Editor.isEditor(node)) {
+        const last = node.children[node.children.length - 1]
+        if (!last || Node.string(last) !== '') {
+          Transforms.insertNodes(editor, block(''), {
+            at: [node.children.length],
+          })
+          return
+        }
+      }
+      normalizeNode(entry, options)
+    }
+    Transforms.moveNodes(editor, { at: [1], to: [1] })
+    remote(editor, () => Transforms.moveNodes(editor, { at: [1], to: [0] }))
+    Transforms.removeNodes(editor, { at: [1] })
+    remote(editor, () => Transforms.removeNodes(editor, { at: [1] }))
+    editor.undo()
+    assert.doesNotThrow(() => editor.undo())
+    assert.deepStrictEqual(strings(editor), ['a', '', ''])
   })
 })
