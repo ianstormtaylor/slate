@@ -1,4 +1,12 @@
-import { Operation, Path, Point, Range } from 'slate'
+import {
+  createEditor,
+  Descendant,
+  Node,
+  Operation,
+  Path,
+  Point,
+  Range,
+} from 'slate'
 import { History } from './history'
 
 type Side = 'before' | 'after'
@@ -20,20 +28,103 @@ const mapSlot = (path: Path, by: Operation, side: Side): Path | null => {
     return path
   }
   if (
-    (by.type === 'remove_node' || by.type === 'merge_node') &&
+    by.type === 'split_node' &&
+    side === 'before' &&
+    isChildOf(path, by.path) &&
+    path[path.length - 1] === by.position
+  ) {
+    return path
+  }
+  if (
+    (by.type === 'remove_node' ||
+      by.type === 'merge_node' ||
+      by.type === 'split_node') &&
     Path.equals(by.path, path)
   ) {
     return path
   }
-  if (by.type === 'move_node' && Path.equals(by.path, path)) {
-    return Path.transform(path, {
-      type: 'insert_node',
-      path: by.newPath,
-      node: { text: '' },
-    })
+  if (by.type === 'move_node') {
+    if (Path.isAncestor(by.path, path)) return mapPath(path, by)
+    const removed = mapSlot(path, removal(by.path), side)
+    return removed && mapSlot(removed, insertion(destination(by)), side)
   }
   return mapPath(path, by)
 }
+
+const removal = (path: Path): Operation => ({
+  type: 'remove_node',
+  path,
+  node: { text: '' },
+})
+
+const destination = (op: Extract<Operation, { type: 'move_node' }>): Path =>
+  Path.transform(op.path, op)!
+
+const toNewPath = (path: Path, dest: Path): Path => {
+  const depth = path.length - 1
+  if (
+    dest.length > path.length &&
+    Path.equals(dest.slice(0, depth), path.slice(0, depth)) &&
+    dest[depth] >= path[depth]
+  ) {
+    const copy = dest.slice()
+    copy[depth] += 1
+    return copy
+  }
+  return dest
+}
+
+const outsideEffects = (
+  by: Operation,
+  moved: Path,
+  side: Side
+): Operation[] | null => {
+  if (by.type !== 'move_node') {
+    return transform(by, removal(moved), opposite(side))
+  }
+  const sourceInside = Path.isAncestor(moved, by.path)
+  const movedAfterSource = sourceInside
+    ? moved
+    : Path.transform(moved, removal(by.path))
+  const dest = destination(by)
+  const destInside =
+    movedAfterSource !== null && Path.isAncestor(movedAfterSource, dest)
+  if (sourceInside && destInside) return []
+  if (sourceInside) {
+    const at =
+      movedAfterSource && Path.transform(dest, removal(movedAfterSource))
+    return at ? [insertion(at)] : null
+  }
+  if (destInside) {
+    const at = Path.transform(by.path, removal(moved))
+    return at ? [removal(at)] : null
+  }
+  return transform(by, removal(moved), opposite(side))
+}
+
+const moveBothHalves = (
+  op: Extract<Operation, { type: 'move_node' }>
+): Operation[] => {
+  const dest = destination(op)
+  const right = Path.next(op.path)
+  const rightDest = Path.transform(dest, insertion(op.path))!
+  const first: Operation = {
+    type: 'move_node',
+    path: right,
+    newPath: toNewPath(right, rightDest),
+  }
+  const left = Path.transform(op.path, first)!
+  return [
+    first,
+    { type: 'move_node', path: left, newPath: toNewPath(left, dest) },
+  ]
+}
+
+const insertion = (path: Path): Operation => ({
+  type: 'insert_node',
+  path,
+  node: { text: '' },
+})
 
 const mapOffset = (
   { path, offset }: Offset,
@@ -50,9 +141,10 @@ const mapOffset = (
   ) {
     if (isChildOf(by.path, path)) {
       const index = by.path[by.path.length - 1]
-      if (by.type === 'insert_node' || by.type === 'split_node') {
-        const at = by.type === 'split_node' ? index + 1 : index
-        if (at < offset || (at === offset && side === 'after')) offset++
+      if (by.type === 'split_node') {
+        if (index < offset) offset++
+      } else if (by.type === 'insert_node') {
+        if (index < offset || (index === offset && side === 'after')) offset++
       } else if (by.type === 'remove_node') {
         if (index < offset) offset--
       } else if (index < offset) {
@@ -64,11 +156,13 @@ const mapOffset = (
       return mapped && { path: mapped, offset }
     }
   }
-  if (by.type === 'move_node') {
-    const from = isChildOf(by.path, path)
-    const to = Path.transform(by.path, by)
-    const into = to !== null && isChildOf(to, path)
-    if (from || into) return null
+  if (
+    by.type === 'move_node' &&
+    !Path.isAncestor(by.path, path) &&
+    !Path.equals(by.path, path)
+  ) {
+    const removed = mapOffset({ path, offset }, removal(by.path), side)
+    return removed && mapOffset(removed, insertion(destination(by)), side)
   }
   const point = Point.transform({ path, offset }, by, {
     affinity: side === 'after' ? 'forward' : 'backward',
@@ -135,8 +229,107 @@ const unchanged = (op: Operation, next: Operation) => {
     a.position === b.position &&
     (a.path === b.path || Path.equals(a.path as Path, b.path as Path)) &&
     (a.newPath === b.newPath ||
-      Path.equals(a.newPath as Path, b.newPath as Path))
+      Path.equals(a.newPath as Path, b.newPath as Path)) &&
+    a.properties === b.properties &&
+    a.newProperties === b.newProperties &&
+    a.node === b.node
   )
+}
+
+const setChanges = (
+  by: Extract<Operation, { type: 'set_node' }>
+): Record<string, unknown> => {
+  const changes: Record<string, unknown> = {}
+  for (const key in by.properties) {
+    if (!Object.hasOwn(by.newProperties, key)) changes[key] = undefined
+  }
+  return { ...changes, ...by.newProperties }
+}
+
+const withProperties = (
+  properties: Record<string, unknown>,
+  changes: Record<string, unknown>
+) => {
+  const next: Record<string, unknown> = { ...properties }
+  for (const key in changes) {
+    if (changes[key] == null) delete next[key]
+    else next[key] = changes[key]
+  }
+  return next
+}
+
+const transformSetNode = (
+  op: Extract<Operation, { type: 'set_node' }>,
+  by: Extract<Operation, { type: 'set_node' }>,
+  side: Side
+): Operation[] => {
+  const properties: Record<string, unknown> = { ...op.properties }
+  const newProperties: Record<string, unknown> = { ...op.newProperties }
+  const changes = setChanges(by)
+  for (const key in changes) {
+    if (!(key in op.properties) && !(key in op.newProperties)) continue
+    if (side === 'after') properties[key] = changes[key]
+    else {
+      delete properties[key]
+      delete newProperties[key]
+    }
+  }
+  if (
+    Object.keys(properties).length === 0 &&
+    Object.keys(newProperties).length === 0
+  ) {
+    return []
+  }
+  return [{ ...op, properties, newProperties }]
+}
+
+const updatePayload = (node: Node, path: Path, by: Operation): Node => {
+  if (by.type === 'set_selection') return node
+  const inside =
+    Path.isAncestor(path, by.path) ||
+    (Path.equals(path, by.path) &&
+      (by.type === 'insert_text' ||
+        by.type === 'remove_text' ||
+        by.type === 'set_node'))
+  if (!inside) return node
+  let local: Operation
+  const relative = (p: Path) => [0, ...p.slice(path.length)]
+  if (by.type === 'move_node') {
+    const dest = destination(by)
+    const after = Path.transform(path, removal(by.path))
+    const destInside = after !== null && Path.isAncestor(after, dest)
+    if (!destInside) {
+      local = {
+        type: 'remove_node',
+        path: relative(by.path),
+        node: { text: '' },
+      }
+    } else {
+      local = { ...by, path: relative(by.path), newPath: relative(by.newPath) }
+    }
+  } else {
+    local = { ...by, path: relative(by.path) } as Operation
+  }
+  const editor = createEditor()
+  editor.normalizeNode = () => {}
+  editor.children = [node as Descendant]
+  try {
+    editor.apply(local)
+  } catch {
+    return node
+  }
+  return editor.children[0]
+}
+
+const splitPayload = (
+  node: Node,
+  by: Extract<Operation, { type: 'split_node' }>
+): [Node, Node] => {
+  const editor = createEditor()
+  editor.normalizeNode = () => {}
+  editor.children = [node as Descendant]
+  editor.apply({ ...by, path: [0] })
+  return [editor.children[0], editor.children[1]]
 }
 
 export const transformOperation = (
@@ -154,23 +347,73 @@ const transform = (
   by: Operation,
   side: Side
 ): Operation[] | null => {
+  if (by.type === 'move_node' && Path.equals(by.path, by.newPath)) return [op]
+  if (op.type === 'move_node' && Path.equals(op.path, op.newPath)) {
+    const path = mapPath(op.path, by)
+    return path ? [{ ...op, path, newPath: path }] : []
+  }
   switch (op.type) {
     case 'set_selection':
       return [op]
-    case 'set_node':
-    case 'remove_node': {
+    case 'set_node': {
+      if (by.type === 'merge_node' && Path.equals(by.path, op.path)) return []
+      if (by.type === 'split_node' && Path.equals(by.path, op.path)) {
+        return [op, { ...op, path: Path.next(op.path) }]
+      }
+      if (by.type === 'set_node' && Path.equals(by.path, op.path)) {
+        return transformSetNode(op, by, side)
+      }
       const path = mapPath(op.path, by)
       return path ? [{ ...op, path }] : []
+    }
+    case 'remove_node': {
+      if (by.type === 'split_node' && Path.equals(by.path, op.path)) {
+        const [left, right] = splitPayload(op.node, by)
+        return [
+          { ...op, path: Path.next(op.path), node: right },
+          { ...op, node: left },
+        ]
+      }
+      const path = mapPath(op.path, by)
+      if (!path) return []
+      const node = updatePayload(op.node, op.path, by)
+      const removed: Operation[] = [{ ...op, path, node }]
+      if (by.type === 'move_node' && Path.isAncestor(op.path, by.path)) {
+        const dest = destination(by)
+        const after = Path.transform(op.path, removal(by.path))
+        if (after && !Path.isAncestor(after, dest)) {
+          const moved = Node.get({ children: [op.node] } as unknown as Node, [
+            0,
+            ...by.path.slice(op.path.length),
+          ])
+          const at = Path.transform(dest, removal(path))
+          if (at) removed.push({ type: 'remove_node', path: at, node: moved })
+        }
+      }
+      return removed
     }
     case 'insert_node': {
       const path = mapSlot(op.path, by, side)
       return path ? [{ ...op, path }] : []
     }
     case 'move_node': {
+      if (by.type === 'move_node' && Path.equals(by.path, op.path)) {
+        if (side === 'before') return []
+        const path = destination(by)
+        return [{ ...op, path, newPath: toNewPath(path, destination(op)) }]
+      }
+      if (by.type === 'split_node' && Path.equals(by.path, op.path)) {
+        return moveBothHalves(op)
+      }
       const path = mapPath(op.path, by)
       if (!path) return []
-      const newPath = mapSlot(op.newPath, by, side)
-      return newPath ? [{ ...op, path, newPath }] : null
+      const effects = outsideEffects(by, op.path, side)
+      if (!effects) return null
+      let dest: Path | null = destination(op)
+      for (const next of effects) {
+        dest = dest && mapSlot(dest, next, side)
+      }
+      return dest ? [{ ...op, path, newPath: toNewPath(path, dest) }] : null
     }
     case 'insert_text': {
       const at = mapOffset({ path: op.path, offset: op.offset }, by, side)
@@ -180,8 +423,13 @@ const transform = (
       return transformRemoveText(op, by)
     case 'split_node': {
       if (!mapPath(op.path, by)) return []
-      const at = mapOffset({ path: op.path, offset: op.position }, by, 'before')
-      return at ? [{ ...op, path: at.path, position: at.offset }] : null
+      const at = mapOffset({ path: op.path, offset: op.position }, by, side)
+      if (!at) return null
+      const properties =
+        by.type === 'set_node' && Path.equals(by.path, op.path)
+          ? withProperties(op.properties, setChanges(by))
+          : op.properties
+      return [{ ...op, path: at.path, position: at.offset, properties }]
     }
     case 'merge_node': {
       const path = mapPath(op.path, by)
@@ -194,7 +442,11 @@ const transform = (
       if (!previous || !Path.equals(previous.path, Path.previous(path))) {
         return null
       }
-      return [{ ...op, path, position: previous.offset }]
+      const properties =
+        by.type === 'set_node' && Path.equals(by.path, op.path)
+          ? withProperties(op.properties, setChanges(by))
+          : op.properties
+      return [{ ...op, path, position: previous.offset, properties }]
     }
   }
 }
