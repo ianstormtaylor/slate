@@ -4,6 +4,59 @@ import { createEditor, Editor, Transforms } from 'slate'
 const link = (url: string) => ({ url, children: [{ text: url }] })
 
 describe('unwrapping part of an inline', () => {
+  for (const offset of [1, 3]) {
+    it(`unwraps a link with a caret at offset ${offset}`, () => {
+      const editor = createEditor()
+      editor.isInline = node => 'url' in node
+      editor.children = [
+        { children: [{ text: 'a' }, link('bcd'), { text: 'e' }] },
+      ]
+      Transforms.select(editor, { path: [0, 1, 0], offset })
+
+      Transforms.unwrapNodes(editor, { match: n => 'url' in n, split: true })
+
+      assert.deepStrictEqual(editor.children, [
+        { children: [{ text: 'abcde' }] },
+      ])
+    })
+  }
+
+  it('unwraps an empty link inside a selection', () => {
+    const editor = createEditor()
+    editor.isInline = node => 'url' in node
+    editor.children = [{ children: [{ text: 'ab' }, link(''), { text: 'cd' }] }]
+    Transforms.select(editor, {
+      anchor: { path: [0, 0], offset: 1 },
+      focus: { path: [0, 2], offset: 1 },
+    })
+
+    Transforms.unwrapNodes(editor, { match: n => 'url' in n, split: true })
+
+    assert.deepStrictEqual(editor.children, [{ children: [{ text: 'abcd' }] }])
+  })
+
+  it('still lifts a block when the selection ends at its start', () => {
+    const editor = createEditor()
+    const paragraph = (text: string) => ({ children: [{ text }] })
+    const list = { type: 'list', children: [paragraph('cd'), paragraph('ef')] }
+    editor.children = [paragraph('ab'), list]
+    Transforms.select(editor, {
+      anchor: { path: [0, 0], offset: 1 },
+      focus: Editor.start(editor, [1, 0]),
+    })
+
+    Transforms.unwrapNodes(editor, {
+      match: n => 'type' in n && n.type === 'list',
+      split: true,
+    })
+
+    assert.deepStrictEqual(editor.children, [
+      paragraph('ab'),
+      paragraph('cd'),
+      { type: 'list', children: [paragraph('ef')] },
+    ])
+  })
+
   for (const backward of [false, true]) {
     it(`keeps the links on either side of the selection (backward: ${backward})`, () => {
       const editor = createEditor()
