@@ -8,7 +8,7 @@ import { Element } from '../interfaces/element'
 import { Descendant, Node, NodeEntry } from '../interfaces/node'
 import { TextTransforms } from '../interfaces/transforms/text'
 import { getDefaultInsertLocation } from '../utils'
-import { Location } from '../interfaces'
+import { Location, PathRef } from '../interfaces'
 import { getInsertionPoint } from '../utils/get-insertion-point'
 import { deleteRangeForInsertion } from '../utils/delete-range-for-insertion'
 
@@ -262,93 +262,97 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       editor,
       isBlockEnd && !ends.length ? Path.next(blockPath) : blockPath
     )
-    const endRef = Editor.pathRef(
-      editor,
-      isInlineEnd ? Path.next(inlinePath) : inlinePath
-    )
+    let endRef: PathRef | undefined
+    let startRef: PathRef | undefined
+    try {
+      endRef = Editor.pathRef(
+        editor,
+        isInlineEnd ? Path.next(inlinePath) : inlinePath
+      )
 
-    const isSplittingAroundMiddles =
-      middles.length > 0 && !isBlockStart && !isBlockEnd
-    const splitBlock = ends.length > 0 || isSplittingAroundMiddles
+      const isSplittingAroundMiddles =
+        middles.length > 0 && !isBlockStart && !isBlockEnd
+      const splitBlock = ends.length > 0 || isSplittingAroundMiddles
 
-    Transforms.splitNodes(editor, {
-      at,
-      match: n =>
-        splitBlock
-          ? Node.isElement(n) && Editor.isBlock(editor, n)
-          : Node.isText(n) || Editor.isInline(editor, n),
-      mode:
-        splitBlock || insertion?.inlineAffinity === 'inside'
-          ? 'lowest'
-          : 'highest',
-      always:
-        splitBlock &&
-        (!isBlockStart || starts.length > 0) &&
-        (!isBlockEnd || ends.length > 0),
-      voids,
-    })
+      Transforms.splitNodes(editor, {
+        at,
+        match: n =>
+          splitBlock
+            ? Node.isElement(n) && Editor.isBlock(editor, n)
+            : Node.isText(n) || Editor.isInline(editor, n),
+        mode:
+          splitBlock || insertion?.inlineAffinity === 'inside'
+            ? 'lowest'
+            : 'highest',
+        always:
+          splitBlock &&
+          (!isBlockStart || starts.length > 0) &&
+          (!isBlockEnd || ends.length > 0),
+        voids,
+      })
 
-    const startRef = Editor.pathRef(
-      editor,
-      !isInlineStart || (isInlineStart && isInlineEnd)
-        ? Path.next(inlinePath)
-        : inlinePath
-    )
+      startRef = Editor.pathRef(
+        editor,
+        !isInlineStart || (isInlineStart && isInlineEnd)
+          ? Path.next(inlinePath)
+          : inlinePath
+      )
 
-    Transforms.insertNodes(editor, starts, {
-      at: startRef.current!,
-      match: n => Node.isText(n) || Editor.isInline(editor, n),
-      mode: 'highest',
-      voids,
-      batchDirty,
-    })
+      Transforms.insertNodes(editor, starts, {
+        at: startRef.current!,
+        match: n => Node.isText(n) || Editor.isInline(editor, n),
+        mode: 'highest',
+        voids,
+        batchDirty,
+      })
 
-    if (isBlockEmpty && !starts.length && middles.length && !ends.length) {
-      Transforms.removeNodes(editor, { at: blockPath, voids })
-    }
-
-    Transforms.insertNodes(editor, middles, {
-      at: middleRef.current!,
-      match: n => Node.isElement(n) && Editor.isBlock(editor, n),
-      mode: 'lowest',
-      voids,
-      batchDirty,
-    })
-
-    Transforms.insertNodes(editor, ends, {
-      at: endRef.current!,
-      match: n => Node.isText(n) || Editor.isInline(editor, n),
-      mode: 'highest',
-      voids,
-      batchDirty,
-    })
-
-    if (select) {
-      let path
-
-      if (ends.length > 0 && endRef.current) {
-        path = Path.previous(endRef.current)
-      } else if (middles.length > 0 && middleRef.current) {
-        path = Path.previous(middleRef.current)
-      } else if (startRef.current) {
-        path = Path.previous(startRef.current)
+      if (isBlockEmpty && !starts.length && middles.length && !ends.length) {
+        Transforms.removeNodes(editor, { at: blockPath, voids })
       }
 
-      if (path) {
-        const lastInserted = Node.get(editor, path)
-        const point =
-          isSplittingAroundMiddles &&
-          !ends.length &&
-          Node.isElement(lastInserted) &&
-          Editor.isVoid(editor, lastInserted)
-            ? Editor.start(editor, Path.next(path))
-            : Editor.end(editor, path)
-        Transforms.select(editor, point)
-      }
-    }
+      Transforms.insertNodes(editor, middles, {
+        at: middleRef.current!,
+        match: n => Node.isElement(n) && Editor.isBlock(editor, n),
+        mode: 'lowest',
+        voids,
+        batchDirty,
+      })
 
-    startRef.unref()
-    middleRef.unref()
-    endRef.unref()
+      Transforms.insertNodes(editor, ends, {
+        at: endRef.current!,
+        match: n => Node.isText(n) || Editor.isInline(editor, n),
+        mode: 'highest',
+        voids,
+        batchDirty,
+      })
+
+      if (select) {
+        let path
+
+        if (ends.length > 0 && endRef.current) {
+          path = Path.previous(endRef.current)
+        } else if (middles.length > 0 && middleRef.current) {
+          path = Path.previous(middleRef.current)
+        } else if (startRef.current) {
+          path = Path.previous(startRef.current)
+        }
+
+        if (path) {
+          const lastInserted = Node.get(editor, path)
+          const point =
+            isSplittingAroundMiddles &&
+            !ends.length &&
+            Node.isElement(lastInserted) &&
+            Editor.isVoid(editor, lastInserted)
+              ? Editor.start(editor, Path.next(path))
+              : Editor.end(editor, path)
+          Transforms.select(editor, point)
+        }
+      }
+    } finally {
+      startRef?.unref()
+      middleRef.unref()
+      endRef?.unref()
+    }
   })
 }

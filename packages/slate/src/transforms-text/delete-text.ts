@@ -5,7 +5,7 @@ import { Point } from '../interfaces/point'
 import { Path } from '../interfaces/path'
 import { Transforms } from '../interfaces/transforms'
 import { Node, NodeEntry } from '../interfaces/node'
-import { Location } from '../interfaces'
+import { Location, PathRef, PointRef } from '../interfaces'
 
 const findEmptyBlockNextToVoid = (
   editor: Editor,
@@ -163,9 +163,18 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
 
       if (emptyBlockNextToVoid) {
         const [blockPath, voidPath] = emptyBlockNextToVoid
+        const edge = reverse
+          ? Editor.end(editor, voidPath)
+          : Editor.start(editor, voidPath)
+        if (!isSameIsolation(editor, at, edge)) return
+
         const voidRef = Editor.pathRef(editor, voidPath)
-        Transforms.removeNodes(editor, { at: blockPath })
-        const target = voidRef.unref()
+        let target
+        try {
+          Transforms.removeNodes(editor, { at: blockPath })
+        } finally {
+          target = voidRef.unref()
+        }
 
         if (target && options.at == null) {
           Transforms.select(
@@ -219,10 +228,14 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
           ? Editor.pointRef(editor, before)
           : undefined
 
-      Transforms.removeNodes(editor, { at, voids })
+      let point
+      try {
+        Transforms.removeNodes(editor, { at, voids })
+      } finally {
+        point = beforeRef?.unref()
+      }
 
       if (editor.children.length === 0 && options.at == null) {
-        beforeRef?.unref()
         Transforms.insertNodes(
           editor,
           { children: [{ text: '' }] },
@@ -230,8 +243,6 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
         )
         return
       }
-
-      const point = beforeRef && beforeRef.unref()
 
       if (point) {
         Transforms.select(editor, point)
@@ -317,87 +328,101 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       }
     }
 
-    const pathRefs = Array.from(matches, ([, p]) => Editor.pathRef(editor, p))
-    const startRef = Editor.pointRef(editor, start)
-    const endRef = Editor.pointRef(editor, end)
-
-    let removedText = ''
-
-    if (!isSingleText && !startNonEditable) {
-      const point = startRef.current!
-      const [node] = Editor.leaf(editor, point)
-      const { path } = point
-      const { offset } = start
-      const text = node.text.slice(offset)
-      if (text.length > 0) {
-        editor.apply({ type: 'remove_text', path, offset, text })
-        removedText = text
+    const pathRefs: PathRef[] = []
+    let startRef: PointRef | undefined
+    let endRef: PointRef | undefined
+    let point
+    try {
+      for (const [, path] of matches) {
+        pathRefs.push(Editor.pathRef(editor, path))
       }
-    }
+      startRef = Editor.pointRef(editor, start)
+      endRef = Editor.pointRef(editor, end)
 
-    pathRefs
-      .reverse()
-      .map(r => r.unref())
-      .filter((r): r is Path => r !== null)
-      .forEach(p => Transforms.removeNodes(editor, { at: p, voids }))
+      let removedText = ''
 
-    if (!endNonEditable) {
-      const point = endRef.current!
-      const [node] = Editor.leaf(editor, point)
-      const { path } = point
-      const offset = isSingleText ? start.offset : 0
-      const text = node.text.slice(offset, end.offset)
-      if (text.length > 0) {
-        editor.apply({ type: 'remove_text', path, offset, text })
-        removedText = text
+      if (!isSingleText && !startNonEditable) {
+        const point = startRef.current!
+        const [node] = Editor.leaf(editor, point)
+        const { path } = point
+        const { offset } = start
+        const text = node.text.slice(offset)
+        if (text.length > 0) {
+          editor.apply({ type: 'remove_text', path, offset, text })
+          removedText = text
+        }
       }
-    }
 
-    if (
-      !isSingleText &&
-      isAcrossBlocks &&
-      endRef.current &&
-      startRef.current &&
-      isSameIsolation(editor, startRef.current, endRef.current)
-    ) {
-      Transforms.mergeNodes(editor, {
-        at: endRef.current,
-        hanging: true,
-        voids,
-      })
-    }
+      pathRefs
+        .reverse()
+        .map(r => r.unref())
+        .filter((r): r is Path => r !== null)
+        .forEach(p => Transforms.removeNodes(editor, { at: p, voids }))
 
-    // For certain scripts, deleting N character(s) backward should delete
-    // N code point(s) instead of an entire grapheme cluster.
-    // Therefore, the remaining code points should be inserted back.
-    // Bengali: \u0980-\u09FF
-    // Thai: \u0E00-\u0E7F
-    // Burmese (Myanmar): \u1000-\u109F
-    // Hindi (Devanagari): \u0900-\u097F
-    // Khmer: \u1780-\u17FF
-    // Malayalam: \u0D00-\u0D7F
-    // Oriya: \u0B00-\u0B7F
-    // Punjabi (Gurmukhi): \u0A00-\u0A7F
-    // Tamil: \u0B80-\u0BFF
-    // Telugu: \u0C00-\u0C7F
-    if (
-      isCollapsed &&
-      reverse &&
-      unit === 'character' &&
-      removedText.length > 1 &&
-      removedText.match(
-        /[\u0980-\u09FF\u0E00-\u0E7F\u1000-\u109F\u0900-\u097F\u1780-\u17FF\u0D00-\u0D7F\u0B00-\u0B7F\u0A00-\u0A7F\u0B80-\u0BFF\u0C00-\u0C7F]+/
-      )
-    ) {
-      Transforms.insertText(
-        editor,
-        removedText.slice(0, removedText.length - distance)
-      )
-    }
+      if (!endNonEditable) {
+        const point = endRef.current!
+        const [node] = Editor.leaf(editor, point)
+        const { path } = point
+        const offset = isSingleText ? start.offset : 0
+        const text = node.text.slice(offset, end.offset)
+        if (text.length > 0) {
+          editor.apply({ type: 'remove_text', path, offset, text })
+          removedText = text
+        }
+      }
 
-    const startUnref = startRef.unref()
-    const endUnref = endRef.unref()
-    const point = reverse ? startUnref || endUnref : endUnref || startUnref
+      if (
+        !isSingleText &&
+        isAcrossBlocks &&
+        endRef.current &&
+        startRef.current &&
+        isSameIsolation(editor, startRef.current, endRef.current)
+      ) {
+        Transforms.mergeNodes(editor, {
+          at: endRef.current,
+          hanging: true,
+          voids,
+        })
+      }
+
+      // For certain scripts, deleting N character(s) backward should delete
+      // N code point(s) instead of an entire grapheme cluster.
+      // Therefore, the remaining code points should be inserted back.
+      // Bengali: \u0980-\u09FF
+      // Thai: \u0E00-\u0E7F
+      // Burmese (Myanmar): \u1000-\u109F
+      // Hindi (Devanagari): \u0900-\u097F
+      // Khmer: \u1780-\u17FF
+      // Malayalam: \u0D00-\u0D7F
+      // Oriya: \u0B00-\u0B7F
+      // Punjabi (Gurmukhi): \u0A00-\u0A7F
+      // Tamil: \u0B80-\u0BFF
+      // Telugu: \u0C00-\u0C7F
+      if (
+        isCollapsed &&
+        reverse &&
+        unit === 'character' &&
+        removedText.length > 1 &&
+        removedText.match(
+          /[\u0980-\u09FF\u0E00-\u0E7F\u1000-\u109F\u0900-\u097F\u1780-\u17FF\u0D00-\u0D7F\u0B00-\u0B7F\u0A00-\u0A7F\u0B80-\u0BFF\u0C00-\u0C7F]+/
+        )
+      ) {
+        Transforms.insertText(
+          editor,
+          removedText.slice(0, removedText.length - distance)
+        )
+      }
+
+      point = reverse
+        ? startRef.current ?? endRef.current
+        : endRef.current ?? startRef.current
+    } finally {
+      for (const ref of pathRefs) {
+        if (ref.current) ref.unref()
+      }
+      startRef?.unref()
+      endRef?.unref()
+    }
 
     if (options.at == null && point) {
       Transforms.select(editor, point)
