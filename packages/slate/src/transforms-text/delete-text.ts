@@ -190,7 +190,7 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       } else if (emptyInlinePath) {
         at = emptyInlinePath
       } else {
-        const opts = { unit, distance }
+        const opts = { unit, distance, voids }
         const target = clampToIsolation(
           editor,
           at,
