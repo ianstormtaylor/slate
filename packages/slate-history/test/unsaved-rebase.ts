@@ -29,6 +29,47 @@ const remote = (editor: HistoryEditor, fn: () => void) => {
 }
 
 describe('undo after changes applied without saving', () => {
+  it('undoes a move to the front after the last sibling is removed', () => {
+    const editor = setup(['a', 'b', 'c'].map(block))
+    Transforms.select(editor, Editor.end(editor, [2]))
+    Transforms.moveNodes(editor, { at: [2], to: [0] })
+    remote(editor, () => Transforms.removeNodes(editor, { at: [2] }))
+
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['a', 'c'])
+    assert.deepStrictEqual(
+      editor.selection,
+      Editor.range(editor, Editor.end(editor, [1]))
+    )
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['c', 'a'])
+  })
+
+  it('redoes a move without crossing the sibling after a removed destination', () => {
+    const editor = setup(['a', 'b', 'c', 'd'].map(block))
+    Transforms.moveNodes(editor, { at: [0], to: [2] })
+    editor.undo()
+    remote(editor, () => Transforms.removeNodes(editor, { at: [2] }))
+
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['b', 'a', 'd'])
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['a', 'b', 'd'])
+  })
+
+  it('keeps a move inside its parent when its destination is deleted', () => {
+    const editor = setup([
+      { children: ['a', 'b', 'c'].map(block) },
+      block('outside'),
+    ])
+    Transforms.moveNodes(editor, { at: [0, 0], to: [0, 2] })
+    editor.undo()
+    remote(editor, () => Transforms.removeNodes(editor, { at: [0, 2] }))
+
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['ba', 'outside'])
+  })
+
   it('reverts typing after a block is inserted above it', () => {
     const editor = setup([block('typed: ')])
     Transforms.select(editor, { path: [0, 0], offset: 7 })

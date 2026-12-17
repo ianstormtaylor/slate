@@ -169,7 +169,14 @@ const transform = (
     case 'move_node': {
       const path = mapPath(op.path, by)
       if (!path) return []
-      const newPath = mapSlot(op.newPath, by)
+      const removedDestination =
+        by.type === 'remove_node' &&
+        Path.equals(by.path, op.newPath) &&
+        Path.isSibling(op.path, op.newPath) &&
+        Path.isBefore(op.path, op.newPath)
+      const newPath = removedDestination
+        ? Path.previous(op.newPath)
+        : mapSlot(op.newPath, by)
       return newPath ? [{ ...op, path, newPath }] : null
     }
     case 'insert_text': {
