@@ -231,14 +231,7 @@ export const transformOperations = (
         result.push(currentOperations[i])
       }
 
-      let remainingBy: Operation[]
-      if (byIndex >= currentBy.length) {
-        remainingBy = []
-      } else if (byIndex === 0) {
-        remainingBy = currentBy
-      } else {
-        remainingBy = currentBy.slice(byIndex)
-      }
+      const remainingBy = byIndex < currentBy.length ? currentBy : []
 
       if (stack.length === 0) {
         return [result, remainingBy]

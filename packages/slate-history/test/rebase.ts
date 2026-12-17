@@ -8,6 +8,7 @@ import {
   Transforms,
 } from 'slate'
 import { HistoryEditor, withHistory } from '..'
+import { transformOperations } from '../src/rebase'
 
 const createTestEditor = (children: Descendant[]) => {
   const editor = withHistory(createEditor())
@@ -243,6 +244,130 @@ describe('rebase', () => {
       assert.deepStrictEqual(editor.children, [
         { children: [{ text: 'abcdeXYfghij' }] },
       ])
+    })
+
+    it('preserves remaining unsaved operations when a history operation vanishes during rebase', () => {
+      const editor = createTestEditor([{ children: [{ text: '' }] }])
+
+      HistoryEditor.withNewBatch(editor, () => {
+        editor.apply({
+          type: 'insert_text',
+          path: [0, 0],
+          offset: 0,
+          text: 'aQXcd',
+        })
+      })
+      HistoryEditor.withNewBatch(editor, () => {
+        editor.apply({
+          type: 'insert_text',
+          path: [0, 0],
+          offset: 1,
+          text: 'b',
+        })
+      })
+      HistoryEditor.withNewBatch(editor, () => {
+        editor.apply({
+          type: 'remove_text',
+          path: [0, 0],
+          offset: 2,
+          text: 'Q',
+        })
+      })
+
+      assert.strictEqual(Node.string(editor.children[0]), 'abXcd')
+
+      HistoryEditor.withoutSaving(editor, () => {
+        editor.apply({
+          type: 'remove_text',
+          path: [0, 0],
+          offset: 0,
+          text: 'abXcd',
+        })
+      })
+
+      assert.strictEqual(Node.string(editor.children[0]), '')
+
+      editor.undo()
+      editor.undo()
+      editor.undo()
+
+      editor.redo()
+      assert.strictEqual(Node.string(editor.children[0]), 'Q')
+
+      editor.redo()
+      assert.strictEqual(Node.string(editor.children[0]), '')
+    })
+
+    it('keeps trailing unsaved operations when a split operation finishes before them', () => {
+      const result = transformOperations(
+        [
+          {
+            type: 'remove_text',
+            path: [0, 0],
+            offset: 0,
+            text: 'abcd',
+          },
+        ],
+        [
+          {
+            type: 'insert_text',
+            path: [0, 0],
+            offset: 2,
+            text: 'X',
+          },
+          {
+            type: 'insert_text',
+            path: [1, 0],
+            offset: 0,
+            text: 'Y',
+          },
+        ],
+        'after'
+      )
+
+      assert.notStrictEqual(result, null)
+      assert.deepStrictEqual(result![0], [
+        {
+          type: 'remove_text',
+          path: [0, 0],
+          offset: 0,
+          text: 'ab',
+        },
+        {
+          type: 'remove_text',
+          path: [0, 0],
+          offset: 1,
+          text: 'cd',
+        },
+      ])
+      assert.deepStrictEqual(result![1], [
+        {
+          type: 'insert_text',
+          path: [0, 0],
+          offset: 0,
+          text: 'X',
+        },
+        {
+          type: 'insert_text',
+          path: [1, 0],
+          offset: 0,
+          text: 'Y',
+        },
+      ])
+    })
+
+    it('returns inputs unchanged when either operation list is empty', () => {
+      const ops: Operation[] = [
+        {
+          type: 'insert_text',
+          path: [0, 0],
+          offset: 0,
+          text: 'a',
+        },
+      ]
+
+      assert.deepStrictEqual(transformOperations([], ops, 'after'), [[], ops])
+      assert.deepStrictEqual(transformOperations(ops, [], 'after'), [ops, []])
     })
   })
 })
