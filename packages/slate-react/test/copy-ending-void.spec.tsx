@@ -49,6 +49,10 @@ describe('copying a range ending in a void', () => {
         },
       } as DataTransfer)
 
+      const label = inline ? '@Kim' : 'photo'
+      expect(data['text/html']).toContain(label)
+      expect(data['text/plain']).toBe(inline ? 'before@Kim' : 'before\nphoto')
+
       const target = withReact(createEditor())
       target.isVoid = editor.isVoid
       target.isInline = editor.isInline
