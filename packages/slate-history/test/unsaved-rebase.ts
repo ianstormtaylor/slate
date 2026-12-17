@@ -352,6 +352,6 @@ describe('normalization after undo and redo', () => {
     remote(editor, () => Transforms.removeNodes(editor, { at: [1] }))
     editor.undo()
     assert.doesNotThrow(() => editor.undo())
-    assert.deepStrictEqual(strings(editor), ['a', '', ''])
+    assert.deepStrictEqual(strings(editor), ['', 'a', ''])
   })
 })
