@@ -22,6 +22,7 @@ import {
   DOMNode,
   getPlainText,
   getSlateFragmentAttribute,
+  getSlateFragmentFormat,
   isDOMElement,
   isDOMText,
 } from '../utils/dom'
@@ -367,7 +368,8 @@ export const withDOM = <T extends BaseEditor>(
     const fragment = e.getFragment()
     const string = JSON.stringify(fragment)
     const encoded = window.btoa(encodeURIComponent(string))
-    attach.setAttribute('data-slate-fragment', encoded)
+    const { attribute, prefix } = getSlateFragmentFormat(clipboardFormatKey)
+    attach.setAttribute(attribute, prefix + encoded)
     data.setData(`application/${clipboardFormatKey}`, encoded)
 
     contents = wrapInClipboardAncestors(
@@ -400,7 +402,7 @@ export const withDOM = <T extends BaseEditor>(
      */
     const fragment =
       data.getData(`application/${clipboardFormatKey}`) ||
-      getSlateFragmentAttribute(data)
+      getSlateFragmentAttribute(data, clipboardFormatKey)
 
     if (fragment) {
       const decoded = decodeURIComponent(window.atob(fragment))
