@@ -71,7 +71,7 @@ export const insertNodes: NodeTransforms['insertNodes'] = (
           endRef = Editor.pointRef(editor, end)
           const before = Editor.before(editor, start, { voids })
           if (before) beforeRef = Editor.pointRef(editor, before)
-          Transforms.delete(editor, { at })
+          Transforms.delete(editor, { at, voids, hanging })
           at =
             endRef.current ??
             startRef.current ??

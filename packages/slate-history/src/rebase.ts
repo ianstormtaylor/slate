@@ -556,30 +556,109 @@ const transform = (
 
 const opposite = (side: Side): Side => (side === 'after' ? 'before' : 'after')
 
+type TransformOperationsFrame = {
+  operations: Operation[]
+  operationIndex: number
+  byPrefix: Operation[]
+}
+
 export const transformOperations = (
-  ops: Operation[],
+  operations: Operation[],
   by: Operation[],
   side: Side,
   keep = false
 ): [Operation[], Operation[]] | null => {
-  if (ops.length === 0 || by.length === 0) return [ops, by]
-  if (ops.length > 1) {
-    const first = transformOperations([ops[0]], by, side, keep)
-    if (!first) return null
-    const rest = transformOperations(ops.slice(1), first[1], side, keep)
-    if (!rest) return null
-    return [first[0].concat(rest[0]), rest[1]]
+  if (operations.length === 0 || by.length === 0) return [operations, by]
+
+  const oppositeSide = opposite(side)
+  const result: Operation[] = []
+  const stack: TransformOperationsFrame[] = []
+  let currentOperations = operations
+  let operationIndex = 0
+  let currentBy = by
+  let byIndex = 0
+
+  while (true) {
+    if (
+      operationIndex >= currentOperations.length ||
+      byIndex >= currentBy.length
+    ) {
+      for (let i = operationIndex; i < currentOperations.length; i++) {
+        result.push(currentOperations[i])
+      }
+
+      const remainingBy = byIndex < currentBy.length ? currentBy : []
+
+      if (stack.length === 0) {
+        return [result, remainingBy]
+      }
+
+      const parent = stack.pop()!
+      for (const op of remainingBy) {
+        parent.byPrefix.push(op)
+      }
+
+      currentOperations = parent.operations
+      operationIndex = parent.operationIndex
+      currentBy = parent.byPrefix
+      byIndex = 0
+      continue
+    }
+
+    let currentOp = currentOperations[operationIndex]
+    const nextBy: Operation[] = []
+    let vanished = false
+    let split = false
+
+    for (let i = byIndex; i < currentBy.length; i++) {
+      const byOperation = currentBy[i]
+      const opResult = transformOperation(currentOp, byOperation, side, keep)
+      const byResult = transformOperation(
+        byOperation,
+        currentOp,
+        oppositeSide,
+        keep
+      )
+      if (!opResult || !byResult) return null
+
+      for (const op of byResult) {
+        nextBy.push(op)
+      }
+
+      if (opResult.length === 0) {
+        for (let j = i + 1; j < currentBy.length; j++) {
+          nextBy.push(currentBy[j])
+        }
+        vanished = true
+        break
+      }
+
+      if (opResult.length === 1) {
+        currentOp = opResult[0]
+      } else {
+        stack.push({
+          operations: currentOperations,
+          operationIndex: operationIndex + 1,
+          byPrefix: nextBy,
+        })
+        currentOperations = opResult
+        operationIndex = 0
+        byIndex = i + 1
+        split = true
+        break
+      }
+    }
+
+    if (split) continue
+
+    if (!vanished) {
+      result.push(currentOp)
+    }
+
+    operationIndex++
+    currentBy = nextBy
+    byIndex = 0
   }
-  if (by.length > 1) {
-    const first = transformOperations(ops, [by[0]], side, keep)
-    if (!first) return null
-    const rest = transformOperations(first[0], by.slice(1), side, keep)
-    if (!rest) return null
-    return [rest[0], first[1].concat(rest[1])]
-  }
-  const op = transformOperation(ops[0], by[0], side, keep)
-  const other = transformOperation(by[0], ops[0], opposite(side), keep)
-  return op && other ? [op, other] : null
 }
 
 export const transformRange = (
@@ -606,6 +685,10 @@ const rebaseRedos = (
   let unsaved: Operation[] = [op]
   for (let i = redos.length - 1; i >= 0 && unsaved.length; i--) {
     const batch = redos[i]
+    if (batch.operations.length === 0) {
+      batch.selectionBefore = transformRange(batch.selectionBefore, unsaved)
+      continue
+    }
     const result = transformOperations(batch.operations, unsaved, side, keep)
     if (!result || !result[0].length) {
       redos.splice(0, i + 1)
@@ -626,6 +709,10 @@ const rebaseUndos = (
   let unsaved: Operation[] = [op]
   for (let i = undos.length - 1; i >= 0 && unsaved.length; i--) {
     const batch = undos[i]
+    if (batch.operations.length === 0) {
+      batch.selectionBefore = transformRange(batch.selectionBefore, unsaved)
+      continue
+    }
     const inverse = batch.operations.map(Operation.inverse).reverse()
     const result = transformOperations(inverse, unsaved, side, keep)
     if (!result) {

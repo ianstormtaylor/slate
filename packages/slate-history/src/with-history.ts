@@ -101,7 +101,8 @@ export const withHistory = <T extends Editor>(
 
   e.apply = (op: Operation) => {
     const { operations, history } = e
-    const { undos } = history
+    const { undos, redos } = history
+    const oldestBatch = undos[0]
     const lastBatch = undos[undos.length - 1]
     const lastOp =
       lastBatch && lastBatch.operations[lastBatch.operations.length - 1]
@@ -112,6 +113,8 @@ export const withHistory = <T extends Editor>(
       save = shouldSave(op, lastOp)
     }
 
+    const split = save && HistoryEditor.isSplittingOnce(e)
+    let newBatch: (typeof undos)[number] | undefined
     if (save) {
       // The last saved operation is usually at the end of the pending list.
       // Search backwards past any unsaved operations without rescanning the
@@ -126,7 +129,7 @@ export const withHistory = <T extends Editor>(
         merge = lastBatch != null && shouldMerge(op, lastOp)
       }
 
-      if (HistoryEditor.isSplittingOnce(e)) {
+      if (split) {
         merge = false
         HistoryEditor.setSplittingOnce(e, undefined)
       }
@@ -134,11 +137,11 @@ export const withHistory = <T extends Editor>(
       if (lastBatch && merge) {
         lastBatch.operations.push(op)
       } else {
-        const batch = {
+        newBatch = {
           operations: [op],
           selectionBefore: e.selection,
         }
-        e.writeHistory('undos', batch)
+        e.writeHistory('undos', newBatch)
       }
 
       while (undos.length > 100) {
@@ -155,8 +158,27 @@ export const withHistory = <T extends Editor>(
       )
     }
 
+    const wasSettled = isSettled
+    const operationCount = operations.length
     isSettled = false
-    apply(op)
+    try {
+      apply(op)
+    } catch (error) {
+      if (save && operations.length === operationCount) {
+        if (lastBatch && merge) {
+          lastBatch.operations.pop()
+        } else if (newBatch && undos[undos.length - 1] === newBatch) {
+          undos.pop()
+          if (oldestBatch && undos[0] !== oldestBatch) {
+            undos.unshift(oldestBatch)
+          }
+        }
+        history.redos = redos
+        if (split) HistoryEditor.setSplittingOnce(e, true)
+        isSettled = wasSettled
+      }
+      throw error
+    }
   }
 
   e.normalize = options => {
