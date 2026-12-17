@@ -1,5 +1,11 @@
 import assert from 'assert'
-import { createEditor, Editor, Node, Transforms } from 'slate'
+import {
+  createEditor,
+  Editor,
+  InsertFragmentFilter,
+  Node,
+  Transforms,
+} from 'slate'
 import { withHistory } from 'slate-history'
 
 const block = (text: string) => ({ children: [{ text }] })
@@ -96,6 +102,27 @@ describe('filtered pastes', () => {
 
     assert.deepStrictEqual(editor.selection, selection)
     assert.strictEqual(editor.operations.length, count)
+  })
+
+  it('checks whether the destination is empty before replacing its contents', () => {
+    const editor = createEditor()
+    const heading = { ...block('T'), type: 'h1' }
+    const filter: InsertFragmentFilter = (node, { blockEntry }) =>
+      !Node.isElement(node) ||
+      node.type !== 'h1' ||
+      Editor.isEmpty(editor, blockEntry[0])
+
+    editor.children = [block('hello')]
+    Transforms.select(editor, Editor.range(editor, [0]))
+    const selection = editor.selection
+    Transforms.insertFragment(editor, [heading], { filter })
+
+    assert.deepStrictEqual(editor.children, [block('hello')])
+    assert.deepStrictEqual(editor.selection, selection)
+
+    Transforms.delete(editor)
+    Transforms.insertFragment(editor, [heading], { filter })
+    assert.deepStrictEqual(editor.children, [heading])
   })
 
   it('filters each visited node once against the original start block', () => {
