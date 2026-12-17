@@ -37,18 +37,22 @@ export const deleteFragment: EditorInterface['deleteFragment'] = (
       Editor.isStart(editor, end, endBlock)
     ) {
       const following = Editor.pathRef(editor, endBlock)
-      Editor.withoutNormalizing(editor, () => {
-        for (
-          let index = endBlock[endBlock.length - 1] - 1;
-          index >= startBlock[startBlock.length - 1];
-          index--
-        ) {
-          Transforms.removeNodes(editor, {
-            at: [...Path.parent(startBlock), index],
-          })
-        }
-      })
-      const path = following.unref()
+      let path
+      try {
+        Editor.withoutNormalizing(editor, () => {
+          for (
+            let index = endBlock[endBlock.length - 1] - 1;
+            index >= startBlock[startBlock.length - 1];
+            index--
+          ) {
+            Transforms.removeNodes(editor, {
+              at: [...Path.parent(startBlock), index],
+            })
+          }
+        })
+      } finally {
+        path = following.unref()
+      }
       if (path) Transforms.select(editor, Editor.start(editor, path))
       return
     }

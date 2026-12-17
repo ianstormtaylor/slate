@@ -103,6 +103,47 @@ describe('undo after changes applied without saving', () => {
     assert.deepStrictEqual(strings(editor), ['top', 'hello'])
   })
 
+  it('keeps earlier typing undoable when a remote edit rejoins the first split', () => {
+    const editor = setup([block('abcd'), block('keep')])
+    Transforms.insertText(editor, '!', { at: Editor.end(editor, [1]) })
+    Transforms.select(editor, { path: [0, 0], offset: 2 })
+    HistoryEditor.withNewBatch(editor, () => editor.insertBreak())
+
+    remote(editor, () => editor.deleteBackward('character'))
+
+    assert.deepStrictEqual(strings(editor), ['abcd', 'keep!'])
+    assert.strictEqual(editor.history.undos.length, 1)
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['abcd', 'keep'])
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['abcd', 'keep!'])
+  })
+
+  it('drops a split when its right half moves ahead of the first block', () => {
+    const editor = setup([block('keep'), block('abcd')])
+    Transforms.select(editor, { path: [1, 0], offset: 2 })
+    editor.insertBreak()
+
+    remote(editor, () => Transforms.moveNodes(editor, { at: [2], to: [0] }))
+
+    assert.strictEqual(editor.history.undos.length, 0)
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['cd', 'keep', 'ab'])
+  })
+
+  it('discards a pending redo when the first two blocks have already merged', () => {
+    const editor = setup([block('ab'), block('cd')])
+    Transforms.mergeNodes(editor, { at: [1] })
+    editor.undo()
+    assert.strictEqual(editor.history.redos.length, 1)
+
+    remote(editor, () => Transforms.mergeNodes(editor, { at: [1] }))
+
+    assert.strictEqual(editor.history.redos.length, 0)
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['abcd'])
+  })
+
   it('reverts two steps in different blocks after an insert above both', () => {
     const editor = setup([block('a'), block('b')])
     Transforms.select(editor, { path: [0, 0], offset: 1 })

@@ -185,7 +185,7 @@ const transform = (
     }
     case 'merge_node': {
       const path = mapPath(op.path, by)
-      if (!path) return null
+      if (!path || !Path.hasPrevious(path)) return null
       const previous = mapOffset(
         { path: Path.previous(op.path), offset: op.position },
         by,
