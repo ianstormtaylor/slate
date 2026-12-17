@@ -1,21 +1,7 @@
 import { test, expect, Locator } from '@playwright/test'
 import { clearEditor, getEditorHandle } from '../support/editor'
 
-/**
- * Replays the DOM side of a macOS composition at the caret of an editor in a
- * shadow root, since macOS input methods can't reach Playwright's WebKit. Each
- * string in `composing` replaces the composition text, with `compositionupdate`
- * and `insertCompositionText` events, then the replay waits for Slate's
- * throttled `selectionchange` handler. `commit` ends the composition the way
- * WebKit does, with `deleteCompositionText`, a cancelable
- * `insertFromComposition` and `compositionend`.
- *
- * WebKit cancels a composition when script rewrites the composition text or
- * moves the caret out of it. If that happens, the replay fires `compositionend`
- * and returns `{ cancelled: true }`. The events are untrusted and have no
- * target ranges.
- */
-const composeLikeWebKit = (
+const replayWebKitComposition = (
   editable: Locator,
   { composing, commit }: { composing: string[]; commit?: string }
 ) =>
@@ -28,11 +14,9 @@ const composeLikeWebKit = (
       }
 
       const selection = document.getSelection()!
-      // In WebKit, only `getComposedRanges()` exposes the caret inside a
-      // shadow root.
-      const caret = () =>
+      const caretInShadowRoot = () =>
         selection.getComposedRanges({ shadowRoots: [root] })[0] ?? null
-      const start = caret()
+      const start = caretInShadowRoot()
 
       if (!start?.collapsed || !(start.startContainer instanceof Text)) {
         throw new Error('The selection must be collapsed in a text node')
@@ -42,7 +26,7 @@ const composeLikeWebKit = (
       const offset = start.startOffset
       let compositionText = ''
       const compositionIsIntact = () => {
-        const end = caret()
+        const end = caretInShadowRoot()
         const endOffset = offset + compositionText.length
         return (
           textNode.isConnected &&
@@ -52,6 +36,8 @@ const composeLikeWebKit = (
           end.startOffset === endOffset
         )
       }
+      const waitPastSelectionChangeThrottle = () =>
+        new Promise(resolve => setTimeout(resolve, 200))
       const fire = (event: Event) => editable.dispatchEvent(event)
       const compositionEvent = (type: string, data: string) =>
         new CompositionEvent(type, { bubbles: true, composed: true, data })
@@ -79,8 +65,7 @@ const composeLikeWebKit = (
         compositionText = text
         selection.collapse(textNode, offset + text.length)
         fire(inputEvent('input', 'insertCompositionText', text))
-        // Wait longer than Slate's 100 ms `selectionchange` throttle.
-        await new Promise(resolve => setTimeout(resolve, 200))
+        await waitPastSelectionChangeThrottle()
 
         if (!compositionIsIntact()) {
           fire(compositionEvent('compositionend', ''))
@@ -170,7 +155,6 @@ test.describe('shadow-dom example', () => {
   })
 
   const compositions = [
-    // Option+E, then o
     {
       name: 'a dead-key accent',
       before: 'C',
@@ -178,7 +162,6 @@ test.describe('shadow-dom example', () => {
       commit: 'ó',
       after: 'mo',
     },
-    // Japanese Romaji input: kanji, Space, Return
     {
       name: 'a Japanese conversion',
       before: 'A',
@@ -187,6 +170,8 @@ test.describe('shadow-dom example', () => {
       after: 'b',
     },
   ]
+
+  const pendingDeadKeyAccent = { composing: ['´'] }
 
   for (const { name, before, composing, commit, after } of compositions) {
     test(`keeps ${name} and the letters after it in WebKit`, async ({
@@ -204,7 +189,9 @@ test.describe('shadow-dom example', () => {
       await page.keyboard.type(before)
       await expect(textbox).toHaveText(before)
 
-      expect(await composeLikeWebKit(textbox, { composing, commit })).toEqual({
+      expect(
+        await replayWebKitComposition(textbox, { composing, commit })
+      ).toEqual({
         cancelled: false,
       })
       await page.keyboard.type(after)
@@ -232,14 +219,10 @@ test.describe('shadow-dom example', () => {
     await page.keyboard.type('Hello')
     await expect(textbox).toHaveText('Hello')
 
-    // Option+E, with no letter after it
-    expect(await composeLikeWebKit(textbox, { composing: ['´'] })).toEqual({
-      cancelled: false,
-    })
+    expect(
+      await replayWebKitComposition(textbox, pendingDeadKeyAccent)
+    ).toEqual({ cancelled: false })
 
-    // WebKit ends a real composition right after `mousedown`, but it doesn't
-    // know about this replayed one, so this relies on Slate clearing the
-    // composing state on `mousedown` itself.
     const text = textbox.locator('[data-slate-string]')
     const box = (await text.boundingBox())!
     await page.mouse.click(box.x + 1, box.y + box.height / 2)
@@ -263,13 +246,10 @@ test.describe('shadow-dom example', () => {
     await page.keyboard.type('Hello')
     await expect(textbox).toHaveText('Hello')
 
-    // Option+E, with no letter after it
-    expect(await composeLikeWebKit(textbox, { composing: ['´'] })).toEqual({
-      cancelled: false,
-    })
+    expect(
+      await replayWebKitComposition(textbox, pendingDeadKeyAccent)
+    ).toEqual({ cancelled: false })
 
-    // On blur, Slate removes the selection and WebKit drops the composition
-    // without a `compositionend` event, so the test doesn't fire one.
     const link = page.getByRole('link', { name: 'GitHub' })
     await link.focus()
     await expect(link).toBeFocused()

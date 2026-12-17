@@ -1520,10 +1520,6 @@ export const Editable = forwardRef(
                       const domSelection = getSelection(root)
                       domSelection?.removeAllRanges()
 
-                      // COMPAT: Removing the selection while an input method is
-                      // composing makes Safari drop the composition without a
-                      // `compositionend` event. Clear the composing state, or the
-                      // editor ignores selection changes until the next key press.
                       if (ReactEditor.isComposing(editor)) {
                         setComposing(false)
                       }
@@ -1542,22 +1538,16 @@ export const Editable = forwardRef(
                 )}
                 onMouseDown={useCallback(
                   (event: React.MouseEvent<HTMLDivElement>) => {
-                    // COMPAT: WebKit on macOS ends an open composition when a
-                    // `mousedown` runs its default action. In a shadow root,
-                    // the re-render that `compositionend` triggers can come
-                    // after the click has moved the caret, and moves it back to
-                    // where the composition started. Clear the composing state
-                    // now, so the re-render happens before the caret moves. A
-                    // prevented `mousedown` keeps the composition open, and
-                    // WebKit on iOS and iPadOS doesn't end one on `mousedown`.
-                    // iPadOS reports a Mac user agent, so rule out touch
-                    // devices as well.
+                    const isHandled =
+                      isEventHandled(event, attributes.onMouseDown) ||
+                      event.isDefaultPrevented()
+                    const isDesktopWebKit =
+                      IS_WEBKIT && !IS_IOS && !navigator.maxTouchPoints
+                    const mouseDownEndsComposition =
+                      isDesktopWebKit && !isHandled
+
                     if (
-                      !isEventHandled(event, attributes.onMouseDown) &&
-                      !event.isDefaultPrevented() &&
-                      IS_WEBKIT &&
-                      !IS_IOS &&
-                      !navigator.maxTouchPoints &&
+                      mouseDownEndsComposition &&
                       ReactEditor.isComposing(editor) &&
                       ReactEditor.hasTarget(editor, event.target)
                     ) {

@@ -4,14 +4,12 @@ import * as SlateDOM from 'slate-dom'
 import { act, fireEvent, render } from '@testing-library/react'
 import { Editable, ReactEditor, Slate, useComposing, withReact } from '../src'
 
-// Safari on macOS. Tests for other environments replace these flags.
 jest.mock('slate-dom', () => ({
   ...jest.requireActual('slate-dom'),
   IS_WEBKIT: true,
   IS_IOS: false,
 }))
 
-// jsdom does not implement `isContentEditable`.
 Object.defineProperty(HTMLElement.prototype, 'isContentEditable', {
   get() {
     return (
@@ -203,18 +201,19 @@ describe('shadow root selection workaround in WebKit', () => {
     const container = document.createElement('div')
     shadowHost.attachShadow({ mode: 'open' }).appendChild(container)
 
-    // jsdom does not implement `execCommand`.
     const execCommand = jest.fn()
     document.execCommand = execCommand
 
     return { ...setup({}, container), execCommand }
   }
 
-  // The editor handles `selectionchange` at most once per 100 ms.
+  const waitPastSelectionChangeThrottle = () =>
+    new Promise(resolve => setTimeout(resolve, 150))
+
   const selectionChange = async () => {
     await act(async () => {
       fireEvent(document, new Event('selectionchange'))
-      await new Promise(resolve => setTimeout(resolve, 150))
+      await waitPastSelectionChangeThrottle()
     })
   }
 
