@@ -4,6 +4,7 @@ import {
   Location,
   Node,
   NodeEntry,
+  PointRef,
   Range,
   Transforms,
 } from '../../index'
@@ -101,12 +102,15 @@ export const TextTransforms: TextTransforms = {
           }
           const start = Range.start(at)
           const startRef = Editor.pointRef(editor, start)
-          const endRef = Editor.pointRef(editor, end)
-          Transforms.delete(editor, { at, voids })
-          const startPoint = startRef.unref()
-          const endPoint = endRef.unref()
-
-          at = startPoint || endPoint!
+          let endRef: PointRef | undefined
+          try {
+            endRef = Editor.pointRef(editor, end)
+            Transforms.delete(editor, { at, voids })
+            at = startRef.current ?? endRef.current!
+          } finally {
+            startRef.unref()
+            endRef?.unref()
+          }
           if (options.select !== false)
             Transforms.setSelection(editor, { anchor: at, focus: at })
         }
@@ -121,9 +125,13 @@ export const TextTransforms: TextTransforms = {
 
       const endRef = select ? Editor.pointRef(editor, at) : undefined
       const { path, offset } = at
-      if (text.length > 0)
-        editor.apply({ type: 'insert_text', path, offset, text })
-      const end = endRef?.unref()
+      let end
+      try {
+        if (text.length > 0)
+          editor.apply({ type: 'insert_text', path, offset, text })
+      } finally {
+        end = endRef?.unref()
+      }
       if (end) Transforms.select(editor, end)
     })
   },

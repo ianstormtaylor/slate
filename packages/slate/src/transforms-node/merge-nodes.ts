@@ -54,8 +54,12 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
       } else {
         const [, end] = Range.edges(at)
         const pointRef = Editor.pointRef(editor, end)
-        Transforms.delete(editor, { at })
-        at = pointRef.unref()!
+        try {
+          Transforms.delete(editor, { at })
+          at = pointRef.current!
+        } finally {
+          pointRef.unref()
+        }
 
         if (options.at == null) {
           Transforms.select(editor, at)
@@ -138,16 +142,15 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
 
     const emptyRef = emptyAncestor && Editor.pathRef(editor, emptyAncestor[1])
 
-    // If the node isn't already the next sibling of the previous node, move
-    // it so that it is before merging.
-    if (!isPreviousSibling) {
-      Transforms.moveNodes(editor, { at: path, to: newPath, voids })
-    }
-
-    // If there was going to be an empty ancestor of the node that was merged,
-    // we remove it from the tree.
-    if (emptyRef) {
-      Transforms.removeNodes(editor, { at: emptyRef.current!, voids })
+    try {
+      if (!isPreviousSibling) {
+        Transforms.moveNodes(editor, { at: path, to: newPath, voids })
+      }
+      if (emptyRef) {
+        Transforms.removeNodes(editor, { at: emptyRef.current!, voids })
+      }
+    } finally {
+      emptyRef?.unref()
     }
 
     if (
@@ -162,10 +165,6 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
         position,
         properties,
       })
-    }
-
-    if (emptyRef) {
-      emptyRef.unref()
     }
   })
 }
