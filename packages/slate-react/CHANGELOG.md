@@ -1,5 +1,15 @@
 # slate-react
 
+## 0.148.0
+
+### Minor Changes
+
+- [#6398](https://github.com/ianstormtaylor/slate/pull/6398) [`2aff094`](https://github.com/ianstormtaylor/slate/commit/2aff094c69570e7be25fb15a3e892c94778096e4) Thanks [@Kakahaja07](https://github.com/Kakahaja07)! - Make `withReact` generic over `Editor` instead of `BaseEditor`, matching `withHistory`, so it works with `CustomTypes` editor declarations. A `BaseEditor`-typed argument is no longer accepted, pass an `Editor`-typed editor instead.
+
+### Patch Changes
+
+- [#6442](https://github.com/ianstormtaylor/slate/pull/6442) [`54bf126`](https://github.com/ianstormtaylor/slate/commit/54bf1260a0391c20801cb68dca345d14a2a349a6) Thanks [@dylans](https://github.com/dylans)! - Render editor changes synchronously when the editor lives in a shadow root. Browsers hide `window.event` from listeners inside shadow trees, so React gave typing there default priority and rendered late. A Shift+Arrow selection made right after typing could then be dropped, and the next keystroke landed at the old caret.
+
 ## 0.147.11
 
 ### Patch Changes

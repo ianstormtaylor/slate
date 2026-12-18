@@ -1,5 +1,25 @@
 # slate-history
 
+## 0.148.0
+
+### Minor Changes
+
+- [#6440](https://github.com/ianstormtaylor/slate/pull/6440) [`6d83858`](https://github.com/ianstormtaylor/slate/commit/6d83858c3930939011fb040567a5718d21bb860c) Thanks [@dylans](https://github.com/dylans)! - Add a `keepRemoteContent` option to `withHistory`. When it's on, undo and redo remove only what this editor added and keep content applied without saving, such as other users' typing inside a block you inserted. It's off by default, so existing editors behave the same.
+
+### Patch Changes
+
+- [#6411](https://github.com/ianstormtaylor/slate/pull/6411) [`07dc06d`](https://github.com/ianstormtaylor/slate/commit/07dc06ded7909455333a895fa2bff1266521f4e0) Thanks [@HaibaraAiAPTX](https://github.com/HaibaraAiAPTX)! - Make `transformOperations` iterative to avoid call stack overflows when rebasing large batches, and preserve selection-only empty batches during history rebase.
+
+- [#6439](https://github.com/ianstormtaylor/slate/pull/6439) [`e23d30e`](https://github.com/ianstormtaylor/slate/commit/e23d30ef7bbba1e61b2868b8c5054707fa9fee49) Thanks [@dylans](https://github.com/dylans)! - Keep more undo and redo steps when they overlap changes made without saving. A merge now survives a remote split of the same block, and a removal that overlaps a merge splits the block back first. A move into a block someone else removed leaves the moved block in place instead of dropping the step.
+
+- [#6438](https://github.com/ianstormtaylor/slate/pull/6438) [`6e5b6e0`](https://github.com/ianstormtaylor/slate/commit/6e5b6e0d402d55d97c4d4740a5aef542b74dd02f) Thanks [@dylans](https://github.com/dylans)! - Fix rebasing undo and redo over changes made without saving. Splits, merges, moves, property changes and node removals now transform against each other consistently, so undo and redo no longer throw or restore stale content after concurrent edits.
+
+- [#6437](https://github.com/ianstormtaylor/slate/pull/6437) [`461e5dc`](https://github.com/ianstormtaylor/slate/commit/461e5dc9fc6128eefdc635d476c331daaccf2f37) Thanks [@dylans](https://github.com/dylans)! - Rebase the history stacks over normalization that runs after `undo` and `redo`. Before, a redo or a later undo could throw when normalization had removed or moved a node the step depended on. Nodes a normalizer adds at the same index as a history node now go after it, so trailing-block normalizers no longer shift history past the end of the document.
+
+- [#6406](https://github.com/ianstormtaylor/slate/pull/6406) [`2b5bb02`](https://github.com/ianstormtaylor/slate/commit/2b5bb02ec31f2a60bf381412050396e2ec75fdd4) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep undo and redo history intact when Slate rejects a saved operation before applying it.
+
+- [#6421](https://github.com/ianstormtaylor/slate/pull/6421) [`72aa420`](https://github.com/ianstormtaylor/slate/commit/72aa420f4aca08bcece7ce0adf809b804de37dff) Thanks [@advance-hub](https://github.com/advance-hub)! - Drop an incompatible undo or redo step instead of throwing when an unsaved edit moves a merge target to the first child.
+
 ## 0.147.11
 
 ### Patch Changes
