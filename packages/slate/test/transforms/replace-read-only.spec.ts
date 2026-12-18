@@ -64,6 +64,61 @@ for (const method of ['insertText', 'insertFragment'] as const) {
       })
     }
 
+    it('replaces a range from a block void to a read-only card', () => {
+      const editor = setup()
+      editor.isVoid = node => node.type === 'image'
+      const original = [
+        block('L'),
+        { ...block(''), type: 'image' },
+        { ...block('one'), type: 'card' },
+        block('R'),
+      ]
+      editor.children = original
+      Transforms.select(editor, {
+        anchor: Editor.start(editor, [1]),
+        focus: { path: [2, 0], offset: 1 },
+      })
+
+      replace(editor)
+
+      assert.deepStrictEqual(editor.children, [
+        block('L'),
+        block('X'),
+        block('R'),
+      ])
+      assert.strictEqual(Editor.pointRefs(editor).size, 0)
+      editor.undo()
+      assert.deepStrictEqual(editor.children, original)
+    })
+
+    it('uses the outermost read-only inline when both endpoints disappear', () => {
+      const editor = setup()
+      const outer = {
+        type: 'tag',
+        children: [{ text: 'x' }, tag('y'), { text: 'z' }],
+      }
+      editor.children = [
+        {
+          children: [
+            { text: 'a' },
+            outer,
+            { text: 'b' },
+            tag('two'),
+            { text: 'c' },
+          ],
+        },
+      ]
+      Transforms.select(editor, {
+        anchor: Editor.start(editor, [0, 1, 1]),
+        focus: { path: [0, 3, 0], offset: 1 },
+      })
+
+      replace(editor)
+
+      assert.deepStrictEqual(editor.children, [block('aXc')])
+      assert.strictEqual(Editor.pointRefs(editor).size, 0)
+    })
+
     it('replaces one whole tag without moving an unrelated caret', () => {
       const editor = setup()
       editor.children.push(block('keep'))
