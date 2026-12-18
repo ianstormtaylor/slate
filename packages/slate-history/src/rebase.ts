@@ -374,6 +374,28 @@ const transform = (
           { ...op, node: left },
         ]
       }
+      if (
+        by.type === 'move_node' &&
+        !Path.isAncestor(op.path, by.path) &&
+        Path.isAncestor(op.path, by.newPath)
+      ) {
+        return [Operation.inverse(by), op]
+      }
+      if (
+        by.type === 'merge_node' &&
+        (Path.equals(Path.previous(by.path), op.path) ||
+          Path.equals(by.path, op.path))
+      ) {
+        return [
+          {
+            type: 'split_node',
+            path: Path.previous(by.path),
+            position: by.position,
+            properties: by.properties,
+          },
+          op,
+        ]
+      }
       const path = mapPath(op.path, by)
       if (!path) return []
       const node = updatePayload(op.node, op.path, by)
@@ -407,6 +429,9 @@ const transform = (
       }
       const path = mapPath(op.path, by)
       if (!path) return []
+      if (by.type === 'remove_node' && Path.isAncestor(by.path, op.newPath)) {
+        return []
+      }
       const effects = outsideEffects(by, op.path, side)
       if (!effects) return null
       let dest: Path | null = destination(op)
@@ -432,6 +457,17 @@ const transform = (
       return [{ ...op, path: at.path, position: at.offset, properties }]
     }
     case 'merge_node': {
+      if (by.type === 'merge_node' && Path.equals(by.path, op.path)) return []
+      if (by.type === 'split_node' && Path.equals(by.path, op.path)) {
+        return [op]
+      }
+      if (
+        by.type === 'remove_node' &&
+        (Path.equals(by.path, Path.previous(op.path)) ||
+          Path.equals(by.path, op.path))
+      ) {
+        return []
+      }
       const path = mapPath(op.path, by)
       if (!path || !Path.hasPrevious(path)) return null
       const previous = mapOffset(
