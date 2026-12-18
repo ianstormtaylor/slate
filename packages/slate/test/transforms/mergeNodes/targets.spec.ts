@@ -70,6 +70,21 @@ describe('mergeNodes targets', () => {
     assert.deepStrictEqual(editor.children, [paragraph('onetwo')])
   })
 
+  it('does not merge a quote into its own ancestor', () => {
+    const editor = createEditor()
+    const inner = { type: 'quote', children: [paragraph('b')] }
+    const outer = { type: 'quote', children: [paragraph('a'), inner] }
+    editor.children = [outer]
+
+    Transforms.mergeNodes(editor, {
+      at: Editor.start(editor, [0, 1, 0]),
+      match: node => Element.isElement(node) && node.type === 'quote',
+    })
+
+    assert.deepStrictEqual(editor.operations, [])
+    assert.deepStrictEqual(editor.children, [outer])
+  })
+
   it('leaves the first block alone when the caret is inside it', () => {
     const editor = createEditor()
     editor.children = ['one', 'two'].map(paragraph)
