@@ -14,6 +14,7 @@ import {
 import { TextDiff } from '../utils/diff-text'
 import {
   closestShadowAware,
+  collectShadowRoots,
   containsShadowAware,
   DOMElement,
   DOMNode,
@@ -22,6 +23,7 @@ import {
   DOMSelection,
   DOMStaticRange,
   DOMText,
+  getComposedRanges,
   getSelection,
   hasShadowRoot,
   isAfter,
@@ -365,7 +367,7 @@ export const DOMEditor: DOMEditorInterface = {
       event = event.nativeEvent
     }
 
-    const { clientX: x, clientY: y, target } = event
+    const { clientX: x, clientY: y } = event
 
     if (x == null || y == null) {
       if (suppressThrow) {
@@ -374,9 +376,25 @@ export const DOMEditor: DOMEditorInterface = {
       throw new Error(`Cannot resolve a Slate range from a DOM event: ${event}`)
     }
 
+    let root: Document | ShadowRoot
+    try {
+      root = DOMEditor.findDocumentOrShadowRoot(editor)
+    } catch (e) {
+      if (suppressThrow) {
+        return null as T extends true ? Range | null : Range
+      }
+      throw e
+    }
+
+    const composedPath = event.composedPath?.()
+    const target =
+      composedPath?.find(
+        (node: EventTarget) => isDOMNode(node) && node.getRootNode() === root
+      ) ?? event.target
+
     let node
     try {
-      node = DOMEditor.toSlateNode(editor, event.target)
+      node = DOMEditor.toSlateNode(editor, target)
     } catch (e) {
       if (suppressThrow) {
         return null as T extends true ? Range | null : Range
@@ -397,7 +415,9 @@ export const DOMEditor: DOMEditorInterface = {
     // next or previous node, depending on which side the `x` and `y`
     // coordinates are closest to.
     if (Node.isElement(node) && Editor.isVoid(editor, node)) {
-      const rect = target.getBoundingClientRect()
+      const rect = (
+        isDOMElement(target) ? target : target.parentElement
+      ).getBoundingClientRect()
       const isPrev = editor.isInline(node)
         ? x - rect.left < rect.left + rect.width - x
         : y - rect.top < rect.top + rect.height - y
@@ -418,8 +438,7 @@ export const DOMEditor: DOMEditorInterface = {
     // Else resolve a range from the caret position where the drop occurred.
     let domRange
     const { document } = DOMEditor.getWindow(editor)
-    const root = DOMEditor.findDocumentOrShadowRoot(editor)
-    const shadowRoot = root === document ? null : (root as ShadowRoot)
+    const shadowRoot = root instanceof ShadowRoot ? root : null
 
     const rangeFromCaretPosition = (position: CaretPosition | null) => {
       if (!position) {
@@ -434,7 +453,9 @@ export const DOMEditor: DOMEditorInterface = {
 
     if (shadowRoot && document.caretPositionFromPoint) {
       domRange = rangeFromCaretPosition(
-        document.caretPositionFromPoint(x, y, { shadowRoots: [shadowRoot] })
+        document.caretPositionFromPoint(x, y, {
+          shadowRoots: [shadowRoot],
+        })
       )
     } else if (document.caretRangeFromPoint) {
       // COMPAT: In Firefox, `caretRangeFromPoint` doesn't exist. (2016/07/25)
@@ -535,12 +556,13 @@ export const DOMEditor: DOMEditorInterface = {
     const el = DOMEditor.toDOMNode(editor, editor)
     const root = DOMEditor.findDocumentOrShadowRoot(editor)
     if (root.activeElement !== el) {
+      const selection = editor.selection
       const domRange =
-        editor.selection && root instanceof Document
-          ? DOMEditor.toDOMRange(editor, editor.selection)
+        selection && (root instanceof Document || root instanceof ShadowRoot)
+          ? DOMEditor.toDOMRange(editor, selection)
           : null
       // Create a new selection in the top of the document if missing
-      if (!editor.selection) {
+      if (!selection) {
         Transforms.select(editor, Editor.start(editor, []))
       }
       // IS_FOCUSED should be set before calling el.focus() to ensure that
@@ -548,10 +570,20 @@ export const DOMEditor: DOMEditorInterface = {
       IS_FOCUSED.set(editor, true)
       el.focus({ preventScroll: true })
       // Ensure that the DOM selection state is set to the editor's selection
-      if (domRange) {
-        const domSelection = getSelection(root as Document)
-        domSelection?.removeAllRanges()
-        domSelection?.addRange(domRange)
+      if (domRange && selection) {
+        const domSelection = getSelection(root)
+        if (root instanceof ShadowRoot && root.getSelection == null) {
+          const isBackward = Range.isBackward(selection)
+          domSelection?.setBaseAndExtent(
+            isBackward ? domRange.endContainer : domRange.startContainer,
+            isBackward ? domRange.endOffset : domRange.startOffset,
+            isBackward ? domRange.startContainer : domRange.endContainer,
+            isBackward ? domRange.startOffset : domRange.endOffset
+          )
+        } else {
+          domSelection?.removeAllRanges()
+          domSelection?.addRange(domRange)
+        }
       }
     }
   },
@@ -846,12 +878,12 @@ export const DOMEditor: DOMEditorInterface = {
     const [nearestNode, nearestOffset] = exactMatch
       ? domPoint
       : normalizeDOMPoint(domPoint)
-    const parentNode = nearestNode.parentNode as DOMElement
+    const { parentNode } = nearestNode
     let searchDirection = options.searchDirection
     let textNode: DOMElement | null = null
     let offset = 0
 
-    if (parentNode) {
+    if (isDOMElement(parentNode)) {
       const editorEl = DOMEditor.toDOMNode(editor, editor)
       const potentialVoidNode = parentNode.closest('[data-slate-void="true"]')
       // Need to ensure that the closest void node is actually a void node
@@ -1031,7 +1063,7 @@ export const DOMEditor: DOMEditorInterface = {
       }
     }
 
-    if (IS_ANDROID && parentNode && !textNode && !exactMatch) {
+    if (IS_ANDROID && isDOMElement(parentNode) && !textNode && !exactMatch) {
       const node = parentNode.hasAttribute('data-slate-node')
         ? parentNode
         : parentNode.closest('[data-slate-node]')
@@ -1099,14 +1131,17 @@ export const DOMEditor: DOMEditorInterface = {
     }
   ): T extends true ? Range | null : Range => {
     const { exactMatch, suppressThrow } = options
-    const el = isDOMSelection(domRange)
+    const composed = resolveComposedRangeEndpoints(editor, domRange)
+    const el = composed
+      ? null
+      : isDOMSelection(domRange)
       ? domRange.anchorNode
       : domRange.startContainer
-    let anchorNode
-    let anchorOffset
-    let focusNode
-    let focusOffset
-    let isCollapsed
+    let anchorNode: DOMNode | null | undefined = composed?.anchorNode
+    let anchorOffset = composed?.anchorOffset
+    let focusNode: DOMNode | null | undefined = composed?.focusNode
+    let focusOffset = composed?.focusOffset
+    let isCollapsed = composed?.isCollapsed
 
     if (el) {
       if (isDOMSelection(domRange)) {
@@ -1205,7 +1240,6 @@ export const DOMEditor: DOMEditorInterface = {
         isCollapsed = domRange.collapsed
       }
     }
-
     if (
       anchorNode == null ||
       focusNode == null ||
@@ -1294,18 +1328,41 @@ const replaceText = (
     }
   })
 
-const getComposingView = (editor: DOMEditor) => {
-  const domSelection = DOMEditor.getWindow(editor).getSelection()
-
+const getShadowAwareFocusPoint = (
+  root: Document | ShadowRoot
+): DOMPoint | null => {
+  if (root instanceof ShadowRoot) {
+    const docSelection = root.ownerDocument.getSelection()
+    if (typeof docSelection?.getComposedRanges === 'function') {
+      const ranges = getComposedRanges(docSelection, collectShadowRoots(root))
+      if (ranges.length === 0) {
+        return null
+      }
+      const range = ranges[0]
+      return docSelection.direction === 'backward'
+        ? [range.startContainer, range.startOffset]
+        : [range.endContainer, range.endOffset]
+    }
+  }
+  const domSelection = getSelection(root)
   if (!domSelection?.focusNode) {
+    return null
+  }
+  return [domSelection.focusNode, domSelection.focusOffset]
+}
+
+const getComposingView = (editor: DOMEditor) => {
+  const focusPoint = getShadowAwareFocusPoint(
+    DOMEditor.findDocumentOrShadowRoot(editor)
+  )
+  if (!focusPoint) {
     return undefined
   }
 
-  const point = DOMEditor.toSlatePoint(
-    editor,
-    [domSelection.focusNode, domSelection.focusOffset],
-    { exactMatch: false, suppressThrow: true }
-  )
+  const point = DOMEditor.toSlatePoint(editor, focusPoint, {
+    exactMatch: false,
+    suppressThrow: true,
+  })
 
   if (!point) {
     return undefined
@@ -1426,4 +1483,47 @@ const createDOMRange = (
   domRange.setStart(startNode, isStartAtZeroWidth ? 1 : startOffset)
   domRange.setEnd(endNode, isEndAtZeroWidth ? 1 : endOffset)
   return domRange
+}
+
+const resolveComposedRangeEndpoints = (
+  editor: DOMEditor,
+  domRange: DOMRange | DOMStaticRange | DOMSelection
+) => {
+  if (!isDOMSelection(domRange) || (IS_FIREFOX && domRange.rangeCount > 1)) {
+    return null
+  }
+  const root = DOMEditor.isMounted(editor)
+    ? DOMEditor.findDocumentOrShadowRoot(editor)
+    : null
+  if (!(root instanceof ShadowRoot)) {
+    return null
+  }
+  const ranges = getComposedRanges(domRange, collectShadowRoots(root))
+  if (ranges.length === 0) {
+    return null
+  }
+  const range = ranges[0]
+
+  const [anchorNode, anchorOffset, focusNode, focusOffset] =
+    domRange.direction === 'backward'
+      ? [
+          range.endContainer,
+          range.endOffset,
+          range.startContainer,
+          range.startOffset,
+        ]
+      : [
+          range.startContainer,
+          range.startOffset,
+          range.endContainer,
+          range.endOffset,
+        ]
+
+  return {
+    anchorNode,
+    anchorOffset,
+    focusNode,
+    focusOffset,
+    isCollapsed: range.collapsed,
+  }
 }

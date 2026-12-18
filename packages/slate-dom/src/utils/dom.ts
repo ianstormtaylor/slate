@@ -317,6 +317,44 @@ export const getClipboardData = (
   return dataTransfer
 }
 
+export const collectShadowRoots = (root: ShadowRoot): ShadowRoot[] => {
+  const shadowRoots: ShadowRoot[] = []
+  let current: Node | null = root
+  while (current instanceof ShadowRoot) {
+    shadowRoots.push(current)
+    current = current.host.getRootNode()
+  }
+  return shadowRoots
+}
+
+let variadicGetComposedRangesFn: unknown
+
+export const getComposedRanges = (
+  selection: DOMSelection,
+  shadowRoots: ShadowRoot[]
+): DOMStaticRange[] => {
+  const fn = selection.getComposedRanges
+  if (typeof fn !== 'function') {
+    return []
+  }
+  const variadic = fn as unknown as (...roots: ShadowRoot[]) => DOMStaticRange[]
+  if (variadicGetComposedRangesFn === fn) {
+    return variadic.apply(selection, shadowRoots)
+  }
+  try {
+    return fn.call(selection, { shadowRoots })
+  } catch (error) {
+    if (
+      error instanceof TypeError ||
+      (error as { name?: string })?.name === 'TypeError'
+    ) {
+      variadicGetComposedRangesFn = fn
+      return variadic.apply(selection, shadowRoots)
+    }
+    throw error
+  }
+}
+
 /**
  * Get the dom selection from Shadow Root if possible, otherwise from the document
  */
