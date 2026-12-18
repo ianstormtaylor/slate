@@ -1,7 +1,8 @@
 import React from 'react'
+import { createPortal } from 'react-dom'
 import { createEditor, Descendant } from 'slate'
 import * as SlateDOM from 'slate-dom'
-import { act, fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, render, within } from '@testing-library/react'
 import { Editable, ReactEditor, Slate, useComposing, withReact } from '../src'
 
 jest.mock('slate-dom', () => ({
@@ -56,6 +57,7 @@ const setup = (
               data-testid="chip"
               onMouseDown={event => event.preventDefault()}
             />
+            {createPortal(<div data-testid="portal-menu" />, document.body)}
           </p>
         )}
         {...props}
@@ -65,11 +67,12 @@ const setup = (
   )
   const textbox = getByRole('textbox')
   const chip = getByTestId('chip')
+  const portalMenu = within(document.body).getByTestId('portal-menu')
   const isComposing = () => ({
     rendered: composing[composing.length - 1],
     editor: ReactEditor.isComposing(editor),
   })
-  return { textbox, chip, isComposing }
+  return { textbox, chip, portalMenu, isComposing }
 }
 
 const startComposition = async (textbox: HTMLElement) => {
@@ -84,6 +87,11 @@ const mouseDown = async (element: HTMLElement) => {
     fireEvent.mouseDown(element)
   })
 }
+
+const waitForSelectionSync = () =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 10))
+  })
 
 const composingState = { rendered: true, editor: true }
 const idleState = { rendered: false, editor: false }
@@ -136,6 +144,17 @@ describe('composition state in WebKit', () => {
     expect(isComposing()).toEqual(composingState)
   })
 
+  test('mousedown keeps the composing state when the target is in a portal outside the editor', async () => {
+    const onMouseDown = jest.fn()
+    const { textbox, portalMenu, isComposing } = setup({ onMouseDown })
+
+    await startComposition(textbox)
+    await mouseDown(portalMenu)
+
+    expect(onMouseDown).toHaveBeenCalledTimes(1)
+    expect(isComposing()).toEqual(composingState)
+  })
+
   test('mousedown keeps the composing state on iOS', async () => {
     jest.replaceProperty(
       jest.requireMock<typeof SlateDOM>('slate-dom'),
@@ -184,6 +203,7 @@ describe('composition state in WebKit', () => {
       textbox.focus()
     })
     await startComposition(textbox)
+    await waitForSelectionSync()
     expect(isComposing()).toEqual(composingState)
 
     await act(async () => {
