@@ -308,28 +308,23 @@ export const withDOM = <T extends BaseEditor>(
     // Create a fake selection so that we can add a Base64-encoded copy of the
     // fragment to the HTML, to decode on future pastes.
     const domRange = DOMEditor.toDOMRange(e, selection)
-    let contents = domRange.cloneContents()
-    let commonAncestor = domRange.commonAncestorContainer
-    let attach = contents.childNodes[0] as HTMLElement
-
-    // Make sure attach is non-empty, since empty nodes will not get copied.
-    contents.childNodes.forEach(node => {
-      if (node.textContent && node.textContent.trim() !== '') {
-        attach = node as HTMLElement
-      }
-    })
 
     // COMPAT: If the end node is a void node, we need to move the end of the
     // range from the void node's spacer span, to the end of the void node's
     // content, since the spacer is before void's content in the DOM.
     if (endVoid) {
       const [voidNode] = endVoid
-      const r = domRange.cloneRange()
-      const domNode = DOMEditor.toDOMNode(e, voidNode)
-      r.setEndAfter(domNode)
-      contents = r.cloneContents()
-      commonAncestor = r.commonAncestorContainer
+      domRange.setEndAfter(DOMEditor.toDOMNode(e, voidNode))
     }
+
+    let contents = domRange.cloneContents()
+    const commonAncestor = domRange.commonAncestorContainer
+    let attach = contents.childNodes[0] as HTMLElement
+    contents.childNodes.forEach(node => {
+      if (node.textContent && node.textContent.trim() !== '') {
+        attach = node as HTMLElement
+      }
+    })
 
     // COMPAT: If the start node is a void node, we need to attach the encoded
     // fragment to the void node's content node instead of the spacer, because
