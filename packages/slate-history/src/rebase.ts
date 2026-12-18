@@ -1,6 +1,8 @@
 import {
+  Ancestor,
   createEditor,
   Descendant,
+  Element,
   Node,
   Operation,
   Path,
@@ -332,11 +334,112 @@ const splitPayload = (
   return [editor.children[0], editor.children[1]]
 }
 
+const isTextEdit = (op: Operation) =>
+  op.type === 'insert_text' || op.type === 'remove_text'
+
+const insertedInside = (
+  removed: Extract<Operation, { type: 'remove_node' }>,
+  by: Operation
+): Path | null =>
+  (by.type === 'insert_text' || by.type === 'insert_node') &&
+  Path.isAncestor(removed.path, by.path)
+    ? by.path.slice(removed.path.length)
+    : null
+
+const removeAroundInserted = (
+  op: Extract<Operation, { type: 'remove_node' }>,
+  by: Extract<Operation, { type: 'insert_text' | 'insert_node' }>,
+  chain: Path
+): Operation[] => {
+  const node = updatePayload(op.node, op.path, by) as Ancestor
+  const ops: Operation[] = []
+  if (by.type === 'insert_text') {
+    const { text } = Node.get(node, chain) as { text: string }
+    const end = by.offset + by.text.length
+    if (end < text.length) {
+      ops.push({
+        type: 'remove_text',
+        path: by.path,
+        offset: end,
+        text: text.slice(end),
+      })
+    }
+    if (by.offset > 0) {
+      ops.push({
+        type: 'remove_text',
+        path: by.path,
+        offset: 0,
+        text: text.slice(0, by.offset),
+      })
+    }
+  }
+  for (let depth = chain.length - 1; depth >= 0; depth--) {
+    const parent = chain.slice(0, depth)
+    const { children } = Node.get(node, parent) as Ancestor
+    for (let index = children.length - 1; index >= 0; index--) {
+      if (index === chain[depth]) continue
+      ops.push({
+        type: 'remove_node',
+        path: op.path.concat(parent, index),
+        node: children[index],
+      })
+    }
+  }
+  return ops
+}
+
+const shellAround = (
+  op: Extract<Operation, { type: 'insert_text' | 'insert_node' }>,
+  by: Extract<Operation, { type: 'remove_node' }>,
+  chain: Path
+): Operation => {
+  const build = (node: Node, depth: number): Node => {
+    if (op.type === 'insert_node' && depth === chain.length - 1) {
+      return { ...(node as Element), children: [op.node as Descendant] }
+    }
+    if (op.type === 'insert_text' && depth === chain.length) {
+      return { ...node, text: op.text } as Node
+    }
+    const child = (node as Ancestor).children[chain[depth]]
+    return {
+      ...(node as Element),
+      children: [build(child, depth + 1) as Descendant],
+    }
+  }
+  return { type: 'insert_node', path: by.path, node: build(by.node, 0) }
+}
+
 export const transformOperation = (
   op: Operation,
   by: Operation,
-  side: Side
+  side: Side,
+  keep = false
 ): Operation[] | null => {
+  if (
+    isTextEdit(op) &&
+    (isTextEdit(by) || by.type === 'set_node') &&
+    !Path.equals(op.path, by.path)
+  ) {
+    return [op]
+  }
+  if (keep && op.type === 'remove_node') {
+    const chain = insertedInside(op, by)
+    if (chain) {
+      return removeAroundInserted(
+        op,
+        by as Extract<Operation, { type: 'insert_text' | 'insert_node' }>,
+        chain
+      )
+    }
+  }
+  if (
+    keep &&
+    by.type === 'remove_node' &&
+    (op.type === 'insert_text' || op.type === 'insert_node')
+  ) {
+    const chain = insertedInside(by, op)
+    if (chain) return [shellAround(op, by, chain)]
+  }
   const result = transform(op, by, side)
   if (result?.length === 1 && unchanged(op, result[0])) return [op]
   return result
@@ -498,7 +601,8 @@ type TransformOperationsFrame = {
 export const transformOperations = (
   operations: Operation[],
   by: Operation[],
-  side: Side
+  side: Side,
+  keep = false
 ): [Operation[], Operation[]] | null => {
   if (operations.length === 0 || by.length === 0) return [operations, by]
 
@@ -544,8 +648,13 @@ export const transformOperations = (
 
     for (let i = byIndex; i < currentBy.length; i++) {
       const byOperation = currentBy[i]
-      const opResult = transformOperation(currentOp, byOperation, side)
-      const byResult = transformOperation(byOperation, currentOp, oppositeSide)
+      const opResult = transformOperation(currentOp, byOperation, side, keep)
+      const byResult = transformOperation(
+        byOperation,
+        currentOp,
+        oppositeSide,
+        keep
+      )
       if (!opResult || !byResult) return null
 
       for (const op of byResult) {
@@ -603,7 +712,12 @@ export const transformRange = (
 const same = (a: Operation[], b: Operation[]) =>
   a.length === b.length && a.every((op, index) => op === b[index])
 
-const rebaseRedos = (redos: History['redos'], op: Operation, side: Side) => {
+const rebaseRedos = (
+  redos: History['redos'],
+  op: Operation,
+  side: Side,
+  keep: boolean
+) => {
   let unsaved: Operation[] = [op]
   for (let i = redos.length - 1; i >= 0 && unsaved.length; i--) {
     const batch = redos[i]
@@ -611,7 +725,7 @@ const rebaseRedos = (redos: History['redos'], op: Operation, side: Side) => {
       batch.selectionBefore = transformRange(batch.selectionBefore, unsaved)
       continue
     }
-    const result = transformOperations(batch.operations, unsaved, side)
+    const result = transformOperations(batch.operations, unsaved, side, keep)
     if (!result || !result[0].length) {
       redos.splice(0, i + 1)
       return
@@ -622,7 +736,12 @@ const rebaseRedos = (redos: History['redos'], op: Operation, side: Side) => {
   }
 }
 
-const rebaseUndos = (undos: History['undos'], op: Operation, side: Side) => {
+const rebaseUndos = (
+  undos: History['undos'],
+  op: Operation,
+  side: Side,
+  keep: boolean
+) => {
   let unsaved: Operation[] = [op]
   for (let i = undos.length - 1; i >= 0 && unsaved.length; i--) {
     const batch = undos[i]
@@ -631,7 +750,7 @@ const rebaseUndos = (undos: History['undos'], op: Operation, side: Side) => {
       continue
     }
     const inverse = batch.operations.map(Operation.inverse).reverse()
-    const result = transformOperations(inverse, unsaved, side)
+    const result = transformOperations(inverse, unsaved, side, keep)
     if (!result) {
       unsaved = batch.operations.concat(unsaved)
       undos.splice(i, 1)
@@ -652,8 +771,9 @@ const rebaseUndos = (undos: History['undos'], op: Operation, side: Side) => {
 export const rebaseHistory = (
   history: History,
   op: Operation,
-  side: Side = 'after'
+  side: Side = 'after',
+  keep = false
 ) => {
-  rebaseRedos(history.redos, op, side)
-  rebaseUndos(history.undos, op, side)
+  rebaseRedos(history.redos, op, side, keep)
+  rebaseUndos(history.undos, op, side, keep)
 }
