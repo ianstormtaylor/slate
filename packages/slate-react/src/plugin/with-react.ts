@@ -1,6 +1,11 @@
 import ReactDOM from 'react-dom'
 import { Editor, Node, Operation } from 'slate'
-import { withDOM, IS_ANDROID, EDITOR_TO_PENDING_SELECTION } from 'slate-dom'
+import {
+  withDOM,
+  IS_ANDROID,
+  EDITOR_TO_ELEMENT,
+  EDITOR_TO_PENDING_SELECTION,
+} from 'slate-dom'
 import { ReactEditor } from './react-editor'
 import { REACT_MAJOR_VERSION } from '../utils/environment'
 import { getChunkTreeForNode } from '../chunking'
@@ -56,6 +61,8 @@ export const withReact = <T extends Editor>(
     const maybeBatchUpdates =
       REACT_MAJOR_VERSION < 18
         ? ReactDOM.unstable_batchedUpdates
+        : isInShadowRoot(e)
+        ? ReactDOM.flushSync
         : (callback: () => void) => callback()
 
     maybeBatchUpdates(() => {
@@ -88,3 +95,7 @@ export const withReact = <T extends Editor>(
 
   return e
 }
+
+const isInShadowRoot = (editor: Editor) =>
+  typeof ShadowRoot !== 'undefined' &&
+  EDITOR_TO_ELEMENT.get(editor)?.getRootNode() instanceof ShadowRoot

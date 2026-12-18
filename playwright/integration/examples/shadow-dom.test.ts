@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { clearEditor } from '../support/editor'
+import { clearEditor, getEditorHandle } from '../support/editor'
 
 test.describe('shadow-dom example', () => {
   test.beforeEach(async ({ page }) => await page.goto('/examples/shadow-dom'))
@@ -51,5 +51,36 @@ test.describe('shadow-dom example', () => {
     expect(pageErrors, 'Page errors occurred').toEqual([])
 
     await expect(textbox).toContainText('New line text')
+  })
+
+  test('replaces a Shift+Arrow selection made right after typing', async ({
+    page,
+  }) => {
+    const textbox = page
+      .locator('[data-cy="outer-shadow-root"]')
+      .locator('> div')
+      .getByRole('textbox')
+    const text = 'This Editor is rendered within a nested Shadow DOM.'
+
+    await textbox.click()
+    await page.keyboard.press('End')
+    const editor = await getEditorHandle(textbox)
+    await expect
+      .poll(() => editor.evaluate(editor => editor.selection?.focus.offset))
+      .toBe(text.length)
+
+    for (const [typed, replacement] of [
+      [' abc', 'Y'],
+      [' def', 'Q'],
+      [' ghi', 'R'],
+    ]) {
+      await page.keyboard.type(typed)
+      await page.keyboard.press('Shift+ArrowLeft')
+      await page.keyboard.press('Shift+ArrowLeft')
+      await page.keyboard.press('Shift+ArrowLeft')
+      await page.keyboard.type(replacement)
+    }
+
+    await expect(textbox).toHaveText(`${text} Y Q R`)
   })
 })
