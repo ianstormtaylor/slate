@@ -109,14 +109,13 @@ export const getWordDistance = (
   let dist = 0
   let wordStart = -1
   let rest = text
+  const isWord = wordCharacterMatcher(isRTL)
 
   while (rest.length > 0) {
     const charDist = getCharacterDistance(rest, isRTL)
     const [char, remaining] = splitByCharacterDistance(rest, charDist, isRTL)
 
-    if (
-      isWordChar ? isWordChar(char) : isWordCharacter(char, remaining, isRTL)
-    ) {
+    if (isWordChar ? isWordChar(char) : isWord(char, remaining)) {
       if (wordStart < 0) {
         wordStart = dist
       }
@@ -151,8 +150,12 @@ export const getWordBounds = (
   offset: number,
   isWordChar?: (character: string) => boolean
 ): [number, number] => {
+  const isWordBefore = wordCharacterMatcher(true)
+  const isWordAfter = wordCharacterMatcher(false)
   const matches = (char: string, remaining: string, isRTL: boolean) =>
-    isWordChar ? isWordChar(char) : isWordCharacter(char, remaining, isRTL)
+    isWordChar
+      ? isWordChar(char)
+      : (isRTL ? isWordBefore : isWordAfter)(char, remaining)
   let start = offset
   let before = text.slice(0, offset)
 
@@ -227,30 +230,29 @@ const isWordCharacter = (
   remaining: string,
   isRTL = false
 ): boolean => {
-  if (SPACE.test(char)) {
-    return false
-  }
-
-  // Chameleons count as word characters as long as they're in a word, so
-  // recurse to see if the next one is a word character or not.
-  if (CHAMELEON.test(char)) {
+  while (CHAMELEON.test(char)) {
     const charDist = getCharacterDistance(remaining, isRTL)
-    const [nextChar, nextRemaining] = splitByCharacterDistance(
-      remaining,
-      charDist,
-      isRTL
-    )
+    ;[char, remaining] = splitByCharacterDistance(remaining, charDist, isRTL)
+  }
 
-    if (isWordCharacter(nextChar, nextRemaining, isRTL)) {
-      return true
+  return !SPACE.test(char) && !PUNCTUATION.test(char)
+}
+
+const wordCharacterMatcher = (isRTL: boolean) => {
+  let chameleonRun: boolean | undefined
+
+  return (char: string, remaining: string): boolean => {
+    if (!CHAMELEON.test(char)) {
+      chameleonRun = undefined
+      return isWordCharacter(char, remaining, isRTL)
     }
-  }
 
-  if (PUNCTUATION.test(char)) {
-    return false
-  }
+    if (chameleonRun === undefined) {
+      chameleonRun = isWordCharacter(char, remaining, isRTL)
+    }
 
-  return true
+    return chameleonRun
+  }
 }
 
 /**
