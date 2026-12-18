@@ -52,6 +52,37 @@ describe('backspace at an explicit location', () => {
     })
   }
 
+  it('keeps the restored text outside the link where the deletion ends', () => {
+    const editor = createEditor()
+    editor.isInline = node => node.type === 'link'
+    const link = { type: 'link', ...block('ก') }
+    editor.children = [{ children: [{ text: 'กकกิक' }, link, { text: 'x' }] }]
+
+    Transforms.delete(editor, {
+      at: Editor.start(editor, [0, 1]),
+      reverse: true,
+      distance: 3,
+    })
+
+    assert.deepStrictEqual(editor.children, [
+      { children: [{ text: 'กक' }, link, { text: 'x' }] },
+    ])
+  })
+
+  it('restores the prefix inside a void when voids are enabled', () => {
+    const editor = createEditor()
+    editor.isVoid = node => node.type === 'image'
+    editor.children = [{ type: 'image', ...block('พี่') }]
+
+    Transforms.delete(editor, {
+      at: Editor.end(editor, [0]),
+      reverse: true,
+      voids: true,
+    })
+
+    assert.deepStrictEqual(editor.children, [{ type: 'image', ...block('พี') }])
+  })
+
   it('restores the prefix in the original leaf without a selection', () => {
     const editor = createEditor()
     editor.children = [block('พี่'), block('end')]
