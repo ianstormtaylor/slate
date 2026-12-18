@@ -14,4 +14,10 @@ const [editor] = useState(() => withReact(withHistory(createEditor())))
 
 The `clipboardFormatKey` option allows you to customize the `DataTransfer` type when Slate data is copied to the clipboard. By default, it is `application/x-slate-fragment` but it can be customized using this option.
 
-This can be useful when a user copies from one Slate editor to a differently configured Slate editor. This could cause nodes to be inserted which are not correctly typed for the receiving editor, corrupting the document. By customizing the `clipboardFormatKey` one can ensure that the raw JSON data isn't copied between editors with different schemas.
+Use different keys for editors with incompatible schemas so that pasting between them does not insert unsupported nodes.
+
+If a browser drops the custom MIME type, Slate can still recover the fragment from HTML copied with the same key. A different key falls back to plain text when available.
+
+The default format keeps the original `data-slate-fragment` attribute. Older versions used this attribute for every key. A default editor skips an older custom fragment if a different application MIME type carries the same data. If only the old HTML survives, its key is unknown and Slate treats it as the default format.
+
+When copying between older and newer editors with the same custom key, the matching MIME type must survive for rich paste to work.

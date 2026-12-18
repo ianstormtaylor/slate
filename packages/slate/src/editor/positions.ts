@@ -46,7 +46,7 @@ export function* positions(
   const range = Editor.range(editor, at)
   const [start, end] = Range.edges(range)
   const first = reverse ? end : start
-  let isNewBlock = false
+  let yieldLeafStart = false
   let blockText = ''
   let distance = 0 // Distance for leafText to catch up to blockText.
   let leafTextRemaining = 0
@@ -97,24 +97,8 @@ export function* positions(
          * If the node is not selectable, skip it and its descendants
          */
         skippedPaths.push(path)
-        if (reverse) {
-          if (Path.hasPrevious(path)) {
-            const point = Editor.end(editor, Path.previous(path))
-            if (isSelectablePoint(point)) {
-              yield* maybeYield(point)
-            }
-          }
-          continue
-        } else {
-          const nextPath = Path.next(path)
-          if (Editor.hasPath(editor, nextPath)) {
-            const point = Editor.start(editor, nextPath)
-            if (isSelectablePoint(point)) {
-              yield* maybeYield(point)
-            }
-          }
-          continue
-        }
+        yieldLeafStart = true
+        continue
       }
 
       // Void nodes are a special case, so by default we will always
@@ -144,7 +128,7 @@ export function* positions(
           )
           distance = 0
         }
-        isNewBlock = true
+        yieldLeafStart = true
         continue
       }
 
@@ -174,7 +158,7 @@ export function* positions(
           : Editor.start(editor, path)
 
         blockText = Editor.string(editor, { anchor: s, focus: e }, { voids })
-        isNewBlock = true
+        yieldLeafStart = true
       }
     }
 
@@ -202,9 +186,12 @@ export function* positions(
       }
 
       // Yield position at the start of node (potentially).
-      if (isFirst || isNewBlock || unit === 'offset') {
-        yield* maybeYield({ path, offset: leafTextOffset })
-        isNewBlock = false
+      if (
+        !hasSkippedAncestor &&
+        (isFirst || yieldLeafStart || unit === 'offset')
+      ) {
+        yield { path, offset: leafTextOffset }
+        yieldLeafStart = false
       }
 
       // Yield positions every (dynamically calculated) `distance` offset.
