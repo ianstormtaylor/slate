@@ -55,7 +55,9 @@ test.describe('shadow-dom example', () => {
 
   test('replaces a Shift+Arrow selection made right after typing', async ({
     page,
+    isMobile,
   }) => {
+    test.skip(isMobile, 'Desktop hardware keyboard selection')
     const textbox = page
       .locator('[data-cy="outer-shadow-root"]')
       .locator('> div')
