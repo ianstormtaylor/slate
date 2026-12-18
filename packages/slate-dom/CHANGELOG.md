@@ -1,5 +1,21 @@
 # slate-dom
 
+## 0.148.0
+
+### Minor Changes
+
+- [#6435](https://github.com/ianstormtaylor/slate/pull/6435) [`07de6e0`](https://github.com/ianstormtaylor/slate/commit/07de6e06d89e84d43203b306704c2dcc0d60f072) Thanks [@advance-hub](https://github.com/advance-hub)! - Respect `clipboardFormatKey` when recovering Slate fragments from HTML. Custom formats fall back to plain text when the HTML has no matching key and the custom MIME type is unavailable.
+
+### Patch Changes
+
+- [#6431](https://github.com/ianstormtaylor/slate/pull/6431) [`2332126`](https://github.com/ianstormtaylor/slate/commit/2332126b3e04933bca7e9e947ac4e8c4b5afca9e) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep the Slate fragment in copied HTML when a selection ends in a void, so pasting from HTML preserves trailing images and mentions.
+
+## 0.147.10
+
+### Patch Changes
+
+- [#6400](https://github.com/ianstormtaylor/slate/pull/6400) [`4bac313`](https://github.com/ianstormtaylor/slate/commit/4bac313d6339b45ffc1e31d0cfa2a5645e7ddf48) Thanks [@farisbasha](https://github.com/farisbasha)! - A pending Android text diff now stays a valid range when a `remove_text` operation overlaps its start or end, or removes the text around a pending insertion, instead of ending before its start.
+
 ## 0.147.3
 
 ### Patch Changes

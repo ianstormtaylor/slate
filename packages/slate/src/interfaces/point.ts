@@ -176,7 +176,7 @@ export const Point: PointInterface = {
         return point
     }
 
-    return { path, offset }
+    return { ...point, path, offset }
   },
 }
 

@@ -138,6 +138,30 @@ export const GeneralTransforms: GeneralTransforms = {
           )
         }
 
+        const destinationIndex = newPath[newPath.length - 1]
+        const destination =
+          newPath.length === 0
+            ? undefined
+            : Node.ancestor(editor, Path.parent(newPath))
+        const maxIndex = destination
+          ? destination.children.length -
+            (path.length > 0 &&
+            Path.equals(Path.parent(path), Path.parent(newPath))
+              ? 1
+              : 0)
+          : -1
+
+        if (
+          !destination ||
+          !Number.isInteger(destinationIndex) ||
+          destinationIndex < 0 ||
+          destinationIndex > maxIndex
+        ) {
+          throw new Error(
+            `Cannot apply a "move_node" operation at path [${path}] to new path [${newPath}] because the destination is past the end of the node.`
+          )
+        }
+
         const node = Node.get(editor, path)
 
         modifyChildren(editor, Path.parent(path), children =>

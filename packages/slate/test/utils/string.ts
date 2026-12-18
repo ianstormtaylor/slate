@@ -104,6 +104,18 @@ const sampleStrings = {
   '27': ['\u0915\u094d\u0924\u094d\u092f'], // KA, VIRAMA, TA, VIRAMA, YA
   // Two consonants with no linker between them still break.
   '28': ['\u0915', '\u0924'], // KA | TA
+  // GB3: do not break between CR and LF.
+  '29': ['a', '\r\n', 'b'],
+  // GB4: break after CR, LF and controls, even before Extend or SpacingMark.
+  '30': ['\n', '\u0301'], // LF | COMBINING ACUTE ACCENT
+  '31': ['\r', '\u200d'], // CR | ZWJ
+  '32': ['\t', '\ufe0f'], // TAB | VARIATION SELECTOR-16
+  '33': ['\u200b', '\u0903'], // ZERO WIDTH SPACE | DEVANAGARI SIGN VISARGA
+  '34': ['\n', '🏻'], // LF | EMOJI MODIFIER
+  // GB5: break before CR, LF and controls, even after Prepend.
+  '35': ['\u0600', '\n'], // ARABIC NUMBER SIGN | LF
+  '36': ['\u0600', '\r\n'],
+  '37': ['\u0600', '\u2028'], // ARABIC NUMBER SIGN | LINE SEPARATOR
 }
 
 const dirs = ['ltr', 'rtl']

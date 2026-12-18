@@ -314,9 +314,16 @@ enum CodepointType {
   InCBConsonant = 1 << 12,
   InCBExtend = 1 << 13,
   InCBLinker = 1 << 14,
+  CR = 1 << 15,
+  LF = 1 << 16,
+  Control = 1 << 17,
 }
 
 const reExtend = /^[\p{Gr_Ext}\p{EMod}]$/u
+// Grapheme_Cluster_Break=Control is these general categories, minus CR, LF,
+// ZWNJ, ZWJ and the prepended concatenation marks, which are Extend, ZWJ or
+// Prepend instead.
+const reControl = /^[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]$/u
 const rePrepend =
   /^[\u0600-\u0605\u06DD\u070F\u0890-\u0891\u08E2\u0D4E\u{110BD}\u{110CD}\u{111C2}-\u{111C3}\u{1193F}\u{11941}\u{11A3A}\u{11A84}-\u{11A89}\u{11D46}]$/u
 const reSpacingMark =
@@ -380,6 +387,19 @@ const getCodepointType = (char: string, code: number): CodepointType => {
   if (char.search(reInCBLinker) !== -1) {
     type |= CodepointType.InCBLinker
   }
+  if (code === 0x0d) {
+    type |= CodepointType.CR
+  } else if (code === 0x0a) {
+    type |= CodepointType.LF
+  } else if (
+    char.search(reControl) !== -1 &&
+    !intersects(
+      type,
+      CodepointType.Extend | CodepointType.ZWJ | CodepointType.Prepend
+    )
+  ) {
+    type |= CodepointType.Control
+  }
 
   return type
 }
@@ -415,7 +435,26 @@ const NonBoundaryPairs: [CodepointType, CodepointType][] = [
   [CodepointType.RI, CodepointType.RI],
 ]
 
+const LineBreakOrControl =
+  CodepointType.CR | CodepointType.LF | CodepointType.Control
+
 function isBoundaryPair(left: CodepointType, right: CodepointType) {
+  // GB3
+  if (
+    intersects(left, CodepointType.CR) &&
+    intersects(right, CodepointType.LF)
+  ) {
+    return false
+  }
+
+  // GB4 and GB5
+  if (
+    intersects(left, LineBreakOrControl) ||
+    intersects(right, LineBreakOrControl)
+  ) {
+    return true
+  }
+
   return (
     NonBoundaryPairs.findIndex(
       r => intersects(left, r[0]) && intersects(right, r[1])

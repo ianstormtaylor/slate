@@ -3,8 +3,16 @@ import { Editor, Text, Path, Element, Node } from 'slate'
 
 import { ReactEditor, useSlateStatic } from '..'
 import { useIsomorphicLayoutEffect } from '../hooks/use-isomorphic-layout-effect'
-import { IS_ANDROID, IS_COMPOSING, IS_FIREFOX, DOMText } from 'slate-dom'
-import { MARK_PLACEHOLDER_SYMBOL } from 'slate-dom'
+import {
+  DOMText,
+  getSelection,
+  IS_ANDROID,
+  IS_CHROME,
+  IS_COMPOSING,
+  IS_FIREFOX,
+  MARK_PLACEHOLDER_SYMBOL,
+} from 'slate-dom'
+import { insertAtCaret } from '../utils/insert-at-caret'
 
 /**
  * Leaf content strings.
@@ -67,6 +75,7 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
     return `${text ?? ''}${isTrailing ? '\n' : ''}`
   }
   const [initialText] = useState(getTextContent)
+  const previousText = useRef(initialText)
 
   // This is the actual text rendering boundary where we interface with the DOM
   // The text is not rendered as part of the virtual DOM, as since we handle basic character insertions natively,
@@ -80,20 +89,28 @@ const TextString = (props: { text: string; isTrailing?: boolean }) => {
   useIsomorphicLayoutEffect(() => {
     // null coalescing text to make sure we're not outputing "null" as a string in the extreme case it is nullish at runtime
     const textWithTrailing = getTextContent()
+    const textChanged = previousText.current !== textWithTrailing
+    previousText.current = textWithTrailing
 
     if (ref.current && ref.current.textContent !== textWithTrailing) {
-      // On Android the DOM intentionally runs ahead of the value while the IME
-      // composes, since input is buffered as pending diffs. Writing
-      // `textContent` here would replace the text node the composition lives in
-      // and cancel it; the pending diffs reconcile this span when the
-      // composition ends.
-      if (IS_ANDROID && IS_COMPOSING.get(editor)) {
-        const composingNode =
-          ReactEditor.getWindow(editor).getSelection()?.anchorNode
-
+      // Preserve the browser-owned text while composing in this leaf. Android
+      // buffers input as pending diffs, so its DOM can run ahead of model edits.
+      if (IS_COMPOSING.get(editor) && (IS_ANDROID || !textChanged)) {
+        const selection = getSelection(
+          ReactEditor.findDocumentOrShadowRoot(editor)
+        )
+        const composingNode = selection?.anchorNode
         if (composingNode && ref.current.contains(composingNode)) {
           return
         }
+      }
+
+      if (
+        IS_CHROME &&
+        !isTrailing &&
+        insertAtCaret(editor, ref.current, textWithTrailing)
+      ) {
+        return
       }
 
       ref.current.textContent = textWithTrailing

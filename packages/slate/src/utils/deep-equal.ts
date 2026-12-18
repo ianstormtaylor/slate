@@ -17,6 +17,8 @@ export const isDeepEqual = (a: unknown, b: unknown): boolean => {
     return true
   }
 
+  if (Array.isArray(a) || Array.isArray(b)) return false
+
   if (isObject(a) && isObject(b)) {
     for (const key in a) {
       const valueA = Object.hasOwn(a, key) ? a[key] : undefined

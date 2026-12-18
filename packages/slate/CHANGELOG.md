@@ -1,5 +1,51 @@
 # slate
 
+## 0.148.0
+
+### Minor Changes
+
+- [#6397](https://github.com/ianstormtaylor/slate/pull/6397) [`6973170`](https://github.com/ianstormtaylor/slate/commit/6973170c0adbe00c15fdabae835eeeb0b5579c6b) Thanks [@advance-hub](https://github.com/advance-hub)! - Add an optional `shouldPreserve` predicate to `insertFragment` so callers can keep selected block containers, such as tables, intact while still merging lists. The default paste behavior is unchanged.
+
+- [#6425](https://github.com/ianstormtaylor/slate/pull/6425) [`f18b0ed`](https://github.com/ianstormtaylor/slate/commit/f18b0eddfa7c87127d2e6babff752560a52c2491) Thanks [@advance-hub](https://github.com/advance-hub)! - The `blockEntry` passed to `insertFragment`'s `filter` now reflects the destination block before the selection is replaced. If the filter rejects the entire fragment, the document, selection and history stay unchanged.
+
+### Patch Changes
+
+- [#6433](https://github.com/ianstormtaylor/slate/pull/6433) [`0f498d0`](https://github.com/ianstormtaylor/slate/commit/0f498d0582dc309ec87b54ffc1b6fa1ea1f6f8c0) Thanks [@advance-hub](https://github.com/advance-hub)! - With `voids: true`, point deletions now count text inside voids and read-only elements, including when the caret is next to them. Deleting across a block void boundary can merge the adjacent blocks.
+
+- [#6429](https://github.com/ianstormtaylor/slate/pull/6429) [`796a233`](https://github.com/ianstormtaylor/slate/commit/796a233605c8c0b8fe7d13560b205f1d683db098) Thanks [@advance-hub](https://github.com/advance-hub)! - Skip empty node updates when removing missing properties so clearing an absent property or mark preserves redo history.
+
+- [#6434](https://github.com/ianstormtaylor/slate/pull/6434) [`cf1ccf3`](https://github.com/ianstormtaylor/slate/commit/cf1ccf3b4b3d84f259175c870dd26478a25be89a) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep an empty block next to a void when deleting it would cross an `isIsolated` boundary.
+
+- [#6420](https://github.com/ianstormtaylor/slate/pull/6420) [`c318d8f`](https://github.com/ianstormtaylor/slate/commit/c318d8f211253817be74b770627b047585f92aad) Thanks [@advance-hub](https://github.com/advance-hub)! - Release temporary path and point refs when inserting, replacing or deleting content throws. Repeated failed edits no longer leave those refs tracking subsequent changes.
+
+- [#6424](https://github.com/ianstormtaylor/slate/pull/6424) [`c274432`](https://github.com/ianstormtaylor/slate/commit/c27443233f0ee1d5405ece02b464a015900cdd76) Thanks [@advance-hub](https://github.com/advance-hub)! - Honor `voids` and `hanging` when `insertNodes` deletes the range being replaced. Editing inside a void with `voids: true` no longer removes the entire element.
+
+- [#6427](https://github.com/ianstormtaylor/slate/pull/6427) [`4045d37`](https://github.com/ianstormtaylor/slate/commit/4045d37f8a6c6673d74ff7beb98c00c989cb5bd9) Thanks [@advance-hub](https://github.com/advance-hub)! - Count the boundary after skipping non-selectable elements only once when iterating positions, moving the selection or deleting multiple characters.
+
+- [#6419](https://github.com/ianstormtaylor/slate/pull/6419) [`08f7051`](https://github.com/ianstormtaylor/slate/commit/08f70518089ebadb9e9219d4fb8a75902a8a3905) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep location refs and pending normalization paths unchanged when Slate rejects an operation, such as a move past the end of its destination.
+
+- [#6403](https://github.com/ianstormtaylor/slate/pull/6403) [`5719c85`](https://github.com/ianstormtaylor/slate/commit/5719c85ce2948ce950ae91db95fc20f169c05154) Thanks [@RafuCyberSec](https://github.com/RafuCyberSec)! - `Transforms.moveNodes` with a destination at the parent's length now moves the node to the end instead of leaving the selection pointing at a path that does not exist. A `move_node` operation with a destination past the end of its parent, or inside a missing node, now throws before the node is removed.
+
+- [#6407](https://github.com/ianstormtaylor/slate/pull/6407) [`edfd03d`](https://github.com/ianstormtaylor/slate/commit/edfd03d55fe8c98722dc6decd5aad9f4c4dc618a) Thanks [@ZainnQureshii](https://github.com/ZainnQureshii)! - Keep custom properties on ranges and points in `Range.transform` and `Point.transform`, so a `RangeRef` or `PointRef` holding extra properties keeps them after an operation.
+
+- [#6428](https://github.com/ianstormtaylor/slate/pull/6428) [`fbe480b`](https://github.com/ianstormtaylor/slate/commit/fbe480bb0f7773df29e46a3a736568859df3c1fe) Thanks [@advance-hub](https://github.com/advance-hub)! - Preserve the direction of a backward selection when removing a hanging end, so formatting keeps the focus at the start of the selection.
+
+- [#6432](https://github.com/ianstormtaylor/slate/pull/6432) [`855166f`](https://github.com/ianstormtaylor/slate/commit/855166f4410df8bf9e3016685db5d1e0bf9bd54b) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep inline elements that only touch the edge of an expanded selection when calling `unwrapNodes` with `split: true`.
+
+## 0.147.11
+
+### Patch Changes
+
+- [#6405](https://github.com/ianstormtaylor/slate/pull/6405) [`072dc68`](https://github.com/ianstormtaylor/slate/commit/072dc68b4fdd1bfae74784dce0cc6b1c109a9fcf) Thanks [@advance-hub](https://github.com/advance-hub)! - Release temporary path references when matching or applying a move in `Transforms.moveNodes` throws.
+
+## 0.147.8
+
+### Patch Changes
+
+- [#6384](https://github.com/ianstormtaylor/slate/pull/6384) [`380edaa`](https://github.com/ianstormtaylor/slate/commit/380edaadbe6b706835ef0fea51ba3f5221214303) Thanks [@itisrmk](https://github.com/itisrmk)! - Fix `isDeepEqual` treating an array and an object with the same entries (such as `[]` and `{}`) as equal, which made `Transforms.setChildren` skip the property change and normalization merge text nodes whose properties differed.
+
+- [#6386](https://github.com/ianstormtaylor/slate/pull/6386) [`273525f`](https://github.com/ianstormtaylor/slate/commit/273525f1a32781e12dd9ba50de6125d1f0b4305c) Thanks [@farisbasha](https://github.com/farisbasha)! - Moving or deleting by character now treats CR LF as one character and always breaks around other line breaks and control characters (UAX #29 GB3, GB4 and GB5), so deleting backward after `\r\n` removes both, and a combining mark after a newline is no longer deleted together with it.
+
 ## 0.147.7
 
 ### Patch Changes

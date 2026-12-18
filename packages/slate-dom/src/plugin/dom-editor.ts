@@ -415,7 +415,7 @@ export const DOMEditor: DOMEditorInterface = {
       }
     }
 
-    // Else resolve a range from the caret position where the drop occured.
+    // Else resolve a range from the caret position where the drop occurred.
     let domRange
     const { document } = DOMEditor.getWindow(editor)
     const root = DOMEditor.findDocumentOrShadowRoot(editor)
@@ -1123,7 +1123,7 @@ export const DOMEditor: DOMEditorInterface = {
             firstRange.startContainer instanceof HTMLTableRowElement &&
             lastRange.startContainer instanceof HTMLTableRowElement
           ) {
-            // HTMLElement, becouse Element is a slate element
+            // HTMLElement, because Element is a slate element
             function getLastChildren(element: HTMLElement): HTMLElement {
               if (element.childElementCount > 0) {
                 return getLastChildren(<HTMLElement>element.children[0])
@@ -1143,7 +1143,7 @@ export const DOMEditor: DOMEditorInterface = {
               <HTMLElement>lastNodeRow.children[lastRange.startOffset]
             )
 
-            // Zero, as we allways take the right one as the anchor point
+            // Zero, as we always take the right one as the anchor point
             focusOffset = 0
 
             if (lastNode.childNodes.length > 0) {
@@ -1375,7 +1375,7 @@ const findDOMPointInElement = (
       const domText = nextText.childNodes[0]
 
       domPoint = [
-        // COMPAT: If we don't explicity set the dom point to be on the actual
+        // COMPAT: If we don't explicitly set the dom point to be on the actual
         // dom text element, chrome will put the selection behind the actual dom
         // text element, causing domRange.getBoundingClientRect() calls on a collapsed
         // selection to return incorrect zero values (https://bugs.chromium.org/p/chromium/issues/detail?id=435438)

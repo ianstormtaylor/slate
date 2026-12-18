@@ -257,16 +257,42 @@ export const getPlainText = (domNode: DOMNode) => {
   return text
 }
 
-/**
- * Get x-slate-fragment attribute from data-slate-fragment
- */
-const catchSlateFragment = /<[^>]*\sdata-slate-fragment="([^"]+)"/m
+export const getSlateFragmentFormat = (key: string) => {
+  const format = key.toLowerCase()
+  return format === 'x-slate-fragment'
+    ? { attribute: 'data-slate-fragment', prefix: '' }
+    : {
+        attribute: 'data-slate-fragment-custom',
+        prefix: `${encodeURIComponent(format)}:`,
+      }
+}
+
+const catchSlateFragment =
+  /<[^>]*\s(data-slate-fragment(?:-custom)?)="([^"]+)"/m
 export const getSlateFragmentAttribute = (
-  dataTransfer: DataTransfer
+  dataTransfer: DataTransfer,
+  clipboardFormatKey = 'x-slate-fragment'
 ): string | void => {
   const htmlData = dataTransfer.getData('text/html')
-  const [, fragment] = htmlData.match(catchSlateFragment) || []
-  return fragment
+  const match = htmlData.match(catchSlateFragment)
+  if (!match) return
+
+  const { attribute, prefix } = getSlateFragmentFormat(clipboardFormatKey)
+  const [, name, value] = match
+  if (name !== attribute || !value.startsWith(prefix)) return
+
+  if (!prefix) {
+    for (const type of dataTransfer.types ?? []) {
+      if (
+        type.startsWith('application/') &&
+        type !== 'application/x-slate-fragment' &&
+        dataTransfer.getData(type) === value
+      ) {
+        return
+      }
+    }
+  }
+  return value.slice(prefix.length)
 }
 
 /**
@@ -278,7 +304,7 @@ export const getClipboardData = (
   clipboardFormatKey = 'x-slate-fragment'
 ): DataTransfer => {
   if (!dataTransfer.getData(`application/${clipboardFormatKey}`)) {
-    const fragment = getSlateFragmentAttribute(dataTransfer)
+    const fragment = getSlateFragmentAttribute(dataTransfer, clipboardFormatKey)
     if (fragment) {
       const clipboardData = new DataTransfer()
       dataTransfer.types.forEach(type => {
