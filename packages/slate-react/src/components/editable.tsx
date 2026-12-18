@@ -348,7 +348,12 @@ export const Editable = forwardRef(
           const el = ReactEditor.toDOMNode(editor, editor)
           const root = el.getRootNode()
 
-          if (!processing.current && IS_WEBKIT && root instanceof ShadowRoot) {
+          if (
+            !processing.current &&
+            IS_WEBKIT &&
+            root instanceof ShadowRoot &&
+            !ReactEditor.isComposing(editor)
+          ) {
             processing.current = true
 
             const active = getActiveElement()
@@ -1536,6 +1541,10 @@ export const Editable = forwardRef(
                     if (IS_WEBKIT) {
                       const domSelection = getSelection(root)
                       domSelection?.removeAllRanges()
+
+                      if (ReactEditor.isComposing(editor)) {
+                        setComposing(false)
+                      }
                     }
 
                     IS_FOCUSED.delete(editor)
@@ -1546,7 +1555,28 @@ export const Editable = forwardRef(
                     editor,
                     attributes.onBlur,
                     flushDOMSelectionChange,
+                    setComposing,
                   ]
+                )}
+                onMouseDown={useCallback(
+                  (event: React.MouseEvent<HTMLDivElement>) => {
+                    const isHandled =
+                      isEventHandled(event, attributes.onMouseDown) ||
+                      event.isDefaultPrevented()
+                    const isDesktopWebKit =
+                      IS_WEBKIT && !IS_IOS && !navigator.maxTouchPoints
+                    const mouseDownEndsComposition =
+                      isDesktopWebKit && !isHandled
+
+                    if (
+                      mouseDownEndsComposition &&
+                      ReactEditor.isComposing(editor) &&
+                      ReactEditor.hasTarget(editor, event.target)
+                    ) {
+                      setComposing(false)
+                    }
+                  },
+                  [attributes.onMouseDown, editor, setComposing]
                 )}
                 onClick={useCallback(
                   (event: React.MouseEvent<HTMLDivElement>) => {
