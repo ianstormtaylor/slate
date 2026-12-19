@@ -116,6 +116,11 @@ const sampleStrings = {
   '35': ['\u0600', '\n'], // ARABIC NUMBER SIGN | LF
   '36': ['\u0600', '\r\n'],
   '37': ['\u0600', '\u2028'], // ARABIC NUMBER SIGN | LINE SEPARATOR
+  // GB7: keep decomposed Kirat Rai vowel signs AI, O and AU together.
+  '38': ['\u{16d67}\u{16d67}'],
+  '39': ['\u{16d63}\u{16d67}'],
+  '40': ['a', '\u{16d63}\u{16d67}\u{16d67}', 'b'],
+  '41': ['\u{16d69}\u{16d67}'], // Partially composed AU.
 }
 
 const dirs = ['ltr', 'rtl']
