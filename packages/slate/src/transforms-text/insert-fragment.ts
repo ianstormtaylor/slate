@@ -8,8 +8,9 @@ import { Element } from '../interfaces/element'
 import { Descendant, Node, NodeEntry } from '../interfaces/node'
 import { TextTransforms } from '../interfaces/transforms/text'
 import { getDefaultInsertLocation } from '../utils'
-import { Location, PathRef, PointRef } from '../interfaces'
+import { Location, PathRef } from '../interfaces'
 import { getInsertionPoint } from '../utils/get-insertion-point'
+import { deleteRangeForInsertion } from '../utils/delete-range-for-insertion'
 
 export const insertFragment: TextTransforms['insertFragment'] = (
   editor,
@@ -81,22 +82,15 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       if (Range.isCollapsed(at)) {
         at = at.anchor
       } else {
-        const [start, end] = Range.edges(at)
+        const end = Range.end(at)
 
         if (!voids && Editor.void(editor, { at: end })) {
           return
         }
 
-        const startRef = Editor.pointRef(editor, start)
-        let endRef: PointRef | undefined
-        try {
-          endRef = Editor.pointRef(editor, end)
-          Transforms.delete(editor, { at, voids })
-          at = startRef.current ?? endRef.current!
-        } finally {
-          startRef.unref()
-          endRef?.unref()
-        }
+        const point = deleteRangeForInsertion(editor, at, voids)
+        if (!point) return
+        at = point
       }
     } else if (Location.isPath(at)) {
       at = Editor.start(editor, at)
