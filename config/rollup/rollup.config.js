@@ -14,6 +14,19 @@ import DOM from '../../packages/slate-dom/package.json'
 import React from '../../packages/slate-react/package.json'
 
 /**
+ * Normalize Yarn cache zip paths so published source maps don't expose the
+ * global cache location. The sources themselves are embedded in the maps.
+ */
+
+const normalizeSourcemapPath = path => {
+  const normalized = path.replace(/\\/g, '/')
+  const match = normalized.match(
+    /(?:^|\/)\.yarn\/(?:berry\/)?cache\/[^/]+\/node_modules\/(.+)$/
+  )
+  return match ? `node_modules/${match[1]}` : normalized
+}
+
+/**
  * Return a Rollup configuration for a `pkg` with `env` and `target`.
  */
 
@@ -143,6 +156,7 @@ function configure(pkg, env, target) {
           format: 'cjs',
           exports: 'named',
           sourcemap: true,
+          sourcemapPathTransform: normalizeSourcemapPath,
         },
       ],
       // We need to explicitly state which modules are external, meaning that
@@ -164,6 +178,7 @@ function configure(pkg, env, target) {
           file: `packages/${pkg.name}/${pkg.module}`,
           format: 'es',
           sourcemap: true,
+          sourcemapPathTransform: normalizeSourcemapPath,
         },
       ],
       // We need to explicitly state which modules are external, meaning that
