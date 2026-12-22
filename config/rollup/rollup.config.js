@@ -13,11 +13,6 @@ import Hyperscript from '../../packages/slate-hyperscript/package.json'
 import DOM from '../../packages/slate-dom/package.json'
 import React from '../../packages/slate-react/package.json'
 
-/**
- * Normalize Yarn cache zip paths so published source maps don't expose the
- * global cache location. The sources themselves are embedded in the maps.
- */
-
 const normalizeSourcemapPath = path => {
   const normalized = path.replace(/\\/g, '/')
   const match = normalized.match(
