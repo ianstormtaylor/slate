@@ -9,13 +9,17 @@ import { Scrubber } from '../interfaces/scrubber'
 import { Node } from '../interfaces/node'
 import { Location } from '../interfaces'
 
-const hasSingleChildNest = (editor: Editor, node: Node): boolean => {
+const isOnlyChildChain = (
+  editor: Editor,
+  node: Node,
+  target: Node
+): boolean => {
   return (
     node !== editor &&
-    (Node.isText(node) ||
-      Editor.isVoid(editor, node) ||
-      (node.children.length === 1 &&
-        hasSingleChildNest(editor, node.children[0])))
+    Node.isElement(node) &&
+    node.children.length === 1 &&
+    (node.children[0] === target ||
+      isOnlyChildChain(editor, node.children[0], target))
   )
 }
 
@@ -97,7 +101,7 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
     const emptyAncestor = Editor.above(editor, {
       at: path,
       mode: 'highest',
-      match: n => levels.includes(n) && hasSingleChildNest(editor, n),
+      match: n => levels.includes(n) && isOnlyChildChain(editor, n, node),
     })
 
     let properties
