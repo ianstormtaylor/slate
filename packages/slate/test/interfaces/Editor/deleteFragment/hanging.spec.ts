@@ -41,3 +41,38 @@ it('deletes a trailing void block when the whole document is selected', () => {
   Editor.deleteFragment(editor)
   assert.deepStrictEqual(editor.children, [{ children: [{ text: '' }] }])
 })
+
+for (const inline of [false, true]) {
+  for (const backward of [false, true]) {
+    it(`deletes everything up to a void at the end of the selection with inline=${inline}, backward=${backward}`, () => {
+      const editor = createEditor()
+      const image = { type: 'image', children: [{ text: '' }] } as any
+      editor.isVoid = element => 'type' in element && element.type === 'image'
+      editor.isInline = element => inline && editor.isVoid(element)
+      editor.children = [
+        { children: [{ text: 'one' }] },
+        ...(inline
+          ? [{ children: [{ text: 'two' }, image, { text: 'three' }] }]
+          : [
+              { children: [{ text: 'two' }] },
+              image,
+              { children: [{ text: 'three' }] },
+            ]),
+      ]
+      const start = Editor.start(editor, [0])
+      const end = Editor.start(editor, inline ? [1, 1] : [2])
+      Transforms.select(editor, {
+        anchor: backward ? end : start,
+        focus: backward ? start : end,
+      })
+      Editor.deleteFragment(editor)
+      assert.deepStrictEqual(
+        editor.children,
+        (inline ? ['three'] : ['', 'three']).map(text => ({
+          children: [{ text }],
+        }))
+      )
+      assert.deepStrictEqual(editor.selection, { anchor: start, focus: start })
+    })
+  }
+}
