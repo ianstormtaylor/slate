@@ -553,9 +553,9 @@ export const DOMEditor: DOMEditorInterface = {
       // Ensure that the DOM selection state is set to the editor's selection
       if (domRange && selection) {
         const domSelection = getSelection(root)
-        if (root instanceof ShadowRoot && root.getSelection == null) {
+        if (typeof domSelection?.setBaseAndExtent === 'function') {
           const isBackward = Range.isBackward(selection)
-          domSelection?.setBaseAndExtent(
+          domSelection.setBaseAndExtent(
             isBackward ? domRange.endContainer : domRange.startContainer,
             isBackward ? domRange.endOffset : domRange.startOffset,
             isBackward ? domRange.startContainer : domRange.endContainer,

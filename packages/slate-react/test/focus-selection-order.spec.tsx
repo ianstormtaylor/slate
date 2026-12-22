@@ -9,7 +9,7 @@ const initialValue: Descendant[] = [
 ]
 
 describe('ReactEditor.focus', () => {
-  test('restores the DOM selection after focusing the editable', async () => {
+  test('restores the DOM selection with setBaseAndExtent after focusing the editable', async () => {
     const editor = withReact(createEditor())
 
     act(() => {
@@ -32,17 +32,17 @@ describe('ReactEditor.focus', () => {
     const focus = jest
       .spyOn(el, 'focus')
       .mockImplementation(() => calls.push('focus'))
-    const addRange = jest
-      .spyOn(Selection.prototype, 'addRange')
-      .mockImplementation(() => calls.push('addRange'))
+    const setBaseAndExtent = jest
+      .spyOn(Selection.prototype, 'setBaseAndExtent')
+      .mockImplementation(() => calls.push('setBaseAndExtent'))
 
     act(() => {
       ReactEditor.focus(editor)
     })
 
-    expect(calls).toEqual(['focus', 'addRange'])
+    expect(calls).toEqual(['focus', 'setBaseAndExtent'])
     focus.mockRestore()
-    addRange.mockRestore()
+    setBaseAndExtent.mockRestore()
   })
 
   test('restores the selection through the ShadowRoot inside Shadow DOM', async () => {
@@ -135,12 +135,13 @@ describe('ReactEditor.focus', () => {
       textNode,
       3
     )
+    expect(docSelection.removeAllRanges).not.toHaveBeenCalled()
     expect(docSelection.addRange).not.toHaveBeenCalled()
     getSelectionSpy.mockRestore()
     host.remove()
   })
 
-  test('restores a forward expanded selection with setBaseAndExtent when ShadowRoot.getSelection is unavailable', async () => {
+  test('restores a forward expanded selection with setBaseAndExtent from ShadowRoot.getSelection', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)
     const shadowRoot = host.attachShadow({ mode: 'open' })
@@ -162,14 +163,15 @@ describe('ReactEditor.focus', () => {
     })
 
     const textNode = container.querySelector('[data-slate-string]')!.firstChild!
-    const docSelection = {
+    const shadowSelection = {
       removeAllRanges: jest.fn(),
       addRange: jest.fn(),
       setBaseAndExtent: jest.fn(),
     }
-    const getSelectionSpy = jest
-      .spyOn(document, 'getSelection')
-      .mockReturnValue(docSelection as unknown as Selection)
+    Object.defineProperty(shadowRoot, 'getSelection', {
+      value: () => shadowSelection,
+      configurable: true,
+    })
     IS_FOCUSED.set(editor, false)
 
     act(() => {
@@ -177,15 +179,15 @@ describe('ReactEditor.focus', () => {
     })
 
     expect(IS_FOCUSED.get(editor)).toBe(true)
-    expect(docSelection.setBaseAndExtent).toHaveBeenCalledTimes(1)
-    expect(docSelection.setBaseAndExtent).toHaveBeenCalledWith(
+    expect(shadowSelection.setBaseAndExtent).toHaveBeenCalledTimes(1)
+    expect(shadowSelection.setBaseAndExtent).toHaveBeenCalledWith(
       textNode,
       2,
       textNode,
       8
     )
-    expect(docSelection.addRange).not.toHaveBeenCalled()
-    getSelectionSpy.mockRestore()
+    expect(shadowSelection.removeAllRanges).not.toHaveBeenCalled()
+    expect(shadowSelection.addRange).not.toHaveBeenCalled()
     host.remove()
   })
 })
