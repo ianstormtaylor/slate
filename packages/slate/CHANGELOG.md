@@ -1,5 +1,19 @@
 # slate
 
+## 0.148.1
+
+### Patch Changes
+
+- [#6423](https://github.com/ianstormtaylor/slate/pull/6423) [`87e5398`](https://github.com/ianstormtaylor/slate/commit/87e5398e356441eba9ea0a9a267ca67308c6e971) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep the remaining characters at the deletion point when backspacing over a Thai or Indic grapheme at an explicit location, even when another range is selected. Count Unicode code points so backspacing across a neighboring emoji does not split a surrogate pair.
+
+- [#6447](https://github.com/ianstormtaylor/slate/pull/6447) [`31e53d5`](https://github.com/ianstormtaylor/slate/commit/31e53d5ca923afd7a6c6a0c4e4c682cd0daa71e3) Thanks [@Bembaby](https://github.com/Bembaby)! - Keep decomposed Kirat Rai vowel signs together when moving or deleting by character.
+
+- [#6426](https://github.com/ianstormtaylor/slate/pull/6426) [`39d922b`](https://github.com/ianstormtaylor/slate/commit/39d922be6f7cb86041cd982f456cd1a98bacdfad) Thanks [@advance-hub](https://github.com/advance-hub)! - Merge the current node with the previous match even when the caret is inside a block or other siblings separate the two matches. Intervening nodes keep their content and properties.
+
+- [#6422](https://github.com/ianstormtaylor/slate/pull/6422) [`aed636b`](https://github.com/ianstormtaylor/slate/commit/aed636b434937701c2fa89399262a3c909247461) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep a valid insertion point when typing or pasting over a range whose two endpoints are removed with read-only elements.
+
+  When Slate needs a new block at the insertion point, it creates an empty block with no properties other than `children`. Editors that require a block `type` or other fields should supply them in `normalizeNode`.
+
 ## 0.148.0
 
 ### Minor Changes
