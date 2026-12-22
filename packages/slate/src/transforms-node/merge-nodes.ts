@@ -9,11 +9,7 @@ import { Scrubber } from '../interfaces/scrubber'
 import { Node } from '../interfaces/node'
 import { Location } from '../interfaces'
 
-/**
- * Check whether `node` would be left without children once `target` is moved
- * out of it, because `target` is reached through a chain of only children.
- */
-const hasSingleChildNest = (
+const isOnlyChildChain = (
   editor: Editor,
   node: Node,
   target: Node
@@ -23,7 +19,7 @@ const hasSingleChildNest = (
     Node.isElement(node) &&
     node.children.length === 1 &&
     (node.children[0] === target ||
-      hasSingleChildNest(editor, node.children[0], target))
+      isOnlyChildChain(editor, node.children[0], target))
   )
 }
 
@@ -107,7 +103,7 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
     const emptyAncestor = Editor.above(editor, {
       at: path,
       mode: 'highest',
-      match: n => levels.includes(n) && hasSingleChildNest(editor, n, node),
+      match: n => levels.includes(n) && isOnlyChildChain(editor, n, node),
     })
 
     let properties
