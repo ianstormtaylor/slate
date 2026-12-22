@@ -399,6 +399,10 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       // Punjabi (Gurmukhi): \u0A00-\u0A7F
       // Tamil: \u0B80-\u0BFF
       // Telugu: \u0C00-\u0C7F
+      // Gujarati: \u0A80-\u0AFF
+      // Kannada: \u0C80-\u0CFF
+      // Lao: \u0E80-\u0EFF
+      // Sinhala: \u0D80-\u0DFF
       if (
         isCollapsed &&
         reverse &&
@@ -406,7 +410,7 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
         unit === 'character' &&
         removedText.length > 1 &&
         removedText.match(
-          /[\u0980-\u09FF\u0E00-\u0E7F\u1000-\u109F\u0900-\u097F\u1780-\u17FF\u0D00-\u0D7F\u0B00-\u0B7F\u0A00-\u0A7F\u0B80-\u0BFF\u0C00-\u0C7F]+/
+          /[\u0980-\u09FF\u0E00-\u0E7F\u1000-\u109F\u0900-\u097F\u1780-\u17FF\u0D00-\u0D7F\u0B00-\u0B7F\u0A00-\u0A7F\u0B80-\u0BFF\u0C00-\u0C7F\u0A80-\u0AFF\u0C80-\u0CFF\u0E80-\u0EFF\u0D80-\u0DFF]+/
         )
       ) {
         const codePoints = Array.from(removedText)

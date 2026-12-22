@@ -9,6 +9,10 @@ describe('backspace at an explicit location', () => {
     ['กิ', 'ก'],
     ['कि', 'क'],
     ['কো', 'ক'],
+    ['કિ', 'ક'],
+    ['ಕಿ', 'ಕ'],
+    ['ກິ', 'ກ'],
+    ['කි', 'ක'],
   ]) {
     it(`keeps the remaining part of ${text} out of an unrelated selection`, () => {
       const editor = createEditor()
