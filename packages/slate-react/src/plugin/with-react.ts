@@ -8,6 +8,7 @@ import {
 } from 'slate-dom'
 import { ReactEditor } from './react-editor'
 import { REACT_MAJOR_VERSION } from '../utils/environment'
+import { EDITOR_TO_RENDER_PENDING } from '../utils/render-pending'
 import { getChunkTreeForNode } from '../chunking'
 import { EDITOR_TO_FLUSH_DEFERRED_DIFFS } from '../hooks/android-input-manager/android-input-manager'
 
@@ -58,16 +59,36 @@ export const withReact = <T extends Editor>(
     // pass. So we have to use this unstable API to ensure it batches them.
     // (2019/12/03)
     // https://github.com/facebook/react/issues/14259#issuecomment-439702367
+    // React renders a change synchronously when it happens during an event:
+    // `window.event` is still set in the microtask that calls onChange.
+    // Browsers hide `window.event` inside shadow trees, so there we ask for it.
+    const rendersSync =
+      REACT_MAJOR_VERSION >= 18 && (isInShadowRoot(e) || hasCurrentEvent())
+
     const maybeBatchUpdates =
       REACT_MAJOR_VERSION < 18
         ? ReactDOM.unstable_batchedUpdates
-        : isInShadowRoot(e)
+        : rendersSync
         ? ReactDOM.flushSync
         : (callback: () => void) => callback()
 
     maybeBatchUpdates(() => {
       onChange(options)
     })
+
+    // A synchronous commit runs its passive effects before it returns, and an
+    // effect that sets state there (a save indicator, a character count)
+    // dispatches at default priority. React counts a commit that leaves such
+    // an update pending as a nested update, and resets the count only when a
+    // commit leaves none. While changes arrive faster than React's scheduler
+    // gets a turn (dictation, a text expander, a held key on a slow page), the
+    // count grows by one per change, and React throws "Maximum update depth
+    // exceeded" on the 51st. A synchronous update makes React render the
+    // pending default-priority updates with it, so the count resets.
+    if (rendersSync) {
+      const renderPending = EDITOR_TO_RENDER_PENDING.get(e)
+      if (renderPending) ReactDOM.flushSync(renderPending)
+    }
   }
 
   // On move_node, if the chunking optimization is enabled for the parent of the
@@ -95,6 +116,9 @@ export const withReact = <T extends Editor>(
 
   return e
 }
+
+const hasCurrentEvent = () =>
+  typeof window !== 'undefined' && window.event != null
 
 const isInShadowRoot = (editor: Editor) =>
   typeof ShadowRoot !== 'undefined' &&
