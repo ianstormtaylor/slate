@@ -85,4 +85,245 @@ test.describe('shadow-dom example', () => {
 
     await expect(textbox).toHaveText(`${text} Y Q R`)
   })
+
+  test('places caret on click, selects forward and backward with Shift+Arrow, and types', async ({
+    page,
+  }) => {
+    const outerShadow = page.locator('[data-cy="outer-shadow-root"]')
+    const innerShadow = outerShadow.locator('> div')
+    const textbox = innerShadow.getByRole('textbox')
+    const slateString = textbox.locator('[data-slate-string]')
+
+    await expect(slateString).toHaveText(
+      'This Editor is rendered within a nested Shadow DOM.'
+    )
+
+    const targetOffset = 'This '.length
+    const point = await slateString.evaluate((el, offset) => {
+      const textNode = el.firstChild as Text
+      const range = document.createRange()
+      range.setStart(textNode, offset)
+      range.setEnd(textNode, offset)
+      const rect = range.getBoundingClientRect()
+      return { x: rect.left, y: rect.top + rect.height / 2 }
+    }, targetOffset)
+
+    await page.mouse.click(point.x, point.y)
+
+    const editor = await getEditorHandle(textbox)
+    await expect
+      .poll(() => editor.evaluate(editor => editor.selection))
+      .toEqual({
+        anchor: { path: [0, 0], offset: targetOffset },
+        focus: { path: [0, 0], offset: targetOffset },
+      })
+
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Shift+ArrowRight')
+    }
+    await expect
+      .poll(() => editor.evaluate(editor => editor.selection))
+      .toEqual({
+        anchor: { path: [0, 0], offset: targetOffset },
+        focus: { path: [0, 0], offset: targetOffset + 6 },
+      })
+
+    await page.keyboard.press('ArrowRight')
+    await expect
+      .poll(() => editor.evaluate(editor => editor.selection))
+      .toEqual({
+        anchor: { path: [0, 0], offset: targetOffset + 6 },
+        focus: { path: [0, 0], offset: targetOffset + 6 },
+      })
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Shift+ArrowLeft')
+    }
+    await expect
+      .poll(() => editor.evaluate(editor => editor.selection))
+      .toEqual({
+        anchor: { path: [0, 0], offset: targetOffset + 6 },
+        focus: { path: [0, 0], offset: targetOffset },
+      })
+
+    await page.keyboard.type('Slate')
+    await expect(slateString).toHaveText(
+      'This Slate is rendered within a nested Shadow DOM.'
+    )
+    await editor.dispose()
+  })
+
+  test('restores caret inside nested shadow DOM on focus after blur', async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = []
+    page.on('pageerror', error => pageErrors.push(error))
+
+    const outerShadow = page.locator('[data-cy="outer-shadow-root"]')
+    const innerShadow = outerShadow.locator('> div')
+    const textbox = innerShadow.getByRole('textbox')
+    const slateString = textbox.locator('[data-slate-string]')
+
+    await expect(slateString).toHaveText(
+      'This Editor is rendered within a nested Shadow DOM.'
+    )
+
+    const editor = await getEditorHandle(textbox)
+    const offset = 'This '.length
+    await editor.evaluate((editor, offset) => {
+      editor.select({
+        anchor: { path: [0, 0], offset },
+        focus: { path: [0, 0], offset },
+      })
+    }, offset)
+
+    await textbox.evaluate(el => (el as HTMLElement).blur())
+    await expect
+      .poll(() =>
+        textbox.evaluate(
+          el => (el.getRootNode() as ShadowRoot).activeElement === el
+        )
+      )
+      .toBe(false)
+
+    await textbox.evaluate(el => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.setData('text/plain', '')
+      el.dispatchEvent(
+        new DragEvent('drop', {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+          clientX: 0,
+          clientY: 0,
+          dataTransfer,
+        })
+      )
+    })
+
+    await expect
+      .poll(() =>
+        textbox.evaluate(
+          el => (el.getRootNode() as ShadowRoot).activeElement === el
+        )
+      )
+      .toBe(true)
+
+    await page.keyboard.type('Focused ')
+    await expect(slateString).toHaveText(
+      'This Focused Editor is rendered within a nested Shadow DOM.'
+    )
+    expect(pageErrors).toEqual([])
+    await editor.dispose()
+  })
+
+  test('restores a forward expanded selection inside nested shadow DOM on focus after blur', async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = []
+    page.on('pageerror', error => pageErrors.push(error))
+
+    const outerShadow = page.locator('[data-cy="outer-shadow-root"]')
+    const innerShadow = outerShadow.locator('> div')
+    const textbox = innerShadow.getByRole('textbox')
+    const slateString = textbox.locator('[data-slate-string]')
+
+    await expect(slateString).toHaveText(
+      'This Editor is rendered within a nested Shadow DOM.'
+    )
+
+    const editor = await getEditorHandle(textbox)
+    const anchorOffset = 'This '.length
+    const focusOffset = 'This Editor'.length
+    await editor.evaluate(
+      (editor, { anchorOffset, focusOffset }) => {
+        editor.select({
+          anchor: { path: [0, 0], offset: anchorOffset },
+          focus: { path: [0, 0], offset: focusOffset },
+        })
+      },
+      { anchorOffset, focusOffset }
+    )
+
+    await textbox.evaluate(el => (el as HTMLElement).blur())
+    await expect
+      .poll(() =>
+        textbox.evaluate(
+          el => (el.getRootNode() as ShadowRoot).activeElement === el
+        )
+      )
+      .toBe(false)
+
+    await textbox.evaluate(el => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.setData('text/plain', '')
+      el.dispatchEvent(
+        new DragEvent('drop', {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+          clientX: 0,
+          clientY: 0,
+          dataTransfer,
+        })
+      )
+    })
+
+    await expect
+      .poll(() =>
+        textbox.evaluate(
+          el => (el.getRootNode() as ShadowRoot).activeElement === el
+        )
+      )
+      .toBe(true)
+    await expect
+      .poll(() => editor.evaluate(editor => editor.selection))
+      .toEqual({
+        anchor: { path: [0, 0], offset: anchorOffset },
+        focus: { path: [0, 0], offset: focusOffset },
+      })
+
+    await page.keyboard.press('Shift+ArrowLeft')
+    await expect
+      .poll(() => editor.evaluate(editor => editor.selection))
+      .toEqual({
+        anchor: { path: [0, 0], offset: anchorOffset },
+        focus: { path: [0, 0], offset: focusOffset - 1 },
+      })
+    await page.keyboard.type('Slate')
+    await expect(slateString).toHaveText(
+      'This Slater is rendered within a nested Shadow DOM.'
+    )
+    expect(pageErrors).toEqual([])
+    await editor.dispose()
+  })
+
+  test('inserts composed CJK text at caret inside nested shadow DOM', async ({
+    page,
+  }) => {
+    const outerShadow = page.locator('[data-cy="outer-shadow-root"]')
+    const innerShadow = outerShadow.locator('> div')
+    const textbox = innerShadow.getByRole('textbox')
+    const slateString = textbox.locator('[data-slate-string]')
+
+    await expect(slateString).toHaveText(
+      'This Editor is rendered within a nested Shadow DOM.'
+    )
+
+    const targetOffset = 'This '.length
+    const point = await slateString.evaluate((el, offset) => {
+      const textNode = el.firstChild as Text
+      const range = document.createRange()
+      range.setStart(textNode, offset)
+      range.setEnd(textNode, offset)
+      const rect = range.getBoundingClientRect()
+      return { x: rect.left, y: rect.top + rect.height / 2 }
+    }, targetOffset)
+
+    await page.mouse.click(point.x, point.y)
+    await page.keyboard.insertText('中文')
+
+    await expect(slateString).toHaveText(
+      'This 中文Editor is rendered within a nested Shadow DOM.'
+    )
+  })
 })
