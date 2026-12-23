@@ -1,4 +1,5 @@
 import {
+  Ancestor,
   Descendant,
   Editor,
   Element,
@@ -37,6 +38,25 @@ export const NON_SETTABLE_NODE_PROPERTIES = [
 export const NON_SETTABLE_SELECTION_PROPERTIES = Object.getOwnPropertyNames(
   Object.prototype
 )
+
+/**
+ * Find the closest text node before or after the node at a path.
+ */
+const findAdjacentText = (
+  root: Ancestor,
+  path: Path,
+  reverse: boolean
+): NodeEntry<Text> | undefined => {
+  for (const entry of Node.texts(root, {
+    from: Node.has(root, path) ? path : Path.parent(path),
+    reverse,
+    pass: ([, p]) => Path.equals(p, path),
+  })) {
+    if (Path.compare(entry[1], path) === (reverse ? -1 : 1)) {
+      return entry
+    }
+  }
+}
 
 export interface GeneralTransforms {
   /**
@@ -188,6 +208,7 @@ export const GeneralTransforms: GeneralTransforms = {
       case 'remove_node': {
         const { path } = op
         const index = path[path.length - 1]
+        const root = { children: editor.children }
 
         modifyChildren(editor, Path.parent(path), children =>
           removeChildren(children, index, 1)
@@ -204,16 +225,11 @@ export const GeneralTransforms: GeneralTransforms = {
             if (selection != null && result != null) {
               selection[key] = result
             } else {
-              let prev: NodeEntry<Text> | undefined
-              let next: NodeEntry<Text> | undefined
+              const prev = findAdjacentText(root, path, true)
+              const next = findAdjacentText(root, path, false)
 
-              for (const [n, p] of Node.texts(editor)) {
-                if (Path.compare(p, path) === -1) {
-                  prev = [n, p]
-                } else {
-                  next = [n, p]
-                  break
-                }
+              if (next) {
+                next[1] = Path.transform(next[1], op)!
               }
 
               let preferNext = false
