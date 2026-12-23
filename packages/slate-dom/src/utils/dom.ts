@@ -246,7 +246,6 @@ export const getPlainText = (domNode: DOMNode) => {
     }
 
     const display = getComputedStyle(domNode).getPropertyValue('display')
-    // A list item's own blocks already end its last line.
     const isBlock =
       display === 'block' || (display === 'list-item' && !text.endsWith('\n'))
     const isInsideInline = !!domNode.closest('[data-slate-inline="true"]')
