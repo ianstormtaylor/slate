@@ -151,11 +151,11 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
 
     let isCollapsed = false
     if (Location.isRange(at) && Range.isCollapsed(at)) {
-      isCollapsed = true
       at = at.anchor
     }
 
     if (Location.isPoint(at)) {
+      isCollapsed = true
       const emptyBlockNextToVoid =
         !voids && (unit === 'character' || unit === 'word') && distance === 1
           ? findEmptyBlockNextToVoid(editor, at, reverse)
@@ -385,6 +385,7 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
         })
       }
 
+      const restoreAt = startRef.current ?? endRef.current
       // For certain scripts, deleting N character(s) backward should delete
       // N code point(s) instead of an entire grapheme cluster.
       // Therefore, the remaining code points should be inserted back.
@@ -401,16 +402,20 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       if (
         isCollapsed &&
         reverse &&
+        restoreAt &&
         unit === 'character' &&
         removedText.length > 1 &&
         removedText.match(
           /[\u0980-\u09FF\u0E00-\u0E7F\u1000-\u109F\u0900-\u097F\u1780-\u17FF\u0D00-\u0D7F\u0B00-\u0B7F\u0A00-\u0A7F\u0B80-\u0BFF\u0C00-\u0C7F]+/
         )
       ) {
-        Transforms.insertText(
-          editor,
-          removedText.slice(0, removedText.length - distance)
-        )
+        const codePoints = Array.from(removedText)
+        if (codePoints.length > distance) {
+          const prefix = codePoints
+            .slice(0, codePoints.length - distance)
+            .join('')
+          Transforms.insertText(editor, prefix, { at: restoreAt, voids })
+        }
       }
 
       point = reverse

@@ -56,6 +56,65 @@ describe('undo with keepRemoteContent', () => {
     assert.deepStrictEqual(strings(editor), ['a', 'loRcal'])
   })
 
+  it('keeps remote typing in two leaves of a block the undo removes', () => {
+    const editor = setup([block('a')])
+    Transforms.insertNodes(
+      editor,
+      {
+        type: 'paragraph',
+        children: [{ text: 'lo' }, { text: 'cal', bold: true }],
+      },
+      { at: [1] }
+    )
+    remote(editor, () => {
+      Transforms.insertText(editor, 'R', { at: { path: [1, 0], offset: 1 } })
+      Transforms.insertText(editor, 'S', { at: { path: [1, 1], offset: 1 } })
+    })
+    editor.undo()
+    assert.deepStrictEqual(editor.children[1], {
+      type: 'paragraph',
+      children: [{ text: 'R' }, { text: 'S', bold: true }],
+    })
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['a', 'lRocSal'])
+  })
+
+  it('keeps remote typing in two leaves in either order', () => {
+    const editor = setup([block('a')])
+    Transforms.insertNodes(
+      editor,
+      {
+        type: 'paragraph',
+        children: [{ text: 'lo' }, { text: 'cal', bold: true }],
+      },
+      { at: [1] }
+    )
+    remote(editor, () => {
+      Transforms.insertText(editor, 'S', { at: { path: [1, 1], offset: 1 } })
+      Transforms.insertText(editor, 'R', { at: { path: [1, 0], offset: 1 } })
+    })
+    editor.undo()
+    assert.deepStrictEqual(editor.children[1], {
+      type: 'paragraph',
+      children: [{ text: 'R' }, { text: 'S', bold: true }],
+    })
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['a', 'lRocSal'])
+  })
+
+  it('keeps two remote insertions in the same leaf', () => {
+    const editor = setup([block('a')])
+    Transforms.insertNodes(editor, block('local'), { at: [1] })
+    remote(editor, () => {
+      Transforms.insertText(editor, 'R', { at: { path: [1, 0], offset: 1 } })
+      Transforms.insertText(editor, 'S', { at: { path: [1, 0], offset: 4 } })
+    })
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['a', 'RS'])
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['a', 'lRocSal'])
+  })
+
   it('keeps only the leaf the remote side typed into', () => {
     const editor = setup([block('a')])
     Transforms.insertNodes(

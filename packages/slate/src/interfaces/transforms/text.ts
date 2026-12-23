@@ -4,12 +4,12 @@ import {
   Location,
   Node,
   NodeEntry,
-  PointRef,
   Range,
   Transforms,
 } from '../../index'
 import { TextUnit } from '../../types/types'
 import { getDefaultInsertLocation } from '../../utils'
+import { deleteRangeForInsertion } from '../../utils/delete-range-for-insertion'
 
 export interface TextDeleteOptions {
   at?: Location
@@ -101,19 +101,12 @@ export const TextTransforms: TextTransforms = {
           if (!voids && Editor.void(editor, { at: end })) {
             return
           }
-          const start = Range.start(at)
-          const startRef = Editor.pointRef(editor, start)
-          let endRef: PointRef | undefined
-          try {
-            endRef = Editor.pointRef(editor, end)
-            Transforms.delete(editor, { at, voids })
-            at = startRef.current ?? endRef.current!
-          } finally {
-            startRef.unref()
-            endRef?.unref()
-          }
-          if (options.select !== false)
-            Transforms.setSelection(editor, { anchor: at, focus: at })
+          const hadSelection = editor.selection != null
+          const point = deleteRangeForInsertion(editor, at, voids)
+          if (!point) return
+          at = point
+          if (hadSelection && options.select !== false)
+            Transforms.select(editor, at)
         }
       }
 

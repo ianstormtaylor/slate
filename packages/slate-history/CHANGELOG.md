@@ -1,5 +1,11 @@
 # slate-history
 
+## 0.148.1
+
+### Patch Changes
+
+- [#6453](https://github.com/ianstormtaylor/slate/pull/6453) [`13c8584`](https://github.com/ianstormtaylor/slate/commit/13c8584995b89696e390ce3bd1bad71af2fab605) Thanks [@dylans](https://github.com/dylans)! - With `keepRemoteContent`, undoing an inserted block keeps remote typing in every leaf, not only the first leaf typed into.
+
 ## 0.148.0
 
 ### Minor Changes
