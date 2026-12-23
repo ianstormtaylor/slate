@@ -1,5 +1,13 @@
 # slate
 
+## 0.148.2
+
+### Patch Changes
+
+- [#6444](https://github.com/ianstormtaylor/slate/pull/6444) [`e6b454a`](https://github.com/ianstormtaylor/slate/commit/e6b454a78417d5055a8cd63e12637301b65727d2) Thanks [@dylans](https://github.com/dylans)! - Fix a stack overflow in word movement and deletion over long runs of apostrophes or other characters that can be part of a word. Word results are unchanged.
+
+- [#6445](https://github.com/ianstormtaylor/slate/pull/6445) [`2588931`](https://github.com/ianstormtaylor/slate/commit/25889310657a11cb9f7fc6c03a90d5bcc63b1f9a) Thanks [@inj-src](https://github.com/inj-src)! - Remove the emptied container after `Transforms.mergeNodes` moves out a block that has several children, such as a list item with an inline link. Deleting or pressing Backspace across the boundary no longer leaves an empty list or quote behind, and `insertBreak` no longer throws "Cannot get the end point in the node at path []" when the selection ends inside an inline void in that block.
+
 ## 0.148.1
 
 ### Patch Changes

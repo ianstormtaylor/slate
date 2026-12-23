@@ -1,5 +1,13 @@
 # slate-dom
 
+## 0.148.2
+
+### Patch Changes
+
+- [#6413](https://github.com/ianstormtaylor/slate/pull/6413) [`134f980`](https://github.com/ianstormtaylor/slate/commit/134f9801e44bfeece9fafac978897650a8075081) Thanks [@HaibaraAiAPTX](https://github.com/HaibaraAiAPTX)! - Resolve `DOMEditor.findEventRange` targets via `event.composedPath()`.
+
+- [#6412](https://github.com/ianstormtaylor/slate/pull/6412) [`568b20a`](https://github.com/ianstormtaylor/slate/commit/568b20a0f236c39b74fe87d8ae52cb43a050c20e) Thanks [@HaibaraAiAPTX](https://github.com/HaibaraAiAPTX)! - Resolve selections, focus restoration, and composing word ranges inside nested Shadow DOM roots using `getComposedRanges` and ShadowRoot-aware lookups, and update `Editable` selection sync in `slate-react` (using the new `slate-dom` helpers) so WebKit/Safari preserves backward selection direction in Shadow DOM.
+
 ## 0.148.0
 
 ### Minor Changes
