@@ -42,7 +42,14 @@ export const unhangRange: EditorInterface['unhangRange'] = (
       continue
     }
 
-    if (node.text !== '' || Path.isBefore(path, blockPath)) {
+    // An empty text after an inline void is not at the start of the block, so
+    // the range must not end before the void.
+    const previous =
+      Path.hasPrevious(path) && Node.get(editor, Path.previous(path))
+    const isAfterVoid =
+      previous && Node.isElement(previous) && Editor.isVoid(editor, previous)
+
+    if (node.text !== '' || Path.isBefore(path, blockPath) || isAfterVoid) {
       const point = { ...end, path, offset: node.text.length }
       return Range.isBackward(range)
         ? { ...range, anchor: point }
