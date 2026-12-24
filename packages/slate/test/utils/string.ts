@@ -116,6 +116,10 @@ const sampleStrings = {
   '35': ['\u0600', '\n'], // ARABIC NUMBER SIGN | LF
   '36': ['\u0600', '\r\n'],
   '37': ['\u0600', '\u2028'], // ARABIC NUMBER SIGN | LINE SEPARATOR
+  '38': ['\u{16d67}\u{16d67}'],
+  '39': ['\u{16d63}\u{16d67}'],
+  '40': ['a', '\u{16d63}\u{16d67}\u{16d67}', 'b'],
+  '41': ['\u{16d69}\u{16d67}'],
 }
 
 const dirs = ['ltr', 'rtl']
@@ -202,6 +206,10 @@ describe(`getWordDistance - ltr`, () => {
       assert.strictEqual(getWordDistance(str), dist)
     })
   })
+
+  it('handles long sequences of chameleon characters without stack overflow', () => {
+    assert.strictEqual(getWordDistance("'".repeat(15000)), 15000)
+  })
 })
 
 describe(`getWordDistance - rtl`, () => {
@@ -209,6 +217,10 @@ describe(`getWordDistance - rtl`, () => {
     it(str, () => {
       assert.strictEqual(getWordDistance(str, true), dist)
     })
+  })
+
+  it('handles long sequences of chameleon characters without stack overflow', () => {
+    assert.strictEqual(getWordDistance("'".repeat(15000), true), 15000)
   })
 })
 

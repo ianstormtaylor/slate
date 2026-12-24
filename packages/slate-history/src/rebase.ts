@@ -341,8 +341,9 @@ const insertedInside = (
   removed: Extract<Operation, { type: 'remove_node' }>,
   by: Operation
 ): Path | null =>
-  (by.type === 'insert_text' || by.type === 'insert_node') &&
-  Path.isAncestor(removed.path, by.path)
+  (by.type === 'insert_text' && Path.equals(removed.path, by.path)) ||
+  ((by.type === 'insert_text' || by.type === 'insert_node') &&
+    Path.isAncestor(removed.path, by.path))
     ? by.path.slice(removed.path.length)
     : null
 

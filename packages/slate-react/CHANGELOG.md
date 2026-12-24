@@ -1,5 +1,13 @@
 # slate-react
 
+## 0.148.2
+
+### Patch Changes
+
+- [#6458](https://github.com/ianstormtaylor/slate/pull/6458) [`c313cb9`](https://github.com/ianstormtaylor/slate/commit/c313cb9f7b3b4558fae0499513ef1192abaa1fbe) Thanks [@dylans](https://github.com/dylans)! - Require `slate-dom` 0.148.2 or later, since `slate-react` now uses the nested Shadow DOM helpers added there.
+
+- [#6412](https://github.com/ianstormtaylor/slate/pull/6412) [`568b20a`](https://github.com/ianstormtaylor/slate/commit/568b20a0f236c39b74fe87d8ae52cb43a050c20e) Thanks [@HaibaraAiAPTX](https://github.com/HaibaraAiAPTX)! - Resolve selections, focus restoration, and composing word ranges inside nested Shadow DOM roots using `getComposedRanges` and ShadowRoot-aware lookups, and update `Editable` selection sync in `slate-react` (using the new `slate-dom` helpers) so WebKit/Safari preserves backward selection direction in Shadow DOM.
+
 ## 0.148.0
 
 ### Minor Changes

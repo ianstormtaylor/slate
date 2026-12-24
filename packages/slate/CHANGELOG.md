@@ -1,5 +1,27 @@
 # slate
 
+## 0.148.2
+
+### Patch Changes
+
+- [#6444](https://github.com/ianstormtaylor/slate/pull/6444) [`e6b454a`](https://github.com/ianstormtaylor/slate/commit/e6b454a78417d5055a8cd63e12637301b65727d2) Thanks [@dylans](https://github.com/dylans)! - Fix a stack overflow in word movement and deletion over long runs of apostrophes or other characters that can be part of a word. Word results are unchanged.
+
+- [#6445](https://github.com/ianstormtaylor/slate/pull/6445) [`2588931`](https://github.com/ianstormtaylor/slate/commit/25889310657a11cb9f7fc6c03a90d5bcc63b1f9a) Thanks [@inj-src](https://github.com/inj-src)! - Remove the emptied container after `Transforms.mergeNodes` moves out a block that has several children, such as a list item with an inline link. Deleting or pressing Backspace across the boundary no longer leaves an empty list or quote behind, and `insertBreak` no longer throws "Cannot get the end point in the node at path []" when the selection ends inside an inline void in that block.
+
+## 0.148.1
+
+### Patch Changes
+
+- [#6423](https://github.com/ianstormtaylor/slate/pull/6423) [`87e5398`](https://github.com/ianstormtaylor/slate/commit/87e5398e356441eba9ea0a9a267ca67308c6e971) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep the remaining characters at the deletion point when backspacing over a Thai or Indic grapheme at an explicit location, even when another range is selected. Count Unicode code points so backspacing across a neighboring emoji does not split a surrogate pair.
+
+- [#6447](https://github.com/ianstormtaylor/slate/pull/6447) [`31e53d5`](https://github.com/ianstormtaylor/slate/commit/31e53d5ca923afd7a6c6a0c4e4c682cd0daa71e3) Thanks [@Bembaby](https://github.com/Bembaby)! - Keep decomposed Kirat Rai vowel signs together when moving or deleting by character.
+
+- [#6426](https://github.com/ianstormtaylor/slate/pull/6426) [`39d922b`](https://github.com/ianstormtaylor/slate/commit/39d922be6f7cb86041cd982f456cd1a98bacdfad) Thanks [@advance-hub](https://github.com/advance-hub)! - Merge the current node with the previous match even when the caret is inside a block or other siblings separate the two matches. Intervening nodes keep their content and properties.
+
+- [#6422](https://github.com/ianstormtaylor/slate/pull/6422) [`aed636b`](https://github.com/ianstormtaylor/slate/commit/aed636b434937701c2fa89399262a3c909247461) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep a valid insertion point when typing or pasting over a range whose two endpoints are removed with read-only elements.
+
+  When Slate needs a new block at the insertion point, it creates an empty block with no properties other than `children`. Editors that require a block `type` or other fields should supply them in `normalizeNode`.
+
 ## 0.148.0
 
 ### Minor Changes

@@ -9,13 +9,17 @@ import { Scrubber } from '../interfaces/scrubber'
 import { Node } from '../interfaces/node'
 import { Location } from '../interfaces'
 
-const hasSingleChildNest = (editor: Editor, node: Node): boolean => {
+const isOnlyChildChain = (
+  editor: Editor,
+  node: Node,
+  target: Node
+): boolean => {
   return (
     node !== editor &&
-    (Node.isText(node) ||
-      Editor.isVoid(editor, node) ||
-      (node.children.length === 1 &&
-        hasSingleChildNest(editor, node.children[0])))
+    Node.isElement(node) &&
+    node.children.length === 1 &&
+    (node.children[0] === target ||
+      isOnlyChildChain(editor, node.children[0], target))
   )
 }
 
@@ -68,28 +72,26 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
     }
 
     const [current] = Editor.nodes(editor, { at, match, voids, mode })
+    if (!current || current[1].length === 0) {
+      return
+    }
+
+    const [node, path] = current
     const previousPath =
       usesDefaultSiblingMatch && pathAt && Path.hasPrevious(pathAt)
         ? Path.previous(pathAt)
         : null
     const prev = previousPath
       ? Editor.node(editor, previousPath)
-      : Editor.previous(editor, { at, match, voids, mode })
+      : Editor.previous(editor, { at: path, match, voids, mode })
 
-    if (!current || !prev) {
+    if (!prev || !Path.isBefore(prev[1], path)) {
       return
     }
 
-    const [node, path] = current
     const [prevNode, prevPath] = prev
-
-    if (path.length === 0 || prevPath.length === 0) {
-      return
-    }
-
     const newPath = Path.next(prevPath)
     const commonPath = Path.common(path, prevPath)
-    const isPreviousSibling = Path.isSibling(path, prevPath)
     const levels = Array.from(Editor.levels(editor, { at: path }), ([n]) => n)
       .slice(commonPath.length)
       .slice(0, -1)
@@ -99,7 +101,7 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
     const emptyAncestor = Editor.above(editor, {
       at: path,
       mode: 'highest',
-      match: n => levels.includes(n) && hasSingleChildNest(editor, n),
+      match: n => levels.includes(n) && isOnlyChildChain(editor, n, node),
     })
 
     let properties
@@ -143,7 +145,7 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
     const emptyRef = emptyAncestor && Editor.pathRef(editor, emptyAncestor[1])
 
     try {
-      if (!isPreviousSibling) {
+      if (!Path.equals(path, newPath)) {
         Transforms.moveNodes(editor, { at: path, to: newPath, voids })
       }
       if (emptyRef) {

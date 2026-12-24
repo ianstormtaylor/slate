@@ -42,11 +42,13 @@ import { ReactEditor } from '../plugin/react-editor'
 import { deleteMovedRange, getMovableRange } from '../utils/move-range'
 import { TRIPLE_CLICK } from 'slate-dom'
 import {
+  collectShadowRoots,
   containsShadowAware,
   DOMElement,
   DOMRange,
   DOMText,
   getActiveElement,
+  getComposedRanges,
   getDefaultView,
   getSelection,
   isDOMElement,
@@ -352,7 +354,8 @@ export const Editable = forwardRef(
             !processing.current &&
             IS_WEBKIT &&
             root instanceof ShadowRoot &&
-            !ReactEditor.isComposing(editor)
+            !ReactEditor.isComposing(editor) &&
+            typeof getSelection(root)?.getComposedRanges !== 'function'
           ) {
             processing.current = true
 
@@ -390,7 +393,10 @@ export const Editable = forwardRef(
               return Transforms.deselect(editor)
             }
 
-            const { anchorNode, focusNode } = domSelection
+            const { anchorNode, focusNode } = getSelectionNodes(
+              root,
+              domSelection
+            )
 
             const anchorNodeSelectable =
               ReactEditor.hasEditableTarget(editor, anchorNode) ||
@@ -480,9 +486,14 @@ export const Editable = forwardRef(
           return null
         }
 
+        const { anchorNode, focusNode } = getSelectionNodes(
+          ReactEditor.findDocumentOrShadowRoot(editor),
+          domSelection
+        )
+
         if (
-          !ReactEditor.hasSelectableTarget(editor, domSelection.anchorNode) ||
-          !ReactEditor.hasTarget(editor, domSelection.focusNode)
+          !ReactEditor.hasSelectableTarget(editor, anchorNode) ||
+          !ReactEditor.hasTarget(editor, focusNode)
         ) {
           return null
         }
@@ -549,8 +560,7 @@ export const Editable = forwardRef(
         }
 
         // Get anchorNode and focusNode
-        const focusNode = domSelection.focusNode
-        let anchorNode
+        let { anchorNode, focusNode } = getSelectionNodes(root, domSelection)
 
         // COMPAT: In firefox the normal selection way does not work
         // (https://github.com/ianstormtaylor/slate/pull/5486#issue-1820720223)
@@ -565,8 +575,6 @@ export const Editable = forwardRef(
             // Left to right
             anchorNode = firstRange.startContainer
           }
-        } else {
-          anchorNode = domSelection.anchorNode
         }
 
         // verify that the dom selection is in the editor
@@ -602,7 +610,7 @@ export const Editable = forwardRef(
                 'data-slate-mark-placeholder'
               ))
           ) {
-            if (selectionChangedByInput) {
+            if (selectionChangedByInput && domSelection.rangeCount > 0) {
               scrollSelectionIntoView(editor, domSelection.getRangeAt(0))
             }
             return
@@ -2777,5 +2785,30 @@ const handleNativeHistoryEvents = (editor: Editor, event: InputEvent) => {
   ) {
     maybeHistoryEditor.redo()
     return
+  }
+}
+
+const getSelectionNodes = (
+  root: Document | ShadowRoot,
+  domSelection: Selection
+) => {
+  if (root instanceof ShadowRoot) {
+    const ranges = getComposedRanges(domSelection, collectShadowRoots(root))
+    if (ranges.length > 0) {
+      const range = ranges[0]
+      return domSelection.direction === 'backward'
+        ? {
+            anchorNode: range.endContainer,
+            focusNode: range.startContainer,
+          }
+        : {
+            anchorNode: range.startContainer,
+            focusNode: range.endContainer,
+          }
+    }
+  }
+  return {
+    anchorNode: domSelection.anchorNode,
+    focusNode: domSelection.focusNode,
   }
 }

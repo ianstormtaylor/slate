@@ -107,7 +107,9 @@ const createFactory = <T extends HyperscriptCreators>(creators: T) => {
       attributes = {}
     }
 
-    children = children.filter(child => Boolean(child)).flat()
+    children = children
+      .filter(child => Boolean(child) || typeof child === 'number')
+      .flat()
     const ret = creator(tagName, attributes, children)
     return ret
   }
