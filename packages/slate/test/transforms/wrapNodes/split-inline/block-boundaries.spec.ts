@@ -15,7 +15,8 @@ const wrap = (
   children: Descendant[],
   start: Point,
   end: Point,
-  backward = false
+  backward = false,
+  split = true
 ) => {
   const editor = createEditor()
   editor.isInline = node => 'url' in node || 'image' in node
@@ -26,7 +27,7 @@ const wrap = (
     backward ? { anchor: end, focus: start } : { anchor: start, focus: end }
   )
   const wrapper = { url: 'url', children: [] }
-  Transforms.wrapNodes(editor, wrapper, { split: true })
+  Transforms.wrapNodes(editor, wrapper, { split })
   return editor.children
 }
 
@@ -60,6 +61,19 @@ describe('wrapping an inline around a selection across blocks', () => {
     })
   }
 
+  it('still wraps a block that the selection ends at the start of without split', () => {
+    assert.deepStrictEqual(
+      wrap(
+        [paragraph({ text: 'one' }), paragraph({ text: 'two' })],
+        { path: [0, 0], offset: 1 },
+        { path: [1, 0], offset: 0 },
+        false,
+        false
+      ),
+      [linked('one'), linked('two')]
+    )
+  })
+
   it('still wraps an empty block inside the selection', () => {
     assert.deepStrictEqual(
       wrap(
@@ -87,5 +101,23 @@ describe('wrapping an inline around a selection across blocks', () => {
       ),
       [paragraph({ text: 'one' }, linkedImage, { text: '' }), linked('two')]
     )
+  })
+
+  it('still wraps the text of a block void that the selection starts at the end of', () => {
+    const editor = createEditor()
+    editor.isInline = node => 'url' in node
+    editor.isVoid = node => 'image' in node
+    const blockVoid = { image: true, children: [{ text: 'one' }] }
+    editor.children = [blockVoid, paragraph({ text: 'two' })]
+    const at = {
+      anchor: { path: [0, 0], offset: 3 },
+      focus: { path: [1, 0], offset: 3 },
+    }
+    const wrapper = { url: 'url', children: [] }
+    Transforms.wrapNodes(editor, wrapper, { at, split: true, voids: true })
+    assert.deepStrictEqual(editor.children, [
+      { ...blockVoid, ...linked('one') },
+      linked('two'),
+    ])
   })
 })

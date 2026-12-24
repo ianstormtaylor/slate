@@ -163,10 +163,8 @@ export const wrapNodes: NodeTransforms['wrapNodes'] = (
         continue
       }
 
-      // Nothing is selected in a block that the selection only touches the edge of.
       if (
         split &&
-        editor.isInline(element) &&
         Location.isRange(at) &&
         Range.isExpanded(at) &&
         Location.isRange(a) &&
