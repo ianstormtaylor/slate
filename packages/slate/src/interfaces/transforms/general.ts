@@ -1,4 +1,5 @@
 import {
+  Ancestor,
   Descendant,
   Editor,
   Element,
@@ -37,6 +38,27 @@ export const NON_SETTABLE_NODE_PROPERTIES = [
 export const NON_SETTABLE_SELECTION_PROPERTIES = Object.getOwnPropertyNames(
   Object.prototype
 )
+
+const findAdjacentText = (
+  root: Ancestor,
+  path: Path,
+  reverse: boolean
+): NodeEntry<Text> | undefined => {
+  const step = reverse ? -1 : 1
+
+  for (let depth = path.length - 1; depth >= 0; depth--) {
+    const parentPath = path.slice(0, depth)
+    const { children } = Node.get(root, parentPath) as Ancestor
+    let index = Math.min(path[depth], children.length) + step
+
+    for (; index >= 0 && index < children.length; index += step) {
+      const [entry] = Node.texts(children[index], { reverse })
+      if (entry) {
+        return [entry[0], [...parentPath, index, ...entry[1]]]
+      }
+    }
+  }
+}
 
 export interface GeneralTransforms {
   /**
@@ -188,6 +210,7 @@ export const GeneralTransforms: GeneralTransforms = {
       case 'remove_node': {
         const { path } = op
         const index = path[path.length - 1]
+        const root = { children: editor.children }
 
         modifyChildren(editor, Path.parent(path), children =>
           removeChildren(children, index, 1)
@@ -204,16 +227,11 @@ export const GeneralTransforms: GeneralTransforms = {
             if (selection != null && result != null) {
               selection[key] = result
             } else {
-              let prev: NodeEntry<Text> | undefined
-              let next: NodeEntry<Text> | undefined
+              const prev = findAdjacentText(root, path, true)
+              const next = findAdjacentText(root, path, false)
 
-              for (const [n, p] of Node.texts(editor)) {
-                if (Path.compare(p, path) === -1) {
-                  prev = [n, p]
-                } else {
-                  next = [n, p]
-                  break
-                }
+              if (next) {
+                next[1] = Path.transform(next[1], op)!
               }
 
               let preferNext = false
