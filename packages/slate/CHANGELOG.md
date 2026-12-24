@@ -1,5 +1,19 @@
 # slate
 
+## 0.148.3
+
+### Patch Changes
+
+- [#6459](https://github.com/ianstormtaylor/slate/pull/6459) [`e95d8fc`](https://github.com/ianstormtaylor/slate/commit/e95d8fc85050b2e4b39e9fb694f2ff83dbf6a71b) Thanks [@mekkyz](https://github.com/mekkyz)! - Remove only the last code point when backspacing in Gujarati, Kannada, Lao and Sinhala, the same as in Thai, Hindi and Bengali.
+
+- [#6457](https://github.com/ianstormtaylor/slate/pull/6457) [`1568bb4`](https://github.com/ianstormtaylor/slate/commit/1568bb47d65f3e553b16e2f49e655c874d3e2033) Thanks [@imharjot](https://github.com/imharjot)! - Delete the whole selection when it starts at the beginning of a block and ends in a void in a later block. The text before the void, and the void itself, were left behind.
+
+- [#6461](https://github.com/ianstormtaylor/slate/pull/6461) [`4dd9f0d`](https://github.com/ianstormtaylor/slate/commit/4dd9f0d9f25a287d6b6c0a94e0895d3e7f860bc7) Thanks [@PaRth0566](https://github.com/PaRth0566)! - Keep an empty block when the selection covers every node in the editor and all of them are removed, such as a selection from one image to another. Deleting the selection or inserting a break left an editor with no children, and inserting nodes threw "Cannot get the start point in the node at path [] because it has no start text node". A normalizer that adds a block to an empty editor no longer runs in these cases, because the editor is not empty.
+
+- [#6460](https://github.com/ianstormtaylor/slate/pull/6460) [`0436023`](https://github.com/ianstormtaylor/slate/commit/0436023731f9d4ec556fa9c79ac9daf0d2c05d70) Thanks [@inj-src](https://github.com/inj-src)! - Move the selection out of a removed node without scanning the document from the start, so undoing a large paste no longer takes quadratic time.
+
+- [#6463](https://github.com/ianstormtaylor/slate/pull/6463) [`5d2f18b`](https://github.com/ianstormtaylor/slate/commit/5d2f18b331cd8da3af46a0be21c63e47dba133dc) Thanks [@RitheshKumar26](https://github.com/RitheshKumar26)! - Leave a block unchanged when an expanded selection only touches its edge and `wrapNodes` wraps an inline with `split: true`.
+
 ## 0.148.2
 
 ### Patch Changes
