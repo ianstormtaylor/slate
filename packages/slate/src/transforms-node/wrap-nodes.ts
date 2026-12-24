@@ -156,11 +156,24 @@ export const wrapNodes: NodeTransforms['wrapNodes'] = (
     )
 
     for (const [, rootPath] of roots) {
-      const a = Location.isRange(at)
-        ? Range.intersection(at, Editor.range(editor, rootPath))
-        : at
+      const rootRange = Editor.range(editor, rootPath)
+      const a = Location.isRange(at) ? Range.intersection(at, rootRange) : at
 
       if (!a) {
+        continue
+      }
+
+      // Nothing is selected in a block that the selection only touches the edge of.
+      if (
+        split &&
+        editor.isInline(element) &&
+        Location.isRange(at) &&
+        Range.isExpanded(at) &&
+        Location.isRange(a) &&
+        Range.isCollapsed(a) &&
+        Range.isExpanded(rootRange) &&
+        !Editor.void(editor, { at: a })
+      ) {
         continue
       }
 
