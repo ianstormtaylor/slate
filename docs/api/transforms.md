@@ -220,6 +220,8 @@ Transforms that operate on text.
 
 Delete text in the document.
 
+When deleting at the selection removes every node in the editor, for example a selected image, an empty block is left in their place and selected. With an explicit `at`, the editor is left without children.
+
 Options: `{at?: Location, distance?: number, unit?: 'character' | 'word' | 'line' | 'block', reverse?: boolean, hanging?: boolean, voids?: boolean}`
 
 #### `Transforms.insertText(editor: Editor, text: string, options?)`

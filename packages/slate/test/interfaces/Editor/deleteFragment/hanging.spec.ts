@@ -41,3 +41,68 @@ it('deletes a trailing void block when the whole document is selected', () => {
   Editor.deleteFragment(editor)
   assert.deepStrictEqual(editor.children, [{ children: [{ text: '' }] }])
 })
+
+describe('when every node in the editor is a selected void', () => {
+  const image = () => ({ type: 'image', children: [{ text: '' }] }) as any
+
+  const createVoidEditor = (backward = false) => {
+    const editor = createEditor()
+    editor.isVoid = element => 'type' in element && element.type === 'image'
+    editor.children = [image(), image()]
+    const start = Editor.start(editor, [])
+    const end = Editor.end(editor, [])
+    Transforms.select(editor, {
+      anchor: backward ? end : start,
+      focus: backward ? start : end,
+    })
+    return editor
+  }
+
+  const cursor = (offset: number) => {
+    const point = { path: [0, 0], offset }
+    return { anchor: point, focus: point }
+  }
+
+  for (const [name, run] of [
+    ['deleteFragment', (editor: Editor) => Editor.deleteFragment(editor)],
+    ['insertBreak', (editor: Editor) => Editor.insertBreak(editor)],
+    ['insertSoftBreak', (editor: Editor) => Editor.insertSoftBreak(editor)],
+  ] as const) {
+    for (const backward of [false, true]) {
+      it(`${name} leaves an empty block with backward=${backward}`, () => {
+        const editor = createVoidEditor(backward)
+        run(editor)
+        assert.deepStrictEqual(editor.children, [{ children: [{ text: '' }] }])
+        assert.deepStrictEqual(editor.selection, cursor(0))
+      })
+    }
+  }
+
+  it('insertNodes replaces them', () => {
+    const editor = createVoidEditor()
+    Transforms.insertNodes(editor, { children: [{ text: 'new' }] })
+    assert.deepStrictEqual(editor.children, [{ children: [{ text: 'new' }] }])
+    assert.deepStrictEqual(editor.selection, cursor(3))
+  })
+
+  it('insertNodes replaces them inside their parent', () => {
+    const editor = createVoidEditor()
+    editor.children = [{ children: [image(), image()] }]
+    const block = { children: [{ text: 'new' }] }
+    Transforms.insertNodes(editor, block, { at: Editor.range(editor, []) })
+    assert.deepStrictEqual(editor.children, [{ children: [block] }])
+  })
+
+  it('insertNodes puts text in a new block', () => {
+    const editor = createVoidEditor()
+    Transforms.insertNodes(editor, { text: 'new' })
+    assert.deepStrictEqual(editor.children, [{ children: [{ text: 'new' }] }])
+    assert.deepStrictEqual(editor.selection, cursor(3))
+  })
+
+  it('an explicit range is removed without adding a block', () => {
+    const editor = createVoidEditor()
+    Transforms.delete(editor, { at: Editor.range(editor, []) })
+    assert.deepStrictEqual(editor.children, [])
+  })
+})

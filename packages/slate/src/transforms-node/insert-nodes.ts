@@ -10,6 +10,25 @@ import { batchDirtyPaths } from '../core/batch-dirty-paths'
 import { BaseInsertNodeOperation, Location, PointRef } from '../interfaces'
 import { updateDirtyPaths } from '../core/update-dirty-paths'
 
+/**
+ * Get where to insert a node after a delete removed every point near it.
+ */
+const getLocationWithoutPoint = (editor: Editor, node: Node): Point | Path => {
+  const [first, path] = Node.first(editor, [])
+  if (Node.isText(first)) return Editor.start(editor, path)
+
+  // Text and inlines need a block around them.
+  if (
+    path.length === 0 &&
+    !(Node.isElement(node) && Editor.isBlock(editor, node))
+  ) {
+    Transforms.insertNodes(editor, { children: [{ text: '' }] }, { at: [0] })
+    return Editor.start(editor, [])
+  }
+
+  return path.concat(0)
+}
+
 export const insertNodes: NodeTransforms['insertNodes'] = (
   editor,
   nodes,
@@ -76,7 +95,7 @@ export const insertNodes: NodeTransforms['insertNodes'] = (
             endRef.current ??
             startRef.current ??
             beforeRef?.current ??
-            Editor.start(editor, [])
+            getLocationWithoutPoint(editor, node)
         } finally {
           startRef.unref()
           endRef?.unref()

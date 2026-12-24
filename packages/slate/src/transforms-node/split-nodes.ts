@@ -7,6 +7,7 @@ import { Transforms } from '../interfaces/transforms'
 import { Node } from '../interfaces/node'
 import { Point } from '../interfaces/point'
 import { Location } from '../interfaces'
+import { refillEmptyEditor } from '../utils/refill-empty-editor'
 
 /**
  * Convert a range into a point by deleting it's content.
@@ -48,7 +49,10 @@ export const splitNodes: NodeTransforms['splitNodes'] = (
 
     if (Location.isRange(at)) {
       at = deleteRange(editor, at)
-      if (!at) return
+      if (!at) {
+        if (options.at == null) refillEmptyEditor(editor)
+        return
+      }
     }
 
     // If the target is a path, the default height-skipping and position
