@@ -59,8 +59,6 @@ export const deleteFragment: EditorInterface['deleteFragment'] = (
 
     Transforms.delete(editor, {
       reverse: direction === 'backward',
-      // A void is selected as a whole, so a selection that ends in one includes
-      // it instead of hanging over it.
       hanging: !!Editor.void(editor, { at: end }),
     })
   }
