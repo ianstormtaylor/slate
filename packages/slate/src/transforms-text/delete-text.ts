@@ -399,10 +399,6 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       // Punjabi (Gurmukhi): \u0A00-\u0A7F
       // Tamil: \u0B80-\u0BFF
       // Telugu: \u0C00-\u0C7F
-      // Gujarati: \u0A80-\u0AFF
-      // Kannada: \u0C80-\u0CFF
-      // Lao: \u0E80-\u0EFF
-      // Sinhala: \u0D80-\u0DFF
       if (
         isCollapsed &&
         reverse &&
