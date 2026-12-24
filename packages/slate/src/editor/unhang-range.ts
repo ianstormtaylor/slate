@@ -29,6 +29,7 @@ export const unhangRange: EditorInterface['unhangRange'] = (
   const blockPath = endBlock ? endBlock[1] : []
   const first = Editor.start(editor, start)
   const before = { anchor: first, focus: end }
+  const endsInVoid = !voids && !!Editor.void(editor, { at: end })
   let skip = true
 
   for (const [node, path] of Editor.nodes(editor, {
@@ -42,10 +43,10 @@ export const unhangRange: EditorInterface['unhangRange'] = (
       continue
     }
 
-    // An empty text after an inline void is not at the start of the block, so
-    // the range must not end before the void.
     const previous =
-      Path.hasPrevious(path) && Node.get(editor, Path.previous(path))
+      !endsInVoid &&
+      Path.hasPrevious(path) &&
+      Node.get(editor, Path.previous(path))
     const isAfterVoid =
       previous && Node.isElement(previous) && Editor.isVoid(editor, previous)
 

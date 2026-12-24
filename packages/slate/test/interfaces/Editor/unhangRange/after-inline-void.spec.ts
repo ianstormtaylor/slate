@@ -47,3 +47,43 @@ describe('a range that ends at the start of an inline after an inline void', () 
     }
   }
 })
+
+describe('a range that ends in the last of several inline voids', () => {
+  const mention = () => ({ type: 'mention', children: [{ text: '' }] }) as any
+
+  for (const [name, run] of [
+    ['delete', (editor: Editor) => Transforms.delete(editor)],
+    ['insertBreak', (editor: Editor) => Editor.insertBreak(editor)],
+  ] as const) {
+    for (const backward of [false, true]) {
+      it(`${name} removes every void with backward=${backward}`, () => {
+        const editor = createEditor()
+        editor.isInline = element => 'type' in element
+        editor.isVoid = element => 'type' in element
+        editor.children = [
+          {
+            children: [
+              { text: '' },
+              mention(),
+              { text: '' },
+              mention(),
+              { text: '' },
+              mention(),
+              { text: ' end' },
+            ],
+          },
+        ]
+        const start = Editor.start(editor, [])
+        const end = Editor.start(editor, [0, 5])
+        Transforms.select(editor, {
+          anchor: backward ? end : start,
+          focus: backward ? start : end,
+        })
+        run(editor)
+        assert.deepStrictEqual(editor.children, [
+          { children: [{ text: ' end' }] },
+        ])
+      })
+    }
+  }
+})
