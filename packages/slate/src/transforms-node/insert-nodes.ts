@@ -8,6 +8,7 @@ import { Path } from '../interfaces/path'
 import { getDefaultInsertLocation } from '../utils'
 import { batchDirtyPaths } from '../core/batch-dirty-paths'
 import { BaseInsertNodeOperation, Location, PointRef } from '../interfaces'
+import { canMovePath } from '../core/can-move-path'
 import { updateDirtyPaths } from '../core/update-dirty-paths'
 
 const getLocationWithoutPoint = (editor: Editor, node: Node): Point | Path => {
@@ -171,10 +172,10 @@ export const insertNodes: NodeTransforms['insertNodes'] = (
           }
         },
         () => {
-          updateDirtyPaths(editor, newDirtyPaths, p => {
+          const transform = (p: Path) => {
             let newPath: Path | null = p
             for (const op of batchedOps) {
-              if (Path.operationCanTransformPath(op)) {
+              if (canMovePath(op, newPath)) {
                 newPath = Path.transform(newPath, op)
                 if (!newPath) {
                   return null
@@ -182,7 +183,8 @@ export const insertNodes: NodeTransforms['insertNodes'] = (
               }
             }
             return newPath
-          })
+          }
+          updateDirtyPaths(editor, newDirtyPaths, transform, true)
         }
       )
     } else {
