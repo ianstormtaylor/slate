@@ -57,6 +57,9 @@ export const deleteFragment: EditorInterface['deleteFragment'] = (
       return
     }
 
-    Transforms.delete(editor, { reverse: direction === 'backward' })
+    Transforms.delete(editor, {
+      reverse: direction === 'backward',
+      hanging: !!Editor.void(editor, { at: end }),
+    })
   }
 }

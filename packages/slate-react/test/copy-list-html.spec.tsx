@@ -5,6 +5,7 @@ import {
   Editor,
   Element,
   Range,
+  Text,
   Transforms,
 } from 'slate'
 import { act, render } from '@testing-library/react'
@@ -88,7 +89,7 @@ describe('copying lists as HTML', () => {
     const { html, data, fragment } = copy([list(type)])
     expect(html.querySelectorAll(`:scope > ${type} > li`)).toHaveLength(2)
     expect(html.textContent).toBe('onetwo')
-    expect(data['text/plain']).toBe('onetwo\n')
+    expect(data['text/plain']).toBe('one\ntwo\n\n')
     expect(
       JSON.parse(decodeURIComponent(atob(data['application/x-slate-fragment'])))
     ).toEqual(fragment)
@@ -118,8 +119,23 @@ describe('copying lists as HTML', () => {
     expect(html.querySelector('ol')?.getAttribute('start')).toBe('4')
     expect(html.querySelectorAll('ol > li')).toHaveLength(2)
     expect(html.textContent).toBe('netw')
-    expect(data['text/plain']).toBe('netw\n')
+    expect(data['text/plain']).toBe('ne\ntw\n\n')
   })
+
+  it.each([
+    { label: 'text', wrap: (child: Text): Descendant => child },
+    {
+      label: 'a paragraph',
+      wrap: (child: Text): Descendant => node('p', [child]),
+    },
+  ])(
+    'copies each item holding $label as its own plain-text line',
+    ({ wrap }) => {
+      const items = ['one', '', 'two'].map(text => node('li', [wrap({ text })]))
+      const { data } = copy([node('ul', items), node('p', [{ text: 'after' }])])
+      expect(data['text/plain']).toBe('one\n\ntwo\n\nafter\n')
+    }
+  )
 
   it('keeps nested list ancestry without unselected text', () => {
     const { html } = copy(
