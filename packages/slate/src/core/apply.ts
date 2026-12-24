@@ -29,10 +29,8 @@ export const apply: WithEditorFirstArg<Editor['apply']> = (editor, op) => {
   }
 
   if (dirtyPaths) {
-    const transform = Path.operationCanTransformPath(op)
-      ? (p: Path) => Path.transform(p, op)
-      : undefined
-    updateDirtyPaths(editor, dirtyPaths, transform, op.type !== 'merge_node')
+    const operations = Path.operationCanTransformPath(op) ? [op] : []
+    updateDirtyPaths(editor, dirtyPaths, operations)
   }
 
   editor.operations.push(op)

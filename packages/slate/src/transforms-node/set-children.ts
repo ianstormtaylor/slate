@@ -11,8 +11,10 @@ import { NodeTransforms } from '../interfaces/transforms/node'
 import { NON_SETTABLE_NODE_PROPERTIES } from '../interfaces/transforms/general'
 import { isDeepEqual } from '../utils/deep-equal'
 import { batchDirtyPaths } from '../core/batch-dirty-paths'
-import { updateDirtyPaths } from '../core/update-dirty-paths'
-import { DIRTY_PATHS } from '../utils/weak-maps'
+import {
+  getPendingDirtyPaths,
+  setPendingDirtyPaths,
+} from '../core/update-dirty-paths'
 
 type Position = {
   node: Node
@@ -80,7 +82,7 @@ export const setChildren: NodeTransforms['setChildren'] = (
   const candidates = new Set<Position>()
   const cleanups: { parent: Position; length: number; suffix: number }[] = []
   const dirty = new Set<Position>()
-  for (const path of DIRTY_PATHS.get(editor) ?? []) {
+  for (const path of getPendingDirtyPaths(editor)) {
     const position = positionAt(path)
     if (position) dirty.add(position)
   }
@@ -301,7 +303,7 @@ export const setChildren: NodeTransforms['setChildren'] = (
           const path = paths.get(position)
           if (path) final.push(path)
         }
-        updateDirtyPaths(editor, final, () => null)
+        setPendingDirtyPaths(editor, final)
       }
     )
   })

@@ -171,18 +171,7 @@ export const insertNodes: NodeTransforms['insertNodes'] = (
           }
         },
         () => {
-          updateDirtyPaths(editor, newDirtyPaths, p => {
-            let newPath: Path | null = p
-            for (const op of batchedOps) {
-              if (Path.operationCanTransformPath(op)) {
-                newPath = Path.transform(newPath, op)
-                if (!newPath) {
-                  return null
-                }
-              }
-            }
-            return newPath
-          })
+          updateDirtyPaths(editor, newDirtyPaths, batchedOps)
         }
       )
     } else {
