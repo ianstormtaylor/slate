@@ -6,6 +6,7 @@ import { Path } from '../interfaces/path'
 import { Transforms } from '../interfaces/transforms'
 import { Node, NodeEntry } from '../interfaces/node'
 import { Location, PathRef, PointRef } from '../interfaces'
+import { refillEmptyEditor } from '../utils/refill-empty-editor'
 
 const findEmptyBlockNextToVoid = (
   editor: Editor,
@@ -236,11 +237,7 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       }
 
       if (editor.children.length === 0 && options.at == null) {
-        Transforms.insertNodes(
-          editor,
-          { children: [{ text: '' }] },
-          { at: [0], select: true }
-        )
+        refillEmptyEditor(editor)
         return
       }
 
@@ -406,7 +403,7 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
         unit === 'character' &&
         removedText.length > 1 &&
         removedText.match(
-          /[\u0980-\u09FF\u0E00-\u0E7F\u1000-\u109F\u0900-\u097F\u1780-\u17FF\u0D00-\u0D7F\u0B00-\u0B7F\u0A00-\u0A7F\u0B80-\u0BFF\u0C00-\u0C7F]+/
+          /[\u0980-\u09FF\u0E00-\u0E7F\u1000-\u109F\u0900-\u097F\u1780-\u17FF\u0D00-\u0D7F\u0B00-\u0B7F\u0A00-\u0A7F\u0B80-\u0BFF\u0C00-\u0C7F\u0A80-\u0AFF\u0C80-\u0CFF\u0E80-\u0EFF\u0D80-\u0DFF]+/
         )
       ) {
         const codePoints = Array.from(removedText)
@@ -429,8 +426,12 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       endRef?.unref()
     }
 
-    if (options.at == null && point) {
-      Transforms.select(editor, point)
+    if (options.at == null) {
+      if (point) {
+        Transforms.select(editor, point)
+      } else {
+        refillEmptyEditor(editor)
+      }
     }
   })
 }
