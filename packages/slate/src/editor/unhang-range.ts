@@ -10,7 +10,7 @@ export const unhangRange: EditorInterface['unhangRange'] = (
   options = {}
 ) => {
   const { voids = false } = options
-  let [start, end] = Range.edges(range)
+  const [start, end] = Range.edges(range)
 
   // PERF: exit early if we can guarantee that the range isn't hanging.
   if (
@@ -44,10 +44,12 @@ export const unhangRange: EditorInterface['unhangRange'] = (
     }
 
     if (node.text !== '' || Path.isBefore(path, blockPath)) {
-      end = { path, offset: node.text.length }
-      break
+      const point = { ...end, path, offset: node.text.length }
+      return Range.isBackward(range)
+        ? { ...range, anchor: point }
+        : { ...range, focus: point }
     }
   }
 
-  return { anchor: start, focus: end }
+  return range
 }

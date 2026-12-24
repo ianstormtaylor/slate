@@ -11,6 +11,12 @@ import { updateDirtyPaths } from './update-dirty-paths'
 
 /** @ignore */
 export const apply: WithEditorFirstArg<Editor['apply']> = (editor, op) => {
+  const dirtyPaths = isBatchingDirtyPaths(editor)
+    ? null
+    : editor.getDirtyPaths(op)
+
+  Transforms.transform(editor, op)
+
   for (const ref of Editor.pathRefs(editor)) {
     PathRef.transform(ref, op)
   }
@@ -23,20 +29,13 @@ export const apply: WithEditorFirstArg<Editor['apply']> = (editor, op) => {
     RangeRef.transform(ref, op)
   }
 
-  // update dirty paths
-  if (!isBatchingDirtyPaths(editor)) {
+  if (dirtyPaths) {
     const transform = Path.operationCanTransformPath(op)
       ? (p: Path) => Path.transform(p, op)
       : undefined
-    updateDirtyPaths(
-      editor,
-      editor.getDirtyPaths(op),
-      transform,
-      op.type !== 'merge_node'
-    )
+    updateDirtyPaths(editor, dirtyPaths, transform, op.type !== 'merge_node')
   }
 
-  Transforms.transform(editor, op)
   editor.operations.push(op)
   Editor.normalize(editor, {
     operation: op,

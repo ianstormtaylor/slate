@@ -1,5 +1,23 @@
 # slate-dom
 
+## 0.148.2
+
+### Patch Changes
+
+- [#6413](https://github.com/ianstormtaylor/slate/pull/6413) [`134f980`](https://github.com/ianstormtaylor/slate/commit/134f9801e44bfeece9fafac978897650a8075081) Thanks [@HaibaraAiAPTX](https://github.com/HaibaraAiAPTX)! - Resolve `DOMEditor.findEventRange` targets via `event.composedPath()`.
+
+- [#6412](https://github.com/ianstormtaylor/slate/pull/6412) [`568b20a`](https://github.com/ianstormtaylor/slate/commit/568b20a0f236c39b74fe87d8ae52cb43a050c20e) Thanks [@HaibaraAiAPTX](https://github.com/HaibaraAiAPTX)! - Resolve selections, focus restoration, and composing word ranges inside nested Shadow DOM roots using `getComposedRanges` and ShadowRoot-aware lookups, and update `Editable` selection sync in `slate-react` (using the new `slate-dom` helpers) so WebKit/Safari preserves backward selection direction in Shadow DOM.
+
+## 0.148.0
+
+### Minor Changes
+
+- [#6435](https://github.com/ianstormtaylor/slate/pull/6435) [`07de6e0`](https://github.com/ianstormtaylor/slate/commit/07de6e06d89e84d43203b306704c2dcc0d60f072) Thanks [@advance-hub](https://github.com/advance-hub)! - Respect `clipboardFormatKey` when recovering Slate fragments from HTML. Custom formats fall back to plain text when the HTML has no matching key and the custom MIME type is unavailable.
+
+### Patch Changes
+
+- [#6431](https://github.com/ianstormtaylor/slate/pull/6431) [`2332126`](https://github.com/ianstormtaylor/slate/commit/2332126b3e04933bca7e9e947ac4e8c4b5afca9e) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep the Slate fragment in copied HTML when a selection ends in a void, so pasting from HTML preserves trailing images and mentions.
+
 ## 0.147.10
 
 ### Patch Changes

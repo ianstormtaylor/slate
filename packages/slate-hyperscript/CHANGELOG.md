@@ -1,5 +1,11 @@
 # slate-hyperscript
 
+## 0.148.1
+
+### Patch Changes
+
+- [#6449](https://github.com/ianstormtaylor/slate/pull/6449) [`b27b09c`](https://github.com/ianstormtaylor/slate/commit/b27b09cea5e9f8e42b962475946a14b4bf86fb51) Thanks [@imharjot](https://github.com/imharjot)! - Render a `0` child as text instead of dropping it, matching other numbers.
+
 ## 0.138.3
 
 ### Patch Changes

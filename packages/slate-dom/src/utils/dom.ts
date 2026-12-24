@@ -261,16 +261,42 @@ export const getPlainText = (domNode: DOMNode) => {
   return text
 }
 
-/**
- * Get x-slate-fragment attribute from data-slate-fragment
- */
-const catchSlateFragment = /<[^>]*\sdata-slate-fragment="([^"]+)"/m
+export const getSlateFragmentFormat = (key: string) => {
+  const format = key.toLowerCase()
+  return format === 'x-slate-fragment'
+    ? { attribute: 'data-slate-fragment', prefix: '' }
+    : {
+        attribute: 'data-slate-fragment-custom',
+        prefix: `${encodeURIComponent(format)}:`,
+      }
+}
+
+const catchSlateFragment =
+  /<[^>]*\s(data-slate-fragment(?:-custom)?)="([^"]+)"/m
 export const getSlateFragmentAttribute = (
-  dataTransfer: DataTransfer
+  dataTransfer: DataTransfer,
+  clipboardFormatKey = 'x-slate-fragment'
 ): string | void => {
   const htmlData = dataTransfer.getData('text/html')
-  const [, fragment] = htmlData.match(catchSlateFragment) || []
-  return fragment
+  const match = htmlData.match(catchSlateFragment)
+  if (!match) return
+
+  const { attribute, prefix } = getSlateFragmentFormat(clipboardFormatKey)
+  const [, name, value] = match
+  if (name !== attribute || !value.startsWith(prefix)) return
+
+  if (!prefix) {
+    for (const type of dataTransfer.types ?? []) {
+      if (
+        type.startsWith('application/') &&
+        type !== 'application/x-slate-fragment' &&
+        dataTransfer.getData(type) === value
+      ) {
+        return
+      }
+    }
+  }
+  return value.slice(prefix.length)
 }
 
 /**
@@ -282,7 +308,7 @@ export const getClipboardData = (
   clipboardFormatKey = 'x-slate-fragment'
 ): DataTransfer => {
   if (!dataTransfer.getData(`application/${clipboardFormatKey}`)) {
-    const fragment = getSlateFragmentAttribute(dataTransfer)
+    const fragment = getSlateFragmentAttribute(dataTransfer, clipboardFormatKey)
     if (fragment) {
       const clipboardData = new DataTransfer()
       dataTransfer.types.forEach(type => {
@@ -293,6 +319,44 @@ export const getClipboardData = (
     }
   }
   return dataTransfer
+}
+
+export const collectShadowRoots = (root: ShadowRoot): ShadowRoot[] => {
+  const shadowRoots: ShadowRoot[] = []
+  let current: Node | null = root
+  while (current instanceof ShadowRoot) {
+    shadowRoots.push(current)
+    current = current.host.getRootNode()
+  }
+  return shadowRoots
+}
+
+let variadicGetComposedRangesFn: unknown
+
+export const getComposedRanges = (
+  selection: DOMSelection,
+  shadowRoots: ShadowRoot[]
+): DOMStaticRange[] => {
+  const fn = selection.getComposedRanges
+  if (typeof fn !== 'function') {
+    return []
+  }
+  const variadic = fn as unknown as (...roots: ShadowRoot[]) => DOMStaticRange[]
+  if (variadicGetComposedRangesFn === fn) {
+    return variadic.apply(selection, shadowRoots)
+  }
+  try {
+    return fn.call(selection, { shadowRoots })
+  } catch (error) {
+    if (
+      error instanceof TypeError ||
+      (error as { name?: string })?.name === 'TypeError'
+    ) {
+      variadicGetComposedRangesFn = fn
+      return variadic.apply(selection, shadowRoots)
+    }
+    throw error
+  }
 }
 
 /**

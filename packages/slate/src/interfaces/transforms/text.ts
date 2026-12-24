@@ -9,6 +9,7 @@ import {
 } from '../../index'
 import { TextUnit } from '../../types/types'
 import { getDefaultInsertLocation } from '../../utils'
+import { deleteRangeForInsertion } from '../../utils/delete-range-for-insertion'
 
 /** @hidden @inline */
 export interface TextDeleteOptions {
@@ -45,7 +46,18 @@ export interface TextInsertFragmentOptions {
   select?: boolean
   voids?: boolean
   batchDirty?: boolean
+
+  /**
+   * Slate calls `filter(node, { blockEntry })` before replacing the selection. `blockEntry` is the block at the start of the target range. For example, if the whole paragraph is selected, the filter still sees its text.
+   *
+   * Returning `false` skips a node and its descendants. Slate also drops non-void elements whose children were all filtered out. If nothing remains, the document, selection and history stay unchanged.
+   */
   filter?: InsertFragmentFilter
+
+  /**
+   * After filtering, `shouldPreserve` can keep a block container that would otherwise be unwrapped. Slate calls it only for non-void blocks with block children.
+   */
+  shouldPreserve?: (node: Element) => boolean
 }
 
 /** @hidden @inline */
@@ -113,16 +125,12 @@ export const TextTransforms: TextTransforms = {
           if (!voids && Editor.void(editor, { at: end })) {
             return
           }
-          const start = Range.start(at)
-          const startRef = Editor.pointRef(editor, start)
-          const endRef = Editor.pointRef(editor, end)
-          Transforms.delete(editor, { at, voids })
-          const startPoint = startRef.unref()
-          const endPoint = endRef.unref()
-
-          at = startPoint || endPoint!
-          if (options.select !== false)
-            Transforms.setSelection(editor, { anchor: at, focus: at })
+          const hadSelection = editor.selection != null
+          const point = deleteRangeForInsertion(editor, at, voids)
+          if (!point) return
+          at = point
+          if (hadSelection && options.select !== false)
+            Transforms.select(editor, at)
         }
       }
 
@@ -135,9 +143,13 @@ export const TextTransforms: TextTransforms = {
 
       const endRef = select ? Editor.pointRef(editor, at) : undefined
       const { path, offset } = at
-      if (text.length > 0)
-        editor.apply({ type: 'insert_text', path, offset, text })
-      const end = endRef?.unref()
+      let end
+      try {
+        if (text.length > 0)
+          editor.apply({ type: 'insert_text', path, offset, text })
+      } finally {
+        end = endRef?.unref()
+      }
       if (end) Transforms.select(editor, end)
     })
   },

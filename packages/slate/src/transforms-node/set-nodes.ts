@@ -10,6 +10,18 @@ import { NON_SETTABLE_NODE_PROPERTIES } from '../interfaces/transforms/general'
 
 type GetProps = (node: Node, path: Path) => Partial<NullableProps<Node>>
 
+const getUnsetKeys = (props: object) => {
+  const keys: string[] = []
+  for (const key in props) {
+    const descriptor = Object.getOwnPropertyDescriptor(props, key)
+    if (!descriptor || !('value' in descriptor) || descriptor.value != null) {
+      return
+    }
+    keys.push(key)
+  }
+  return keys
+}
+
 /** @ignore */
 export const setNodes: NodeTransforms['setNodes'] = (
   editor,
@@ -49,6 +61,19 @@ export const setNodes: NodeTransforms['setNodes'] = (
         // set that won't get normalized away
         return
       }
+      const keys =
+        !replace && typeof props !== 'function' && getUnsetKeys(props)
+      if (keys) {
+        let hasProperty = false
+        for (const [node] of Editor.nodes(editor, { at, match, mode, voids })) {
+          if (keys.some(key => Object.hasOwn(node, key))) {
+            hasProperty = true
+            break
+          }
+        }
+        if (!hasProperty) return
+      }
+
       const rangeRef = Editor.rangeRef(editor, at, { affinity: 'inward' })
       const [start, end] = Range.edges(at)
       const splitMode = mode === 'lowest' ? 'lowest' : 'highest'
@@ -102,16 +127,15 @@ export const setNodes: NodeTransforms['setNodes'] = (
           continue
         }
 
-        const value: unknown = Object.hasOwn(node, k)
-          ? node[<keyof Node>k]
-          : undefined
+        const hasKey = Object.hasOwn(node, k)
+        const value: unknown = hasKey ? node[<keyof Node>k] : undefined
 
         const newValue: unknown = nodeProps[<keyof Node>k]
 
-        if (compare(newValue, value)) {
+        if (compare(newValue, value) && (hasKey || newValue != null)) {
           hasChanges = true
           // Omit new properties from the old properties list
-          if (Object.hasOwn(node, k)) properties[k] = value
+          if (hasKey) properties[k] = value
           // Omit properties that have been removed from the new properties list
           if (merge) {
             if (newValue != null) newProperties[k] = merge(value, newValue)

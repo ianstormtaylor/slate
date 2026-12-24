@@ -61,7 +61,7 @@ Passing CI is part of review, not a substitute for checking the behavior and com
 
 ## Repository Setup
 
-The Slate repository is a monorepo of [Yarn workspaces](https://yarnpkg.com/features/workspaces). Unlike more traditional repositories, this means that the repository must be built in order for tests, linting, or other common development activities to function as expected.
+The Slate repository is a monorepo of [Yarn workspaces](https://yarnpkg.com/concepts/workspaces). Unlike more traditional repositories, this means that the repository must be built in order for tests, linting, or other common development activities to function as expected.
 
 To run the build, you need to have the Slate repository cloned to your computer. After that, you need to `cd` into the directory where you cloned it, and install the dependencies with `yarn` and build the monorepo:
 

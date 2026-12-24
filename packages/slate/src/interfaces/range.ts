@@ -303,6 +303,6 @@ export const Range: RangeInterface = {
       return null
     }
 
-    return { anchor, focus }
+    return { ...range, anchor, focus }
   },
 }

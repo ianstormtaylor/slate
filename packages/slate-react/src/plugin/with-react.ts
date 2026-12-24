@@ -1,6 +1,11 @@
 import ReactDOM from 'react-dom'
-import { BaseEditor, Node, Operation } from 'slate'
-import { withDOM, IS_ANDROID, EDITOR_TO_PENDING_SELECTION } from 'slate-dom'
+import { Editor, Node, Operation } from 'slate'
+import {
+  withDOM,
+  IS_ANDROID,
+  EDITOR_TO_ELEMENT,
+  EDITOR_TO_PENDING_SELECTION,
+} from 'slate-dom'
 import { ReactEditor } from './react-editor'
 import { REACT_MAJOR_VERSION } from '../utils/environment'
 import { getChunkTreeForNode } from '../chunking'
@@ -30,9 +35,15 @@ const RERENDERING_OPERATIONS = new Set<Operation['type']>([
  * @param editor Editor to modify.
  * @param clipboardFormatKey The `clipboardFormatKey` option allows you to customize the `DataTransfer` type when Slate data is copied to the clipboard.
  *
- * This can be useful when a user copies from one Slate editor to a differently configured Slate editor. This could cause nodes to be inserted which are not correctly typed for the receiving editor, corrupting the document. By customizing the `clipboardFormatKey` one can ensure that the raw JSON data isn't copied between editors with different schemas.
+ * Use different keys for editors with incompatible schemas so that pasting between them does not insert unsupported nodes.
+ *
+ * If a browser drops the custom MIME type, Slate can still recover the fragment from HTML copied with the same key. A different key falls back to plain text when available.
+ *
+ * The default format keeps the original `data-slate-fragment` attribute. Older versions used this attribute for every key. A default editor skips an older custom fragment if a different application MIME type carries the same data. If only the old HTML survives, its key is unknown and Slate treats it as the default format.
+ *
+ * When copying between older and newer editors with the same custom key, the matching MIME type must survive for rich paste to work.
  */
-export const withReact = <T extends BaseEditor>(
+export const withReact = <T extends Editor>(
   editor: T,
   clipboardFormatKey = 'x-slate-fragment'
 ): T & ReactEditor => {
@@ -67,6 +78,8 @@ export const withReact = <T extends BaseEditor>(
     const maybeBatchUpdates =
       REACT_MAJOR_VERSION < 18
         ? ReactDOM.unstable_batchedUpdates
+        : isInShadowRoot(e)
+        ? ReactDOM.flushSync
         : (callback: () => void) => callback()
 
     maybeBatchUpdates(() => {
@@ -99,3 +112,7 @@ export const withReact = <T extends BaseEditor>(
 
   return e
 }
+
+const isInShadowRoot = (editor: Editor) =>
+  typeof ShadowRoot !== 'undefined' &&
+  EDITOR_TO_ELEMENT.get(editor)?.getRootNode() instanceof ShadowRoot

@@ -82,7 +82,19 @@ export const unwrapNodes: NodeTransforms['unwrapNodes'] = (
       let range = Editor.range(editor, path)
 
       if (split && rangeRef) {
-        range = Range.intersection(rangeRef.current!, range)!
+        const selection = rangeRef.current!
+        const intersection = Range.intersection(selection, range)
+        if (!intersection) continue
+        if (
+          Range.isCollapsed(intersection) &&
+          Range.isExpanded(selection) &&
+          Range.isExpanded(range) &&
+          Node.isElement(node) &&
+          Editor.isInline(editor, node)
+        ) {
+          continue
+        }
+        range = intersection
       }
 
       Transforms.liftNodes(editor, {

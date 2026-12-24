@@ -3,6 +3,15 @@ import { Editor, Operation, Path, Transforms } from 'slate'
 import { HistoryEditor } from './history-editor'
 import { rebaseHistory } from './rebase'
 
+/** @hidden @inline */
+export interface WithHistoryOptions {
+  /**
+   * When `true`, undo and redo remove only what this editor added, and keep content that arrived without saving, such as edits from other users.
+   * @defaultValue false
+   */
+  keepRemoteContent?: boolean
+}
+
 /**
  * Adds the `HistoryEditor` interface to an `Editor` instance and keeps track of each operation applied to it, so they can be undone and redone.
  *
@@ -12,16 +21,38 @@ import { rebaseHistory } from './rebase'
  *
  * When used with `withReact`, `withHistory` should be applied inside, see example below.
  *
+ * **Undo and content from other users**
+ *
+ * Operations applied with `HistoryEditor.withoutSaving`, such as edits from other users in a collaborative editor, are not undoable. When one of them lands inside content that a saved step added, `withHistory` has to decide what undoing that step does to it.
+ *
+ * By default, undoing a block you inserted removes the whole block, including any text other users typed inside it. Yjs and ProseMirror behave the same way.
+ *
+ * With `keepRemoteContent: true`, undo removes only what you added and keeps other users' text in place, like Google Docs. For example, with two editors on the same document:
+ *
+ * 1. Editor A types "Base line", presses Enter, and types "AAA".
+ * 2. Editor B types "BBB" after "AAA".
+ * 3. Editor A undoes twice. The document reads "Base lineBBB".
+ *
+ * Steps that split a block already work this way in both modes, because undoing a split merges the halves back together. The option changes what happens when a whole block was inserted, for example by `Transforms.insertNodes` or a paste. If editor A inserts a paragraph "AAA" and editor B types "BBB" at its end, undoing the insert removes "AAABBB" by default. With the option on, it leaves a paragraph with "BBB", and redo puts "AAA" back around it. The same holds for text inside inlines such as links, and for blocks other users add inside a container you inserted.
+ *
+ * Leave the option off when an undone block should disappear completely, for example in single-user editors or when inserted blocks are treated as one unit. Turn it on for collaborative editors where undo should never remove other people's work.
+ *
+ * @param options Type also exported as `WithHistoryOptions`
+ *
  * @example
  * ```javascript
  * const [editor] = useState(() => withReact(withHistory(createEditor())))
  * ```
  */
-export const withHistory = <T extends Editor>(editor: T) => {
+export const withHistory = <T extends Editor>(
+  editor: T,
+  { keepRemoteContent = false }: WithHistoryOptions = {}
+) => {
   const e = editor as T & HistoryEditor
   const { apply, normalize, setChildren } = e
   let isSettled = true
   let isReplaying = false
+  let isNormalizingReplay = false
   e.history = { undos: [], redos: [] }
 
   e.redo = () => {
@@ -35,21 +66,26 @@ export const withHistory = <T extends Editor>(editor: T) => {
         Transforms.select(e, batch.selectionBefore)
       }
 
-      isReplaying = true
       try {
         HistoryEditor.withoutSaving(e, () => {
           Editor.withoutNormalizing(e, () => {
-            for (const op of batch.operations) {
-              e.apply(op)
+            isReplaying = true
+            try {
+              for (const op of batch.operations) {
+                e.apply(op)
+              }
+            } finally {
+              isReplaying = false
             }
+
+            history.redos.pop()
+            e.writeHistory('undos', batch)
+            isNormalizingReplay = true
           })
         })
       } finally {
-        isReplaying = false
+        isNormalizingReplay = false
       }
-
-      history.redos.pop()
-      e.writeHistory('undos', batch)
     }
   }
 
@@ -60,32 +96,40 @@ export const withHistory = <T extends Editor>(editor: T) => {
     if (undos.length > 0) {
       const batch = undos[undos.length - 1]
 
-      isReplaying = true
       try {
         HistoryEditor.withoutSaving(e, () => {
           Editor.withoutNormalizing(e, () => {
-            const inverseOps = batch.operations.map(Operation.inverse).reverse()
+            isReplaying = true
+            try {
+              const inverseOps = batch.operations
+                .map(Operation.inverse)
+                .reverse()
 
-            for (const op of inverseOps) {
-              e.apply(op)
+              for (const op of inverseOps) {
+                e.apply(op)
+              }
+              if (batch.selectionBefore) {
+                Transforms.select(e, batch.selectionBefore)
+              }
+            } finally {
+              isReplaying = false
             }
-            if (batch.selectionBefore) {
-              Transforms.select(e, batch.selectionBefore)
-            }
+
+            e.writeHistory('redos', batch)
+            history.undos.pop()
+            isNormalizingReplay = true
           })
         })
       } finally {
-        isReplaying = false
+        isNormalizingReplay = false
       }
-
-      e.writeHistory('redos', batch)
-      history.undos.pop()
     }
   }
 
   e.apply = (op: Operation) => {
     const { operations, history } = e
-    const { undos } = history
+    const { undos, redos } = history
+    const oldestBatch = undos[0]
     const lastBatch = undos[undos.length - 1]
     const lastOp =
       lastBatch && lastBatch.operations[lastBatch.operations.length - 1]
@@ -96,22 +140,23 @@ export const withHistory = <T extends Editor>(editor: T) => {
       save = shouldSave(op, lastOp)
     }
 
+    const split = save && HistoryEditor.isSplittingOnce(e)
+    let newBatch: (typeof undos)[number] | undefined
     if (save) {
-      if (merge == null) {
-        if (lastBatch == null) {
-          merge = false
-        } else if (operations.includes(lastOp)) {
-          merge = true
-        } else {
-          merge = shouldMerge(op, lastOp)
-        }
-      }
-
-      if (!merge && !isSettled && lastBatch && operations.includes(lastOp)) {
+      // The last saved operation is usually at the end of the pending list.
+      // Search backwards past any unsaved operations without rescanning the
+      // entire prefix on every edit in a synchronous batch.
+      if (
+        lastBatch &&
+        (merge == null || (!merge && !isSettled)) &&
+        operations.lastIndexOf(lastOp) !== -1
+      ) {
         merge = true
+      } else if (merge == null) {
+        merge = lastBatch != null && shouldMerge(op, lastOp)
       }
 
-      if (HistoryEditor.isSplittingOnce(e)) {
+      if (split) {
         merge = false
         HistoryEditor.setSplittingOnce(e, undefined)
       }
@@ -119,11 +164,11 @@ export const withHistory = <T extends Editor>(editor: T) => {
       if (lastBatch && merge) {
         lastBatch.operations.push(op)
       } else {
-        const batch = {
+        newBatch = {
           operations: [op],
           selectionBefore: e.selection,
         }
-        e.writeHistory('undos', batch)
+        e.writeHistory('undos', newBatch)
       }
 
       while (undos.length > 100) {
@@ -132,11 +177,35 @@ export const withHistory = <T extends Editor>(editor: T) => {
 
       history.redos = []
     } else if (!isReplaying && op.type !== 'set_selection') {
-      rebaseHistory(history, op)
+      rebaseHistory(
+        history,
+        op,
+        isNormalizingReplay ? 'before' : 'after',
+        keepRemoteContent
+      )
     }
 
+    const wasSettled = isSettled
+    const operationCount = operations.length
     isSettled = false
-    apply(op)
+    try {
+      apply(op)
+    } catch (error) {
+      if (save && operations.length === operationCount) {
+        if (lastBatch && merge) {
+          lastBatch.operations.pop()
+        } else if (newBatch && undos[undos.length - 1] === newBatch) {
+          undos.pop()
+          if (oldestBatch && undos[0] !== oldestBatch) {
+            undos.unshift(oldestBatch)
+          }
+        }
+        history.redos = redos
+        if (split) HistoryEditor.setSplittingOnce(e, true)
+        isSettled = wasSettled
+      }
+      throw error
+    }
   }
 
   e.normalize = options => {

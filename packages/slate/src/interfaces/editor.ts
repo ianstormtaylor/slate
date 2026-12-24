@@ -255,6 +255,24 @@ export interface BaseEditor {
    * current selection or (if not defined) the end of the document. If the
    * selection is currently expanded, delete it first.
    *
+   * By default, Slate unwraps blocks at the edges of the fragment when merging their content into the destination block. Use `shouldPreserve` to keep selected block containers intact, and `filter` to skip nodes.
+   *
+   * @example
+   * Paste a table between the two halves of a paragraph while keeping the usual list merging behavior:
+   * ```javascript
+   * Transforms.insertFragment(editor, fragment, {
+   *   shouldPreserve: node => node.type === 'table',
+   * })
+   * ```
+   *
+   * @example
+   * Skip images:
+   * ```javascript
+   * Transforms.insertFragment(editor, fragment, {
+   *   filter: node => !Element.isElement(node) || node.type !== 'image',
+   * })
+   * ```
+   *
    * @param options Type also exported as `TextInsertFragmentOptions`
    * @see {@link EditorInterface#insertFragment} - A static version of this method.
    * @group Methods
@@ -1144,7 +1162,7 @@ export interface EditorPositionsOptions {
 
   /**
    * - `offset`: Moves to the next offset `Point`. It will include the `Point` at the end of a `Text` object and then move onto the first `Point` (at the 0th offset) of the next `Text` object. This may be counter-intuitive because the end of a `Text` and the beginning of the next `Text` might be thought of as the same position.
-   * - `character`: Moves to the next `character` but is not always the next `index` in the string. This is because Unicode encodings may require multiple bytes to create one character. Unlike `offset`, `character` will not count the end of a `Text` and the beginning of the next `Text` as separate positions to return. Warning: The character offsets for Unicode characters does not appear to be reliable in some cases like a Smiley Emoji will be identified as 2 characters.
+   * - `character`: Moves by grapheme clusters. A single character can span several UTF-16 offsets. For example, a decomposed Kirat Rai vowel sign AU uses six UTF-16 code units but takes one step in either direction. Unlike `offset`, `character` treats the end of a `Text` and the beginning of the next `Text` as a single position.
    * - `word`: Moves to the position immediately after the next `word`. In `reverse` mode, moves to the position immediately before the previous `word`. Whitespace and punctuation end a word, and apostrophes inside a word don't. Where `Intl.Segmenter` is available, a run of word characters is split further at its word boundaries, so Chinese, Japanese and Thai text without spaces moves and deletes one word at a time.
    * - `line` | `block`: Starts at the beginning position and then the position at the end of the block. Then starts at the beginning of the next block and then the end of the next block.
    * @defaultValue 'offset'

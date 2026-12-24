@@ -1,5 +1,35 @@
 # slate-react
 
+## 0.148.2
+
+### Patch Changes
+
+- [#6458](https://github.com/ianstormtaylor/slate/pull/6458) [`c313cb9`](https://github.com/ianstormtaylor/slate/commit/c313cb9f7b3b4558fae0499513ef1192abaa1fbe) Thanks [@dylans](https://github.com/dylans)! - Require `slate-dom` 0.148.2 or later, since `slate-react` now uses the nested Shadow DOM helpers added there.
+
+- [#6412](https://github.com/ianstormtaylor/slate/pull/6412) [`568b20a`](https://github.com/ianstormtaylor/slate/commit/568b20a0f236c39b74fe87d8ae52cb43a050c20e) Thanks [@HaibaraAiAPTX](https://github.com/HaibaraAiAPTX)! - Resolve selections, focus restoration, and composing word ranges inside nested Shadow DOM roots using `getComposedRanges` and ShadowRoot-aware lookups, and update `Editable` selection sync in `slate-react` (using the new `slate-dom` helpers) so WebKit/Safari preserves backward selection direction in Shadow DOM.
+
+## 0.148.0
+
+### Minor Changes
+
+- [#6398](https://github.com/ianstormtaylor/slate/pull/6398) [`2aff094`](https://github.com/ianstormtaylor/slate/commit/2aff094c69570e7be25fb15a3e892c94778096e4) Thanks [@Kakahaja07](https://github.com/Kakahaja07)! - Make `withReact` generic over `Editor` instead of `BaseEditor`, matching `withHistory`, so it works with `CustomTypes` editor declarations. A `BaseEditor`-typed argument is no longer accepted, pass an `Editor`-typed editor instead.
+
+### Patch Changes
+
+- [#6442](https://github.com/ianstormtaylor/slate/pull/6442) [`54bf126`](https://github.com/ianstormtaylor/slate/commit/54bf1260a0391c20801cb68dca345d14a2a349a6) Thanks [@dylans](https://github.com/dylans)! - Render editor changes synchronously when the editor lives in a shadow root. Browsers hide `window.event` from listeners inside shadow trees, so React gave typing there default priority and rendered late. A Shift+Arrow selection made right after typing could then be dropped, and the next keystroke landed at the old caret.
+
+## 0.147.11
+
+### Patch Changes
+
+- [#6416](https://github.com/ianstormtaylor/slate/pull/6416) [`5a024a2`](https://github.com/ianstormtaylor/slate/commit/5a024a207a0b1dd4e63c79a827ebd7b1fda2a1c4) Thanks [@advance-hub](https://github.com/advance-hub)! - Reduce work when typing in chunked editors by scanning unchanged siblings together and avoiding temporary arrays for matching children.
+
+- [#6394](https://github.com/ianstormtaylor/slate/pull/6394) [`5392141`](https://github.com/ianstormtaylor/slate/commit/5392141b9e2629825b9429d0bbea9310a141983e) Thanks [@advance-hub](https://github.com/advance-hub)! - Keep the leaf's DOM text node when an edit only inserts characters at a collapsed selection. Assigning `textContent` replaced the node, so Chromium moved the caret out of the leaf and Slate wrote the selection back with `setBaseAndExtent`; on a long document that write forced a synchronous layout of the page (about 70ms) after every keystroke. The caret now stays in the existing node and the browser advances it by the inserted characters. Expanded selections, IME composition, Android and changes that are not an insertion at the caret still replace the content.
+
+- [#6415](https://github.com/ianstormtaylor/slate/pull/6415) [`0268abb`](https://github.com/ianstormtaylor/slate/commit/0268abba8366b25cca23200e01f2d6b804ea32d5) Thanks [@advance-hub](https://github.com/advance-hub)! - Reuse empty child decoration lists when typing leaves the child count unchanged, avoiding an allocation per sibling on every keystroke.
+
+- [#6399](https://github.com/ianstormtaylor/slate/pull/6399) [`ff46ae0`](https://github.com/ianstormtaylor/slate/commit/ff46ae0002525ed768c104df4918243f6acc4ec5) Thanks [@advance-hub](https://github.com/advance-hub)! - Preserve IME preedit text and its caret when the editor re-renders without changing the text of the composing leaf.
+
 ## 0.147.9
 
 ### Patch Changes

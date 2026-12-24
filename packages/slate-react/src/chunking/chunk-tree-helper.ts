@@ -1,4 +1,4 @@
-import { Path } from 'slate'
+import { Descendant, Path } from 'slate'
 import { Key } from 'slate-dom'
 import {
   Chunk,
@@ -124,6 +124,28 @@ export class ChunkTreeHelper {
     this.enterChunkUntilLeaf(false)
 
     return this.pointerNode as ChunkLeaf
+  }
+
+  /**
+   * Advance past unchanged siblings of the current leaf, returning the next
+   * child index. Stop at chunk boundaries so readLeaf can update its stack.
+   */
+  public skipUnchangedSiblings(children: Descendant[], index: number) {
+    const siblings = this.pointerSiblings
+    while (this.pointerIndex + 1 < siblings.length) {
+      const next = siblings[this.pointerIndex + 1]
+      if (
+        next.type !== 'leaf' ||
+        next.index !== index ||
+        next.node !== children[index]
+      ) {
+        break
+      }
+      this.pointerIndex++
+      index++
+    }
+    this.cachedPointerNode = undefined
+    return index
   }
 
   /**

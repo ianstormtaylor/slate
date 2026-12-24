@@ -7,7 +7,7 @@ import { Transforms } from '../interfaces/transforms'
 import { Path } from '../interfaces/path'
 import { getDefaultInsertLocation } from '../utils'
 import { batchDirtyPaths } from '../core/batch-dirty-paths'
-import { BaseInsertNodeOperation, Location } from '../interfaces'
+import { BaseInsertNodeOperation, Location, PointRef } from '../interfaces'
 import { updateDirtyPaths } from '../core/update-dirty-paths'
 
 /** @ignore */
@@ -66,14 +66,23 @@ export const insertNodes: NodeTransforms['insertNodes'] = (
       } else {
         const [start, end] = Range.edges(at)
         const startRef = Editor.pointRef(editor, start)
-        const endRef = Editor.pointRef(editor, end)
-        const before = Editor.before(editor, start, { voids })
-        const beforeRef = before && Editor.pointRef(editor, before)
-        Transforms.delete(editor, { at })
-        const startPoint = startRef.unref()
-        const endPoint = endRef.unref()
-        const beforePoint = beforeRef ? beforeRef.unref() : null
-        at = endPoint ?? startPoint ?? beforePoint ?? Editor.start(editor, [])
+        let endRef: PointRef | undefined
+        let beforeRef: PointRef | undefined
+        try {
+          endRef = Editor.pointRef(editor, end)
+          const before = Editor.before(editor, start, { voids })
+          if (before) beforeRef = Editor.pointRef(editor, before)
+          Transforms.delete(editor, { at, voids, hanging })
+          at =
+            endRef.current ??
+            startRef.current ??
+            beforeRef?.current ??
+            Editor.start(editor, [])
+        } finally {
+          startRef.unref()
+          endRef?.unref()
+          beforeRef?.unref()
+        }
       }
     }
 
@@ -98,10 +107,13 @@ export const insertNodes: NodeTransforms['insertNodes'] = (
       if (entry) {
         const [, matchPath] = entry
         const pathRef = Editor.pathRef(editor, matchPath)
-        const isAtEnd = Editor.isEnd(editor, at, matchPath)
-        Transforms.splitNodes(editor, { at, match, mode, voids })
-        const path = pathRef.unref()!
-        at = isAtEnd ? Path.next(path) : path
+        try {
+          const isAtEnd = Editor.isEnd(editor, at, matchPath)
+          Transforms.splitNodes(editor, { at, match, mode, voids })
+          at = isAtEnd ? Path.next(pathRef.current!) : pathRef.current!
+        } finally {
+          pathRef.unref()
+        }
       } else {
         return
       }

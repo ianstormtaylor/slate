@@ -5,6 +5,7 @@ import {
   Editor,
   Element,
   Node,
+  Text,
   Transforms,
 } from 'slate'
 import { HistoryEditor, withHistory } from '..'
@@ -29,6 +30,114 @@ const remote = (editor: HistoryEditor, fn: () => void) => {
 }
 
 describe('undo after changes applied without saving', () => {
+  it('undoes a move to the front after the last sibling is removed', () => {
+    const editor = setup(['a', 'b', 'c'].map(block))
+    Transforms.select(editor, Editor.end(editor, [2]))
+    Transforms.moveNodes(editor, { at: [2], to: [0] })
+    remote(editor, () => Transforms.removeNodes(editor, { at: [2] }))
+
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['a', 'c'])
+    assert.deepStrictEqual(
+      editor.selection,
+      Editor.range(editor, Editor.end(editor, [1]))
+    )
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['c', 'a'])
+  })
+
+  it('redoes a move without crossing the sibling after a removed destination', () => {
+    const editor = setup(['a', 'b', 'c', 'd'].map(block))
+    Transforms.moveNodes(editor, { at: [0], to: [2] })
+    editor.undo()
+    remote(editor, () => Transforms.removeNodes(editor, { at: [2] }))
+
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['b', 'a', 'd'])
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['a', 'b', 'd'])
+  })
+
+  it('keeps a move inside its parent when its destination is deleted', () => {
+    const editor = setup([
+      { children: ['a', 'b', 'c'].map(block) },
+      block('outside'),
+    ])
+    Transforms.moveNodes(editor, { at: [0, 0], to: [0, 2] })
+    editor.undo()
+    remote(editor, () => Transforms.removeNodes(editor, { at: [0, 2] }))
+
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['ba', 'outside'])
+  })
+
+  it('undoes a move to the front after the last two siblings merge', () => {
+    const editor = setup(['a', 'b', 'c'].map(block))
+    Transforms.moveNodes(editor, { at: [2], to: [0] })
+    remote(editor, () => Transforms.mergeNodes(editor, { at: [2] }))
+
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['ab', 'c'])
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['c', 'ab'])
+  })
+
+  it('redoes a move just after the merged sibling', () => {
+    const editor = setup(['a', 'b', 'c', 'd'].map(block))
+    Transforms.moveNodes(editor, { at: [0], to: [2] })
+    editor.undo()
+    remote(editor, () => Transforms.mergeNodes(editor, { at: [2] }))
+
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['bc', 'a', 'd'])
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['a', 'bc', 'd'])
+  })
+
+  it('shifts the destination when a sibling is inserted there', () => {
+    const editor = setup(['a', 'b', 'c'].map(block))
+    Transforms.moveNodes(editor, { at: [0], to: [1] })
+    editor.undo()
+    remote(editor, () =>
+      Transforms.insertNodes(editor, block('x'), { at: [1] })
+    )
+
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['x', 'b', 'a', 'c'])
+  })
+
+  it('keeps the destination when a later sibling is removed', () => {
+    const editor = setup(['a', 'b', 'c'].map(block))
+    Transforms.moveNodes(editor, { at: [0], to: [1] })
+    editor.undo()
+    remote(editor, () => Transforms.removeNodes(editor, { at: [2] }))
+
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['b', 'a'])
+  })
+
+  it('keeps the insertion slot when moving into a different parent', () => {
+    const editor = setup([block('a'), { children: ['b', 'c', 'd'].map(block) }])
+    Transforms.moveNodes(editor, { at: [0], to: [1, 1] })
+    editor.undo()
+    remote(editor, () => Transforms.removeNodes(editor, { at: [1, 1] }))
+
+    editor.redo()
+    assert.deepStrictEqual(editor.children, [
+      { children: ['b', 'a', 'd'].map(block) },
+    ])
+  })
+
+  it('does not shift a backward move past the preceding sibling', () => {
+    const editor = setup(['a', 'b', 'c'].map(block))
+    Transforms.moveNodes(editor, { at: [2], to: [1] })
+    editor.undo()
+    remote(editor, () => Transforms.removeNodes(editor, { at: [1] }))
+
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['a', 'c'])
+  })
+
   it('reverts typing after a block is inserted above it', () => {
     const editor = setup([block('typed: ')])
     Transforms.select(editor, { path: [0, 0], offset: 7 })
@@ -101,6 +210,47 @@ describe('undo after changes applied without saving', () => {
     )
     editor.undo()
     assert.deepStrictEqual(strings(editor), ['top', 'hello'])
+  })
+
+  it('keeps earlier typing undoable when a remote edit rejoins the first split', () => {
+    const editor = setup([block('abcd'), block('keep')])
+    Transforms.insertText(editor, '!', { at: Editor.end(editor, [1]) })
+    Transforms.select(editor, { path: [0, 0], offset: 2 })
+    HistoryEditor.withNewBatch(editor, () => editor.insertBreak())
+
+    remote(editor, () => editor.deleteBackward('character'))
+
+    assert.deepStrictEqual(strings(editor), ['abcd', 'keep!'])
+    assert.strictEqual(editor.history.undos.length, 1)
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['abcd', 'keep'])
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['abcd', 'keep!'])
+  })
+
+  it('drops a split when its right half moves ahead of the first block', () => {
+    const editor = setup([block('keep'), block('abcd')])
+    Transforms.select(editor, { path: [1, 0], offset: 2 })
+    editor.insertBreak()
+
+    remote(editor, () => Transforms.moveNodes(editor, { at: [2], to: [0] }))
+
+    assert.strictEqual(editor.history.undos.length, 0)
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['cd', 'keep', 'ab'])
+  })
+
+  it('discards a pending redo when the first two blocks have already merged', () => {
+    const editor = setup([block('ab'), block('cd')])
+    Transforms.mergeNodes(editor, { at: [1] })
+    editor.undo()
+    assert.strictEqual(editor.history.redos.length, 1)
+
+    remote(editor, () => Transforms.mergeNodes(editor, { at: [1] }))
+
+    assert.strictEqual(editor.history.redos.length, 0)
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['abcd'])
   })
 
   it('reverts two steps in different blocks after an insert above both', () => {
@@ -224,5 +374,103 @@ describe('merging after changes applied without saving', () => {
     assert.strictEqual(editor.history.undos.length, 1)
     editor.undo()
     assert.deepStrictEqual(strings(editor), ['a', 'bR'])
+  })
+})
+
+describe('normalization after undo and redo', () => {
+  const unnormalized = (): Descendant[] => [
+    { type: 'paragraph', children: [{ text: 'abc' }, { text: '' }] },
+  ]
+
+  it('redoes after normalization removes a node the undo restored', () => {
+    const editor = setup(unnormalized())
+    Transforms.mergeNodes(editor, { at: [0, 1] })
+    editor.undo()
+    assert.doesNotThrow(() => editor.redo())
+    assert.deepStrictEqual(editor.children, [
+      { type: 'paragraph', children: [{ text: 'abc' }] },
+    ])
+  })
+
+  it('drops redo steps that depend on a node normalization removed', () => {
+    const editor = setup(unnormalized())
+    Transforms.mergeNodes(editor, { at: [0, 1] })
+    HistoryEditor.withNewBatch(editor, () =>
+      Transforms.insertText(editor, 'x', { at: { path: [0, 0], offset: 3 } })
+    )
+    editor.undo()
+    editor.undo()
+    assert.doesNotThrow(() => {
+      editor.redo()
+      editor.redo()
+    })
+    assert.deepStrictEqual(strings(editor), ['abc'])
+    assert.strictEqual(editor.history.redos.length, 0)
+  })
+
+  it('undoes after normalization removes a node the redo emptied', () => {
+    const editor = setup([
+      { type: 'paragraph', children: [{ text: 'abcx', bold: true }] },
+    ])
+    Transforms.delete(editor, {
+      at: {
+        anchor: { path: [0, 0], offset: 1 },
+        focus: { path: [0, 0], offset: 4 },
+      },
+    })
+    editor.undo()
+    remote(editor, () =>
+      Transforms.setNodes(
+        editor,
+        { bold: undefined },
+        {
+          at: {
+            anchor: { path: [0, 0], offset: 0 },
+            focus: { path: [0, 0], offset: 1 },
+          },
+          match: Text.isText,
+          split: true,
+        }
+      )
+    )
+    editor.redo()
+    assert.doesNotThrow(() => editor.undo())
+    assert.deepStrictEqual(strings(editor), ['a'])
+  })
+
+  it('keeps history ahead of a node a trailing-paragraph normalizer appends', () => {
+    const editor = setup([block('a'), block('')])
+    const { normalizeNode } = editor
+    editor.normalizeNode = (entry, options) => {
+      const [node, path] = entry
+      if (path.length === 0 && Editor.isEditor(node)) {
+        const last = node.children[node.children.length - 1]
+        if (!last || Node.string(last) !== '') {
+          Transforms.insertNodes(editor, block(''), {
+            at: [node.children.length],
+          })
+          return
+        }
+      }
+      normalizeNode(entry, options)
+    }
+    Transforms.moveNodes(editor, { at: [1], to: [1] })
+    remote(editor, () => Transforms.moveNodes(editor, { at: [1], to: [0] }))
+    Transforms.removeNodes(editor, { at: [1] })
+    remote(editor, () => Transforms.removeNodes(editor, { at: [1] }))
+    editor.undo()
+    assert.doesNotThrow(() => editor.undo())
+    assert.deepStrictEqual(strings(editor), ['', 'a', ''])
+  })
+
+  it('undoes a break after the new paragraph is split remotely', () => {
+    const editor = setup([block('abcd')])
+    Transforms.select(editor, { path: [0, 0], offset: 2 })
+    editor.insertBreak()
+    remote(editor, () =>
+      Transforms.splitNodes(editor, { at: { path: [1, 0], offset: 1 } })
+    )
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['abc', 'd'])
   })
 })

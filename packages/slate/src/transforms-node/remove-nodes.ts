@@ -1,7 +1,7 @@
 import { NodeTransforms } from '../interfaces/transforms/node'
 import { Editor } from '../interfaces/editor'
 import { matchPath } from '../utils/match-path'
-import { Location, Node } from '../interfaces'
+import { Location, Node, PathRef } from '../interfaces'
 
 /** @ignore */
 export const removeNodes: NodeTransforms['removeNodes'] = (
@@ -26,15 +26,21 @@ export const removeNodes: NodeTransforms['removeNodes'] = (
       at = Editor.unhangRange(editor, at, { voids })
     }
 
-    const depths = Editor.nodes(editor, { at, match, mode, voids })
-    const pathRefs = Array.from(depths, ([, p]) => Editor.pathRef(editor, p))
-
-    for (const pathRef of pathRefs) {
-      const path = pathRef.unref()!
-
-      if (path) {
-        const [node] = Editor.node(editor, path)
-        editor.apply({ type: 'remove_node', path, node })
+    const pathRefs: PathRef[] = []
+    try {
+      for (const [, path] of Editor.nodes(editor, { at, match, mode, voids })) {
+        pathRefs.push(Editor.pathRef(editor, path))
+      }
+      for (const pathRef of pathRefs) {
+        const path = pathRef.unref()
+        if (path) {
+          const [node] = Editor.node(editor, path)
+          editor.apply({ type: 'remove_node', path, node })
+        }
+      }
+    } finally {
+      for (const ref of pathRefs) {
+        if (ref.current) ref.unref()
       }
     }
   })
