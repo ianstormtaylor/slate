@@ -23,6 +23,7 @@ const isOnlyChildChain = (
   )
 }
 
+/** @ignore */
 export const mergeNodes: NodeTransforms['mergeNodes'] = (
   editor,
   options = {}

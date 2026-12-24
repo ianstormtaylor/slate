@@ -104,7 +104,7 @@ editor.normalizeNode = (entry, options) => {
 
 Whenever you override behaviors, be sure to call the existing functions as a fallback mechanism for the default behavior. Unless you really do want to completely remove the default behaviors \(which is rarely a good idea\).
 
-> 🤖 For more info, check out the [Editor Instance Methods to Override API Reference](../api/nodes/editor.md#schema-specific-instance-methods-to-override)
+> 🤖 For more info, check out the [BaseEditor API Reference](../api/slate/interfaces/BaseEditor.md)
 
 ## Helper Functions
 
@@ -132,7 +132,7 @@ for (const point of Editor.positions(editor)) {
 }
 ```
 
-> 🤖 For more info, check out the [Editor Static Methods API Reference](../api/nodes/editor.md#static-methods)
+> 🤖 For more info, check out the [EditorInterface API Reference](../api/slate/interfaces/EditorInterface.md)
 
 ## Insertion at inline and mark edges
 

@@ -12,6 +12,7 @@ import { Location, PathRef } from '../interfaces'
 import { getInsertionPoint } from '../utils/get-insertion-point'
 import { deleteRangeForInsertion } from '../utils/delete-range-for-insertion'
 
+/** @ignore */
 export const insertFragment: TextTransforms['insertFragment'] = (
   editor,
   fragment,

@@ -38,7 +38,7 @@ for (const nodeEntry of imageElements) {
 }
 ```
 
-> 🤖 Check out the [Transforms](../api/transforms.md) reference for a full list of Slate's transforms.
+> 🤖 Check out the [Transforms](../api/slate/interfaces/TransformsInterface.md) reference for a full list of Slate's transforms.
 
 ## Selection Transforms
 
@@ -63,7 +63,7 @@ Transforms.move(editor, {
 })
 ```
 
-> 🤖 For more info, check out the [Selection Transforms API Reference](../api/transforms.md#selection-transforms)
+> 🤖 For more info, check out the [Selection Transforms API Reference](../api/slate/interfaces/TransformsInterface.md#selection-transforms)
 
 ## Text Transforms
 
@@ -86,7 +86,7 @@ Transforms.delete(editor, {
 })
 ```
 
-> 🤖 For more info, check out the [Text Transforms API Reference](../api/transforms.md#text-transforms)
+> 🤖 For more info, check out the [Text Transforms API Reference](../api/slate/interfaces/TransformsInterface.md#text-transforms)
 
 ## Node Transforms
 
@@ -113,7 +113,7 @@ Transforms.moveNodes(editor, {
 })
 ```
 
-> 🤖 For more info, check out the [Node Transforms API Reference](../api/transforms.md#node-transforms)
+> 🤖 For more info, check out the [Node Transforms API Reference](../api/slate/interfaces/TransformsInterface.md#node-transforms)
 
 ## The `at` Option
 
@@ -233,5 +233,5 @@ The `match` function can examine the children of a node, in `node.children`, or 
 
 ## Transforms and Normalization
 
-Sequences of Transforms may need to be wrapped in [`Editor.withoutNormalizing`](../api/nodes/editor.md#editorwithoutnormalizingeditor-editor-fn---void--void) if the node tree should _not_ be normalized between Transforms.
+Sequences of Transforms may need to be wrapped in [`Editor.withoutNormalizing`](../api/slate/interfaces/BaseEditor.md#withoutNormalizing) if the node tree should _not_ be normalized between Transforms.
 See [Normalization - Implications for Other Code](./11-normalizing.md#implications-for-other-code);

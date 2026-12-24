@@ -22,6 +22,7 @@ const getUnsetKeys = (props: object) => {
   return keys
 }
 
+/** @ignore */
 export const setNodes: NodeTransforms['setNodes'] = (
   editor,
   props,

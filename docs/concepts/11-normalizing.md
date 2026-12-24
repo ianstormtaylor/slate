@@ -226,7 +226,7 @@ In this case you'd either want to unwrap the link, removing it entirely. _Or_ ex
 
 ## Implications for Other Code
 
-Sequences of Transforms may need to be wrapped in [`Editor.withoutNormalizing`](../api/nodes/editor.md#editorwithoutnormalizingeditor-editor-fn---void--void) if the node tree should _not_ be normalized between Transforms.
+Sequences of Transforms may need to be wrapped in [`Editor.withoutNormalizing`](../api/slate/interfaces/BaseEditor.md#withoutNormalizing) if the node tree should _not_ be normalized between Transforms.
 This is frequently the case when you `unwrapNodes` followed by `wrapNodes`.
 For example, you might write a function to change the type of a block as follows:
 
