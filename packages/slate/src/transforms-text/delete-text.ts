@@ -6,6 +6,7 @@ import { Path } from '../interfaces/path'
 import { Transforms } from '../interfaces/transforms'
 import { Node, NodeEntry } from '../interfaces/node'
 import { Location, PathRef, PointRef } from '../interfaces'
+import { refillEmptyEditor } from '../utils/refill-empty-editor'
 
 const findEmptyBlockNextToVoid = (
   editor: Editor,
@@ -236,11 +237,7 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       }
 
       if (editor.children.length === 0 && options.at == null) {
-        Transforms.insertNodes(
-          editor,
-          { children: [{ text: '' }] },
-          { at: [0], select: true }
-        )
+        refillEmptyEditor(editor)
         return
       }
 
@@ -429,8 +426,12 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       endRef?.unref()
     }
 
-    if (options.at == null && point) {
-      Transforms.select(editor, point)
+    if (options.at == null) {
+      if (point) {
+        Transforms.select(editor, point)
+      } else {
+        refillEmptyEditor(editor)
+      }
     }
   })
 }
