@@ -157,7 +157,14 @@ export const wrapNodes: NodeTransforms['wrapNodes'] = (
 
     for (const [, rootPath] of roots) {
       const rootRange = Editor.range(editor, rootPath)
-      const a = Location.isRange(at) ? Range.intersection(at, rootRange) : at
+      let a: Location | null = at
+
+      if (Location.isRange(at)) {
+        a = Range.intersection(at, rootRange)
+      } else if (Location.isPath(at) && Path.isAncestor(at, rootPath)) {
+        // The path holds several roots, so only look inside the current one.
+        a = rootPath
+      }
 
       if (!a) {
         continue
