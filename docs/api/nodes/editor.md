@@ -292,7 +292,7 @@ Options: `{unit?: 'character' | 'word' | 'line' | 'block'}`
 
 Delete the content in the current selection.
 
-A hanging selection from the start of a block to the start of a following sibling removes the fully selected blocks, preserving the following block. Inside an element identified by `editor.isIsolated`, deletion continues to unhang the selection and retain the block structure. Custom `deleteFragment` overrides still control deletion.
+A hanging selection from the start of a block to the start of a following sibling removes the fully selected blocks, preserving the following block. Inside an element identified by `editor.isIsolated`, deletion continues to unhang the selection and retain the block structure. A selection that ends in a void is never treated as hanging, so the void and everything selected before it are deleted. Custom `deleteFragment` overrides still control deletion.
 
 #### `Editor.insertBreak(editor: Editor) => void`
 
