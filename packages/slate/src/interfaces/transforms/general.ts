@@ -39,21 +39,23 @@ export const NON_SETTABLE_SELECTION_PROPERTIES = Object.getOwnPropertyNames(
   Object.prototype
 )
 
-/**
- * Find the closest text node before or after the node at a path.
- */
 const findAdjacentText = (
   root: Ancestor,
   path: Path,
   reverse: boolean
 ): NodeEntry<Text> | undefined => {
-  for (const entry of Node.texts(root, {
-    from: Node.has(root, path) ? path : Path.parent(path),
-    reverse,
-    pass: ([, p]) => Path.equals(p, path),
-  })) {
-    if (Path.compare(entry[1], path) === (reverse ? -1 : 1)) {
-      return entry
+  const step = reverse ? -1 : 1
+
+  for (let depth = path.length - 1; depth >= 0; depth--) {
+    const parentPath = path.slice(0, depth)
+    const { children } = Node.get(root, parentPath) as Ancestor
+    let index = Math.min(path[depth], children.length) + step
+
+    for (; index >= 0 && index < children.length; index += step) {
+      const [entry] = Node.texts(children[index], { reverse })
+      if (entry) {
+        return [entry[0], [...parentPath, index, ...entry[1]]]
+      }
     }
   }
 }
