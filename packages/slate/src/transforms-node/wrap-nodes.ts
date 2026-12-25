@@ -6,6 +6,9 @@ import { Range } from '../interfaces/range'
 import { Transforms } from '../interfaces/transforms'
 import { Location, Node, Point } from '../interfaces'
 
+const isInlineOrText = (editor: Editor, node: Node) =>
+  (Node.isElement(node) && Editor.isInline(editor, node)) || Node.isText(node)
+
 export const wrapNodes: NodeTransforms['wrapNodes'] = (
   editor,
   element,
@@ -32,8 +35,7 @@ export const wrapNodes: NodeTransforms['wrapNodes'] = (
       if (Location.isPath(at)) {
         match = matchPath(editor, at)
       } else if (editor.isInline(element)) {
-        match = n =>
-          (Node.isElement(n) && Editor.isInline(editor, n)) || Node.isText(n)
+        match = n => isInlineOrText(editor, n)
       } else {
         match = n => Node.isElement(n) && Editor.isBlock(editor, n)
       }
@@ -158,12 +160,16 @@ export const wrapNodes: NodeTransforms['wrapNodes'] = (
     for (const [, rootPath] of roots) {
       const rootRange = Editor.range(editor, rootPath)
       let a: Location | null = at
+      let rootMatch = match
 
       if (Location.isRange(at)) {
         a = Range.intersection(at, rootRange)
       } else if (Location.isPath(at) && Path.isAncestor(at, rootPath)) {
-        // The path holds several roots, so only look inside the current one.
         a = rootPath
+
+        if (options.match == null) {
+          rootMatch = n => isInlineOrText(editor, n)
+        }
       }
 
       if (!a) {
@@ -183,7 +189,7 @@ export const wrapNodes: NodeTransforms['wrapNodes'] = (
       }
 
       const matches = Array.from(
-        Editor.nodes(editor, { at: a, match, mode, voids })
+        Editor.nodes(editor, { at: a, match: rootMatch, mode, voids })
       )
 
       if (matches.length > 0) {

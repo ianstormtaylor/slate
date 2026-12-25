@@ -6,13 +6,20 @@ const link = (...children: Descendant[]) => ({ url: 'url', children })
 const linked = (text: string) =>
   block({ text: '' }, link({ text }), { text: '' })
 
-const wrapText = (children: Descendant[], at: Path) => {
+const wrap = (
+  children: Descendant[],
+  at: Path,
+  match?: (node: Node) => boolean
+) => {
   const editor = createEditor()
   editor.isInline = node => 'url' in node
   editor.children = children
-  Transforms.wrapNodes(editor, link(), { at, match: Node.isText })
+  Transforms.wrapNodes(editor, link(), { at, match })
   return editor.children
 }
+
+const wrapText = (children: Descendant[], at: Path) =>
+  wrap(children, at, Node.isText)
 
 describe('wrapping an inline at a path that contains several blocks', () => {
   it('wraps the matches of each block on their own', () => {
@@ -50,5 +57,33 @@ describe('wrapping an inline at a path that contains several blocks', () => {
       wrapText([block({ text: 'one' }, { text: 'two', bold: true })], [0, 1]),
       [block({ text: 'one' }, link({ text: 'two', bold: true }), { text: '' })]
     )
+  })
+
+  it('wraps a match in one of the blocks only once', () => {
+    assert.deepStrictEqual(
+      wrap(
+        [block({ text: 'one' }), block({ text: 'two', bold: true })],
+        [],
+        n => Node.isText(n) && 'bold' in n
+      ),
+      [
+        block({ text: 'one' }),
+        block({ text: '' }, link({ text: 'two', bold: true }), { text: '' }),
+      ]
+    )
+  })
+
+  it('wraps the text of each block without a match', () => {
+    const quote = () => block(block({ text: 'one' }), block({ text: 'two' }))
+    const wrapped = block(linked('one'), linked('two'))
+
+    assert.deepStrictEqual(wrap([quote()], [0]), [wrapped])
+    assert.deepStrictEqual(wrap([quote()], []), [wrapped])
+  })
+
+  it('wraps the text of a single nested block without a match', () => {
+    assert.deepStrictEqual(wrap([block(block({ text: 'one' }))], [0]), [
+      block(linked('one')),
+    ])
   })
 })
