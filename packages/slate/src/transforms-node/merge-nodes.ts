@@ -63,7 +63,15 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
           endVoid && editor.isInline(endVoid[0])
             ? Editor.after(editor, endVoid[1])
             : undefined
-        const pointRef = Editor.pointRef(editor, afterVoid ?? end)
+        const endBlock =
+          endVoid &&
+          Editor.above(editor, {
+            at: endVoid[1],
+            match: n => Node.isElement(n) && Editor.isBlock(editor, n),
+          })
+        const isInEndBlock =
+          afterVoid && endBlock && Path.isAncestor(endBlock[1], afterVoid.path)
+        const pointRef = Editor.pointRef(editor, isInEndBlock ? afterVoid : end)
         try {
           Transforms.delete(editor, { at })
           const point = pointRef.current

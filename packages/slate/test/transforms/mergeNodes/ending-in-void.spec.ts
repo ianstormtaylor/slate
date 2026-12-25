@@ -66,6 +66,23 @@ for (const backward of [false, true]) {
       const point = { path: [0, 0], offset: 4 }
       assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
     })
+
+    it('leaves the next block apart when no text follows an inline void', () => {
+      const editor = createVoidEditor([
+        block({ text: 'one' }),
+        block({ text: 'two' }, mention),
+        block({ text: 'next' }),
+      ])
+      select(editor, [1, 0], 1)
+      Transforms.mergeNodes(editor)
+      assert.deepStrictEqual(editor.children, [
+        block({ text: 'one' }),
+        block({ text: 't' }),
+        block({ text: 'next' }),
+      ])
+      const point = { path: [1, 0], offset: 1 }
+      assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+    })
   })
 }
 
