@@ -59,7 +59,6 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
       } else {
         const [, end] = Range.edges(at)
         const endVoid = Editor.void(editor, { at: end, mode: 'highest' })
-        // The delete removes the void at the end, so merge the text after it.
         const afterVoid =
           endVoid && editor.isInline(endVoid[0])
             ? Editor.after(editor, endVoid[1])
