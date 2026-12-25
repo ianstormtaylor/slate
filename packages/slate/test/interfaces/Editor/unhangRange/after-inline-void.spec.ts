@@ -87,3 +87,41 @@ describe('a range that ends in the last of several inline voids', () => {
     }
   }
 })
+
+describe('a range that ends at the start of an inline void, with voids', () => {
+  const mention = () => ({ type: 'mention', children: [{ text: '' }] }) as any
+
+  for (const backward of [false, true]) {
+    it(`keeps the void before it with backward=${backward}`, () => {
+      const editor = createEditor()
+      editor.isInline = element => 'type' in element
+      editor.isVoid = element => 'type' in element
+      editor.children = [
+        {
+          children: [
+            { text: 'one ' },
+            mention(),
+            { text: '' },
+            mention(),
+            { text: ' end' },
+          ],
+        },
+      ]
+      const start = Editor.start(editor, [])
+      const end = Editor.start(editor, [0, 3])
+      const range = Editor.unhangRange(
+        editor,
+        {
+          anchor: backward ? end : start,
+          focus: backward ? start : end,
+        },
+        { voids: true }
+      )
+      assert.deepStrictEqual(Range.edges(range), [
+        start,
+        { path: [0, 2], offset: 0 },
+      ])
+      assert.strictEqual(Range.isBackward(range), backward)
+    })
+  }
+})
