@@ -51,9 +51,13 @@ describe('a range that ends at the start of an inline after an inline void', () 
 describe('a range that ends in the last of several inline voids', () => {
   const mention = () => ({ type: 'mention', children: [{ text: '' }] }) as any
 
-  for (const [name, run] of [
-    ['delete', (editor: Editor) => Transforms.delete(editor)],
-    ['insertBreak', (editor: Editor) => Editor.insertBreak(editor)],
+  for (const [name, run, blocksBefore] of [
+    ['delete', (editor: Editor) => Transforms.delete(editor), []],
+    [
+      'insertBreak',
+      (editor: Editor) => Editor.insertBreak(editor),
+      [{ children: [{ text: '' }] }],
+    ],
   ] as const) {
     for (const backward of [false, true]) {
       it(`${name} removes every void with backward=${backward}`, () => {
@@ -81,6 +85,7 @@ describe('a range that ends in the last of several inline voids', () => {
         })
         run(editor)
         assert.deepStrictEqual(editor.children, [
+          ...blocksBefore,
           { children: [{ text: ' end' }] },
         ])
       })
