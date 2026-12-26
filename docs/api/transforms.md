@@ -102,7 +102,7 @@ Options supported: `NodeOptions & {hanging?: boolean}`
 
 #### `Transforms.mergeNodes(editor: Editor, options?)`
 
-Merge a node at the specified location with the previous node at the same depth. If no location is specified, use the selection. Resulting empty container nodes are removed.
+Merge a node at the specified location with the previous node at the same depth. If no location is specified, use the selection. Resulting empty container nodes are removed. This includes containers emptied when the start of a range covers their last child, such as a block image inside a quote.
 
 Merging elements throws if both have children and one contains blocks while the other contains text or inline nodes, unless `shouldMergeNodesRemovePrevNode` removes the previous node instead. The error names both paths and is raised before moving or removing the merge targets. An expanded `at` range can be deleted before this check.
 
