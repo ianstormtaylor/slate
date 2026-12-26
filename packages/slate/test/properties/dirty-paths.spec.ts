@@ -1,6 +1,6 @@
 import assert from 'assert'
 import * as fc from 'fast-check'
-import { Descendant, Editor, Operation, Path } from 'slate'
+import { Descendant, Editor, Operation, Path, Transforms } from 'slate'
 import { settings } from './checks'
 import { Command, command, create, document, operationFor } from './generators'
 
@@ -82,6 +82,38 @@ const assertSameDirtyPaths = (
 }
 
 describe('dirty paths', () => {
+  it('keeps the dirty paths of a long batch when it inserts many nodes at once', () => {
+    const block = (text: string): Descendant => ({
+      type: 'paragraph',
+      children: [{ text }],
+    })
+    const editor = create([block('one')])
+    const operations: Operation[] = []
+    const { apply, shouldNormalize } = editor
+    let seen: Path[] | undefined
+    editor.apply = operation => {
+      operations.push(operation)
+      apply(operation)
+    }
+    editor.shouldNormalize = options => {
+      seen ??= options.dirtyPaths.map(path => [...path])
+      return shouldNormalize(options)
+    }
+
+    Editor.withoutNormalizing(editor, () => {
+      for (let i = 0; i < 40; i++) {
+        Transforms.insertNodes(editor, block(`${i}`), { at: [0] })
+      }
+      Transforms.insertNodes(
+        editor,
+        Array.from({ length: 20 }, (_, i) => block(`many ${i}`)),
+        { at: [5] }
+      )
+    })
+
+    assert.deepStrictEqual(seen, expectedDirtyPaths(editor, operations))
+  })
+
   it('keeps the same dirty paths, in the same order, across a batch', () => {
     fc.assert(
       fc.property(

@@ -55,7 +55,7 @@ export function updateDirtyPaths(
       ? (DIRTY_PATH_TRANSFORMS.get(editor) || 0) + operations.length
       : 0
 
-  if (transforms > LIST_TRANSFORM_LIMIT) {
+  if (!tree && transforms > LIST_TRANSFORM_LIMIT) {
     tree = createDirtyPathTree(dirtyPaths)
     setPendingDirtyPaths(editor, [])
     DIRTY_PATH_TREES.set(editor, tree)
