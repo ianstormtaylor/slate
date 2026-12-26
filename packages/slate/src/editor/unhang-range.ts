@@ -29,6 +29,7 @@ export const unhangRange: EditorInterface['unhangRange'] = (
   const blockPath = endBlock ? endBlock[1] : []
   const first = Editor.start(editor, start)
   const before = { anchor: first, focus: end }
+  const endsInVoid = !voids && !!Editor.void(editor, { at: end })
   let skip = true
 
   for (const [node, path] of Editor.nodes(editor, {
@@ -42,7 +43,14 @@ export const unhangRange: EditorInterface['unhangRange'] = (
       continue
     }
 
-    if (node.text !== '' || Path.isBefore(path, blockPath)) {
+    const previous =
+      !endsInVoid &&
+      Path.hasPrevious(path) &&
+      Node.get(editor, Path.previous(path))
+    const isAfterVoid =
+      previous && Node.isElement(previous) && Editor.isVoid(editor, previous)
+
+    if (node.text !== '' || Path.isBefore(path, blockPath) || isAfterVoid) {
       const point = { ...end, path, offset: node.text.length }
       return Range.isBackward(range)
         ? { ...range, anchor: point }
