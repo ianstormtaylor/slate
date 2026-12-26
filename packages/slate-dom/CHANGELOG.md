@@ -1,5 +1,11 @@
 # slate-dom
 
+## 0.148.3
+
+### Patch Changes
+
+- [#6455](https://github.com/ianstormtaylor/slate/pull/6455) [`acb2bbf`](https://github.com/ianstormtaylor/slate/commit/acb2bbf93bb6b7278dfead4d1e0da6e6ad2dfd1d) Thanks [@baggelisp](https://github.com/baggelisp)! - Copy each list item as its own line in plain text, instead of joining the items into one line.
+
 ## 0.148.2
 
 ### Patch Changes
