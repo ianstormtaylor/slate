@@ -31,25 +31,26 @@ export function updateDirtyPaths(
   }
 
   if (transform) {
-    const oldDirtyPaths = dirtyPaths
-    dirtyPaths = []
+    const transformed: Path[] = []
+    let hasChanged = false
 
-    if (distinct) {
+    for (const path of dirtyPaths) {
+      const newPath = transform(path)
+      hasChanged ||= newPath !== path
+
+      if (newPath) {
+        transformed.push(newPath)
+      }
+    }
+
+    dirtyPaths = transformed
+
+    if (hasChanged && distinct) {
       dirtyPathKeys = undefined
-
-      for (const path of oldDirtyPaths) {
-        const newPath = transform(path)
-
-        if (newPath) {
-          dirtyPaths.push(newPath)
-        }
-      }
-    } else {
+    } else if (hasChanged) {
+      dirtyPaths = []
       dirtyPathKeys = new Set()
-
-      for (const path of oldDirtyPaths) {
-        add(transform(path))
-      }
+      transformed.forEach(add)
     }
   }
 
