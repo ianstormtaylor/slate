@@ -1,5 +1,23 @@
 # slate
 
+## 0.148.4
+
+### Patch Changes
+
+- [#6469](https://github.com/ianstormtaylor/slate/pull/6469) [`08705e4`](https://github.com/ianstormtaylor/slate/commit/08705e4ea4163adb6ddc8c1d18a3929cb07181d5) Thanks [@Bembaby](https://github.com/Bembaby)! - Fix `Transforms.mergeNodes` throwing "Cannot use 'in' operator to search for 'anchor' in null" when the selection ends in a void. Text after a selected inline void is now merged. When a block void at the end is removed there is nothing to merge, so only the selection is deleted, and an editor that would be left without children gets an empty block.
+
+- [#6465](https://github.com/ianstormtaylor/slate/pull/6465) [`fe1959e`](https://github.com/ianstormtaylor/slate/commit/fe1959e91975a856b36d663696811ca8d44990df) Thanks [@DaniilPak](https://github.com/DaniilPak)! - Delete the whole selection in `Transforms.delete` and `Editor.insertBreak` when it starts at the beginning of a block and ends in a void, such as a mention. The text before the void, and the void itself, were left behind. `Editor.insertBreak` now also inserts the break when the selection ends in an inline void. When the selection ends in a block void, `Editor.insertBreak` now leaves the caret at the start of the selection instead of leaving the selection expanded.
+
+- [#6466](https://github.com/ianstormtaylor/slate/pull/6466) [`f8cfad6`](https://github.com/ianstormtaylor/slate/commit/f8cfad6bd35c7dd83bc2a86b339e97983a75fa84) Thanks [@Ciastekbatak](https://github.com/Ciastekbatak)! - Render a text with many decorations faster, such as search highlights in a long paragraph or syntax tokens in a code block. Splitting the text into leaves no longer walks every leaf for each decoration.
+
+- [#6467](https://github.com/ianstormtaylor/slate/pull/6467) [`6bbc226`](https://github.com/ianstormtaylor/slate/commit/6bbc2263560d636ad193e15b11782821936be5d9) Thanks [@Ciastekbatak](https://github.com/Ciastekbatak)! - Make large batches of inserts, removals, splits, merges and moves much faster, such as undoing the deletion of a whole document. The time spent tracking the changed nodes no longer grows with the square of the batch size.
+
+- [#6470](https://github.com/ianstormtaylor/slate/pull/6470) [`7afd5e4`](https://github.com/ianstormtaylor/slate/commit/7afd5e4b34c095afe72888b56a61865ad1340261) Thanks [@chinmayajha](https://github.com/chinmayajha)! - Make operations on many nodes faster, such as adding a mark to a long selection or inserting nodes in a loop inside `Editor.withoutNormalizing`. Dirty paths that an operation does not move are no longer copied and indexed again.
+
+- [#6462](https://github.com/ianstormtaylor/slate/pull/6462) [`0707fba`](https://github.com/ianstormtaylor/slate/commit/0707fba8f5401724ac1f9234a5586c4c7815f8e6) Thanks [@PaRth0566](https://github.com/PaRth0566)! - Keep an inline void at the end of a range when the range ends at the start of another inline, such as a selection from the start of a block over a mention up to a link. `Editor.unhangRange` moved the end back over the void, so deleting the selection left it in place.
+
+- [#6468](https://github.com/ianstormtaylor/slate/pull/6468) [`5684153`](https://github.com/ianstormtaylor/slate/commit/5684153bd9f3dfdd5b1f049025b559c63a917f5e) Thanks [@Bembaby](https://github.com/Bembaby)! - Wrap the matches of each block on their own when `wrapNodes` gets an inline element and the path of a node that contains blocks, instead of throwing or nesting the wrappers. Without a `match`, the text and inlines of each block are wrapped, as with a range.
+
 ## 0.148.3
 
 ### Patch Changes
