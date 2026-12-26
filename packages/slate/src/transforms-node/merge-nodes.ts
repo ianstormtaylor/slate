@@ -8,6 +8,7 @@ import { Text } from '../interfaces/text'
 import { Scrubber } from '../interfaces/scrubber'
 import { Node } from '../interfaces/node'
 import { Location } from '../interfaces'
+import { refillEmptyEditor } from '../utils/refill-empty-editor'
 
 const isOnlyChildChain = (
   editor: Editor,
@@ -57,10 +58,31 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
         at = at.anchor
       } else {
         const [, end] = Range.edges(at)
-        const pointRef = Editor.pointRef(editor, end)
+        const endVoid = Editor.void(editor, { at: end, mode: 'highest' })
+        const afterVoid =
+          endVoid && editor.isInline(endVoid[0])
+            ? Editor.after(editor, endVoid[1])
+            : undefined
+        const endBlock =
+          endVoid &&
+          Editor.above(editor, {
+            at: endVoid[1],
+            match: n => Node.isElement(n) && Editor.isBlock(editor, n),
+          })
+        const isInEndBlock =
+          afterVoid && endBlock && Path.isAncestor(endBlock[1], afterVoid.path)
+        const pointRef = Editor.pointRef(editor, isInEndBlock ? afterVoid : end)
         try {
           Transforms.delete(editor, { at })
-          at = pointRef.current!
+          const point = pointRef.current
+          if (!point) {
+            if (options.at == null) {
+              refillEmptyEditor(editor)
+              Transforms.collapse(editor, { edge: 'start' })
+            }
+            return
+          }
+          at = point
         } finally {
           pointRef.unref()
         }

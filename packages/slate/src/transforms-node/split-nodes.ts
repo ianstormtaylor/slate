@@ -17,7 +17,20 @@ const deleteRange = (editor: Editor, range: Range): Point | null => {
     return range.anchor
   } else {
     const [, end] = Range.edges(range)
-    const pointRef = Editor.pointRef(editor, end)
+    const endVoid = Editor.void(editor, { at: end, mode: 'highest' })
+    const afterVoid =
+      endVoid && editor.isInline(endVoid[0])
+        ? Editor.after(editor, endVoid[1])
+        : undefined
+    const endBlock =
+      endVoid &&
+      Editor.above(editor, {
+        at: endVoid[1],
+        match: n => Node.isElement(n) && Editor.isBlock(editor, n),
+      })
+    const isInEndBlock =
+      afterVoid && endBlock && Path.isAncestor(endBlock[1], afterVoid.path)
+    const pointRef = Editor.pointRef(editor, isInEndBlock ? afterVoid : end)
     try {
       Transforms.delete(editor, { at: range })
       return pointRef.current
@@ -50,7 +63,10 @@ export const splitNodes: NodeTransforms['splitNodes'] = (
     if (Location.isRange(at)) {
       at = deleteRange(editor, at)
       if (!at) {
-        if (options.at == null) refillEmptyEditor(editor)
+        if (options.at == null) {
+          refillEmptyEditor(editor)
+          Transforms.collapse(editor, { edge: 'start' })
+        }
         return
       }
     }

@@ -6,7 +6,8 @@ import {
 } from '../utils/weak-maps'
 import { Path } from '../interfaces/path'
 import { Editor } from '../interfaces/editor'
-import { Operation } from '../interfaces/operation'
+import { NodeOperation } from '../interfaces/operation'
+import { canMovePath } from './can-move-path'
 import {
   addDirtyPath,
   createDirtyPathTree,
@@ -40,12 +41,12 @@ export const getPendingDirtyPaths = (editor: Editor): Path[] => {
  * update editor dirty paths
  *
  * @param newDirtyPaths: Path[]; new dirty paths
- * @param operations: Operation[]; operations that transform existing dirty paths
+ * @param operations: NodeOperation[]; operations that transform existing dirty paths
  */
 export function updateDirtyPaths(
   editor: Editor,
   newDirtyPaths: Path[],
-  operations: Operation[] = []
+  operations: NodeOperation[] = []
 ) {
   let dirtyPaths = DIRTY_PATHS.get(editor) || []
   let dirtyPathKeys = DIRTY_PATH_KEYS.get(editor)
@@ -82,28 +83,29 @@ export function updateDirtyPaths(
     DIRTY_PATH_TRANSFORMS.set(editor, transforms)
     const transform = (path: Path) =>
       operations.reduce<Path | null>(
-        (p, op) => p && Path.transform(p, op),
+        (p, op) => (p && canMovePath(op, p) ? Path.transform(p, op) : p),
         path
       )
-    const oldDirtyPaths = dirtyPaths
-    dirtyPaths = []
+    const transformed: Path[] = []
+    let hasChanged = false
 
-    if (operations.every(({ type }) => type !== 'merge_node')) {
+    for (const path of dirtyPaths) {
+      const newPath = transform(path)
+      hasChanged ||= newPath !== path
+
+      if (newPath) {
+        transformed.push(newPath)
+      }
+    }
+
+    dirtyPaths = transformed
+
+    if (hasChanged && operations.every(({ type }) => type !== 'merge_node')) {
       dirtyPathKeys = undefined
-
-      for (const path of oldDirtyPaths) {
-        const newPath = transform(path)
-
-        if (newPath) {
-          dirtyPaths.push(newPath)
-        }
-      }
-    } else {
+    } else if (hasChanged) {
+      dirtyPaths = []
       dirtyPathKeys = new Set()
-
-      for (const path of oldDirtyPaths) {
-        add(transform(path))
-      }
+      transformed.forEach(add)
     }
   }
 

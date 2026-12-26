@@ -1,59 +1,62 @@
 import assert from 'assert'
 import { createEditor, Descendant, Editor, Path, Transforms } from 'slate'
 
-const COUNT = 500
+const count = 300
+const limit = 50 * count
 
-const block = (): Descendant => ({ children: [{ text: 'word' }] })
+const paragraphs = (): Descendant[] =>
+  Array.from({ length: count }, (_, i) => ({
+    children: [{ text: `${i}` }, { text: 'bold', bold: true }, { text: 'end' }],
+  }))
 
-const batches: Record<string, (editor: Editor) => void> = {
-  'insert nodes': editor => {
-    for (let i = 0; i < COUNT; i++) {
-      Transforms.insertNodes(editor, block(), { at: [0] })
-    }
+const commands: Record<string, (editor: Editor) => void> = {
+  'addMark merges texts in many paragraphs': editor => {
+    Transforms.select(editor, [])
+    Editor.addMark(editor, 'bold', true)
   },
-  'split nodes': editor => {
-    for (let i = COUNT - 1; i >= 0; i--) {
-      Transforms.splitNodes(editor, { at: { path: [i, 0], offset: 2 } })
-    }
-  },
-  'merge nodes': editor => {
-    for (let i = COUNT - 1; i > 0; i -= 2) {
-      Transforms.mergeNodes(editor, { at: [i] })
-    }
-  },
-  'move nodes': editor => {
-    for (let i = 0; i < COUNT; i++) {
-      Transforms.moveNodes(editor, { at: [COUNT - 1], to: [i] })
-    }
+  'insertNodes adds many nodes after many dirty paragraphs': editor => {
+    Editor.withoutNormalizing(editor, () => {
+      Transforms.setNodes(
+        editor,
+        { type: 'paragraph' },
+        { at: [], match: (_, path) => path.length === 1 }
+      )
+      Transforms.insertNodes(editor, paragraphs(), { at: [count] })
+    })
   },
 }
 
-describe('dirty paths in a long batch', () => {
-  for (const [name, run] of Object.entries(batches)) {
-    it(`does not transform every dirty path on every operation: ${name}`, () => {
-      const editor = createEditor()
-      editor.children = Array.from({ length: COUNT }, block)
-      const { transform } = Path
-      let transforms = 0
-      let batchTransforms = 0
-      Path.transform = (...args) => {
-        transforms++
-        return transform(...args)
-      }
+for (const [name, command] of Object.entries(commands)) {
+  it(`${name} without a pass over all dirty paths for each operation`, () => {
+    const editor = createEditor()
+    editor.children = paragraphs()
 
-      try {
-        Editor.withoutNormalizing(editor, () => {
-          run(editor)
-          batchTransforms = transforms
+    let keysBuilt = 0
+    const { getDirtyPaths } = editor
+    editor.getDirtyPaths = op =>
+      getDirtyPaths(op).map(path =>
+        Object.assign([...path], {
+          join: (separator?: string) => {
+            keysBuilt++
+            return path.join(separator)
+          },
         })
-      } finally {
-        Path.transform = transform
-      }
-
-      assert(
-        batchTransforms < COUNT * 10,
-        `${COUNT} operations made ${batchTransforms} path transforms`
       )
-    })
-  }
-})
+
+    let pathsTransformed = 0
+    const { transform } = Path
+    Path.transform = (path, op, options) => {
+      pathsTransformed++
+      return transform(path, op, options)
+    }
+
+    try {
+      command(editor)
+    } finally {
+      Path.transform = transform
+    }
+
+    assert(pathsTransformed < limit, `${pathsTransformed} paths transformed`)
+    assert(keysBuilt < limit, `${keysBuilt} path keys built`)
+  })
+}

@@ -77,6 +77,23 @@ export interface TextInterface {
 
 const omitText = ({ text, ...rest }: Text) => rest
 
+const findLeafIndex = (leafEnds: number[], offset: number) => {
+  let low = 0
+  let high = leafEnds.length
+
+  while (low < high) {
+    const middle = (low + high) >> 1
+
+    if (leafEnds[middle] < offset) {
+      low = middle + 1
+    } else {
+      high = middle
+    }
+  }
+
+  return low
+}
+
 // eslint-disable-next-line no-redeclare
 export const Text: TextInterface = {
   equals(text: Text, another: Text, options: TextEqualsOptions = {}): boolean {
@@ -131,28 +148,37 @@ export const Text: TextInterface = {
     node: Text,
     decorations: DecoratedRange[]
   ): { leaf: Text; position?: LeafPosition }[] {
-    let leaves: { leaf: Text; position?: LeafPosition }[] = [
+    const leaves: { leaf: Text; position?: LeafPosition }[] = [
       { leaf: { ...node } },
     ]
+    let leafEnds: number[] | undefined
 
     for (const dec of decorations) {
       const { anchor, focus, merge: mergeDecoration, ...rest } = dec
       const [start, end] = Range.edges(dec)
-      const next = []
-      let leafEnd = 0
       const decorationStart = start.offset
       const decorationEnd = end.offset
       const merge = mergeDecoration ?? Object.assign
 
-      for (const { leaf } of leaves) {
-        const { length } = leaf.text
+      if (!leafEnds) {
+        leafEnds = []
+        for (let i = 0, offset = 0; i < leaves.length; i++) {
+          offset += leaves[i].leaf.text.length
+          leafEnds.push(offset)
+        }
+      }
+
+      let index = findLeafIndex(leafEnds, decorationStart)
+      let leafEnd = index === 0 ? 0 : leafEnds[index - 1]
+
+      for (; index < leaves.length && !(leafEnd > decorationEnd); index++) {
+        const { leaf } = leaves[index]
         const leafStart = leafEnd
-        leafEnd += length
+        leafEnd += leaf.text.length
 
         // If the range encompasses the entire leaf, add the range.
         if (decorationStart <= leafStart && leafEnd <= decorationEnd) {
           merge(leaf, rest)
-          next.push({ leaf })
           continue
         }
 
@@ -164,7 +190,6 @@ export const Text: TextInterface = {
           decorationEnd < leafStart ||
           (decorationEnd === leafStart && leafStart !== 0)
         ) {
-          next.push({ leaf })
           continue
         }
 
@@ -190,17 +215,23 @@ export const Text: TextInterface = {
         merge(middle, rest)
 
         if (before) {
-          next.push(before)
+          leaves.splice(index, 0, before)
+          leafEnds.splice(index, 0, leafStart + before.leaf.text.length)
+          index++
         }
 
-        next.push({ leaf: middle })
+        leaves[index] = { leaf: middle }
 
         if (after) {
-          next.push(after)
+          leaves.splice(index + 1, 0, after)
+          leafEnds.splice(index, 0, leafEnd - after.leaf.text.length)
+          index++
         }
       }
 
-      leaves = next
+      if (merge !== Object.assign || 'text' in rest) {
+        leafEnds = undefined
+      }
     }
 
     if (leaves.length > 1) {

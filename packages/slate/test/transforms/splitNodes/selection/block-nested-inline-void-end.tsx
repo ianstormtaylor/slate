@@ -28,14 +28,6 @@ export const output = (
   <editor>
     <block type="paragraph">
       <text />
-      <inline>
-        <text />
-      </inline>
-      four
-      <inline void>
-        <text />
-      </inline>
-      <text />
     </block>
     <block type="paragraph">
       <cursor />
