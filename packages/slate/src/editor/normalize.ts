@@ -1,5 +1,9 @@
 import { Editor, EditorInterface } from '../interfaces/editor'
-import { DIRTY_PATH_KEYS, DIRTY_PATHS } from '../utils/weak-maps'
+import {
+  getPendingDirtyPaths,
+  setPendingDirtyPaths,
+} from '../core/update-dirty-paths'
+import { DIRTY_PATH_KEYS } from '../utils/weak-maps'
 import { Path } from '../interfaces/path'
 import { Node } from '../interfaces/node'
 
@@ -8,16 +12,12 @@ export const normalize: EditorInterface['normalize'] = (
   options = {}
 ) => {
   const { force = false, operation } = options
-  const getDirtyPaths = (editor: Editor) => {
-    return DIRTY_PATHS.get(editor) || []
-  }
-
   const getDirtyPathKeys = (editor: Editor) => {
     return DIRTY_PATH_KEYS.get(editor) || new Set()
   }
 
   const popDirtyPath = (editor: Editor): Path => {
-    const path = getDirtyPaths(editor).pop()!
+    const path = getPendingDirtyPaths(editor).pop()!
     const key = path.join(',')
     getDirtyPathKeys(editor).delete(key)
     return path
@@ -29,12 +29,10 @@ export const normalize: EditorInterface['normalize'] = (
 
   if (force) {
     const allPaths = Array.from(Node.nodes(editor), ([, p]) => p)
-    const allPathKeys = new Set(allPaths.map(p => p.join(',')))
-    DIRTY_PATHS.set(editor, allPaths)
-    DIRTY_PATH_KEYS.set(editor, allPathKeys)
+    setPendingDirtyPaths(editor, allPaths)
   }
 
-  if (getDirtyPaths(editor).length === 0) {
+  if (getPendingDirtyPaths(editor).length === 0) {
     return
   }
 
@@ -44,7 +42,7 @@ export const normalize: EditorInterface['normalize'] = (
       editor.normalizeNode() does fix this, but some normalization fixes also require it to work.
       Running an initial pass avoids the catch-22 race condition.
     */
-    for (const dirtyPath of getDirtyPaths(editor)) {
+    for (const dirtyPath of getPendingDirtyPaths(editor)) {
       if (Node.has(editor, dirtyPath)) {
         const entry = Editor.node(editor, dirtyPath)
         const [node, _] = entry
@@ -62,7 +60,7 @@ export const normalize: EditorInterface['normalize'] = (
       }
     }
 
-    let dirtyPaths = getDirtyPaths(editor)
+    let dirtyPaths = getPendingDirtyPaths(editor)
     const initialDirtyPathsLength = dirtyPaths.length
     let iteration = 0
 
@@ -86,7 +84,7 @@ export const normalize: EditorInterface['normalize'] = (
         editor.normalizeNode(entry, { operation, force })
       }
       iteration++
-      dirtyPaths = getDirtyPaths(editor)
+      dirtyPaths = getPendingDirtyPaths(editor)
     }
   })
 }

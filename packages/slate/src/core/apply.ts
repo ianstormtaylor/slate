@@ -7,7 +7,6 @@ import { Transforms } from '../interfaces/transforms'
 import { WithEditorFirstArg } from '../utils/types'
 import { Editor } from '../interfaces/editor'
 import { isBatchingDirtyPaths } from './batch-dirty-paths'
-import { canMovePath } from './can-move-path'
 import { updateDirtyPaths } from './update-dirty-paths'
 
 export const apply: WithEditorFirstArg<Editor['apply']> = (editor, op) => {
@@ -30,10 +29,8 @@ export const apply: WithEditorFirstArg<Editor['apply']> = (editor, op) => {
   }
 
   if (dirtyPaths) {
-    const transform = Path.operationCanTransformPath(op)
-      ? (p: Path) => (canMovePath(op, p) ? Path.transform(p, op) : p)
-      : undefined
-    updateDirtyPaths(editor, dirtyPaths, transform, op.type !== 'merge_node')
+    const operations = Path.operationCanTransformPath(op) ? [op] : []
+    updateDirtyPaths(editor, dirtyPaths, operations)
   }
 
   editor.operations.push(op)

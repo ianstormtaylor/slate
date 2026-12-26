@@ -1,23 +1,72 @@
-import { DIRTY_PATH_KEYS, DIRTY_PATHS } from '../utils/weak-maps'
+import {
+  DIRTY_PATH_KEYS,
+  DIRTY_PATH_TRANSFORMS,
+  DIRTY_PATH_TREES,
+  DIRTY_PATHS,
+} from '../utils/weak-maps'
 import { Path } from '../interfaces/path'
 import { Editor } from '../interfaces/editor'
+import { NodeOperation } from '../interfaces/operation'
+import { canMovePath } from './can-move-path'
+import {
+  addDirtyPath,
+  createDirtyPathTree,
+  getPathsFromTree,
+  transformDirtyPathTree,
+} from './dirty-path-tree'
 
 const SCAN_LIMIT = 8
+const LIST_TRANSFORM_LIMIT = 8
+const LIST_LENGTH_LIMIT = 32
+
+export const setPendingDirtyPaths = (editor: Editor, dirtyPaths: Path[]) => {
+  DIRTY_PATHS.set(editor, dirtyPaths)
+  DIRTY_PATH_KEYS.delete(editor)
+  DIRTY_PATH_TREES.delete(editor)
+  DIRTY_PATH_TRANSFORMS.delete(editor)
+}
+
+export const getPendingDirtyPaths = (editor: Editor): Path[] => {
+  const tree = DIRTY_PATH_TREES.get(editor)
+
+  if (tree) {
+    setPendingDirtyPaths(editor, getPathsFromTree(tree))
+  }
+
+  DIRTY_PATH_TRANSFORMS.delete(editor)
+  return DIRTY_PATHS.get(editor) || []
+}
 
 /**
  * update editor dirty paths
  *
  * @param newDirtyPaths: Path[]; new dirty paths
- * @param transform: (p: Path) => Path | null; how to transform existing dirty paths
+ * @param operations: NodeOperation[]; operations that transform existing dirty paths
  */
 export function updateDirtyPaths(
   editor: Editor,
   newDirtyPaths: Path[],
-  transform?: (p: Path) => Path | null,
-  distinct = false
+  operations: NodeOperation[] = []
 ) {
   let dirtyPaths = DIRTY_PATHS.get(editor) || []
   let dirtyPathKeys = DIRTY_PATH_KEYS.get(editor)
+  let tree = DIRTY_PATH_TREES.get(editor)
+  const transforms =
+    dirtyPaths.length > LIST_LENGTH_LIMIT
+      ? (DIRTY_PATH_TRANSFORMS.get(editor) || 0) + operations.length
+      : 0
+
+  if (!tree && transforms > LIST_TRANSFORM_LIMIT) {
+    tree = createDirtyPathTree(dirtyPaths)
+    setPendingDirtyPaths(editor, [])
+    DIRTY_PATH_TREES.set(editor, tree)
+  }
+
+  if (tree) {
+    for (const operation of operations) transformDirtyPathTree(tree, operation)
+    for (const path of newDirtyPaths) addDirtyPath(tree, path)
+    return
+  }
 
   const add = (path: Path | null) => {
     if (path) {
@@ -30,7 +79,13 @@ export function updateDirtyPaths(
     }
   }
 
-  if (transform) {
+  if (operations.length) {
+    DIRTY_PATH_TRANSFORMS.set(editor, transforms)
+    const transform = (path: Path) =>
+      operations.reduce<Path | null>(
+        (p, op) => (p && canMovePath(op, p) ? Path.transform(p, op) : p),
+        path
+      )
     const transformed: Path[] = []
     let hasChanged = false
 
@@ -45,7 +100,7 @@ export function updateDirtyPaths(
 
     dirtyPaths = transformed
 
-    if (hasChanged && distinct) {
+    if (hasChanged && operations.every(({ type }) => type !== 'merge_node')) {
       dirtyPathKeys = undefined
     } else if (hasChanged) {
       dirtyPaths = []
@@ -57,7 +112,7 @@ export function updateDirtyPaths(
   if (
     !dirtyPathKeys &&
     (newDirtyPaths.length > SCAN_LIMIT ||
-      (!transform && dirtyPaths.length > SCAN_LIMIT))
+      (!operations.length && dirtyPaths.length > SCAN_LIMIT))
   ) {
     dirtyPathKeys = new Set(dirtyPaths.map(path => path.join(',')))
   }
