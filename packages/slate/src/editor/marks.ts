@@ -26,15 +26,17 @@ export const marks: EditorInterface['marks'] = (editor, options = {}) => {
      * COMPAT: Make sure hanging ranges (caused by double clicking in Firefox)
      * do not adversely affect the returned marks.
      */
+    const [anchorParent] = Editor.parent(editor, anchor.path)
+    const inMarkableVoid =
+      editor.isVoid(anchorParent) && editor.markableVoid(anchorParent)
     const isEnd = Editor.isEnd(editor, anchor, anchor.path)
-    if (isEnd) {
+    if (isEnd && !inMarkableVoid) {
       const after = Editor.after(editor, anchor as Point)
       if (after) {
         anchor = after
       }
     }
 
-    // Match the text `addMark` writes to, which includes markable voids.
     const [match] = Editor.nodes<Text>(editor, {
       match: (n, p) => {
         if (!Node.isText(n)) {
