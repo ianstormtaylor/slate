@@ -104,6 +104,84 @@ describe('an expanded selection that ends in a void', () => {
     ])
   })
 
+  for (const backward of [false, true]) {
+    it(`insertBreak collapses the selection after removing a block void, backward=${backward}`, () => {
+      const editor = createVoidEditor(
+        [
+          { children: [{ text: 'one' }, bold] },
+          image,
+          { children: [{ text: 'end' }] },
+        ],
+        backward
+      )
+      Editor.insertBreak(editor)
+      assert.deepStrictEqual(editor.children, [
+        { children: [{ text: '' }] },
+        { children: [{ text: 'end' }] },
+      ])
+      const point = { path: [0, 0], offset: 0 }
+      assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+    })
+  }
+
+  it('insertBreak adds no extra block when a selection inside a line ends in a block void', () => {
+    const editor = createVoidEditor(
+      [one, image, { children: [{ text: 'end' }] }],
+      false
+    )
+    Transforms.setPoint(editor, { offset: 1 }, { edge: 'start' })
+    Editor.insertBreak(editor)
+    assert.deepStrictEqual(editor.children, [
+      { children: [{ text: 'o' }] },
+      { children: [{ text: 'end' }] },
+    ])
+    const point = { path: [0, 0], offset: 1 }
+    assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+  })
+
+  it('insertBreak adds no extra block when the block void is inside a container', () => {
+    const editor = createVoidEditor(
+      [{ children: [one, image, { children: [{ text: 'end' }] }] }],
+      false
+    )
+    Transforms.setPoint(editor, { offset: 1 }, { edge: 'start' })
+    Editor.insertBreak(editor)
+    assert.deepStrictEqual(editor.children, [
+      {
+        children: [
+          { children: [{ text: 'o' }] },
+          { children: [{ text: 'end' }] },
+        ],
+      },
+    ])
+  })
+
+  it('insertBreak leaves the next block alone when no text follows the inline void', () => {
+    const editor = createVoidEditor(
+      [
+        { children: [{ text: 'one' }, mention] },
+        { children: [{ text: 'end' }] },
+      ],
+      false
+    )
+    Transforms.setPoint(editor, { offset: 1 }, { edge: 'start' })
+    Editor.insertBreak(editor)
+    assert.deepStrictEqual(editor.children, [
+      { children: [{ text: 'o' }] },
+      { children: [{ text: 'end' }] },
+    ])
+  })
+
+  it('delete with voids keeps the caret out of the inline void', () => {
+    const editor = createVoidEditor(
+      [{ children: [{ text: 'one' }, bold, mention, { text: 'end' }] }],
+      false
+    )
+    Transforms.delete(editor, { voids: true })
+    const point = { path: [0, 0], offset: 0 }
+    assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+  })
+
   it('delete still unhangs an ordinary range', () => {
     const editor = createEditor()
     editor.children = [one, { children: [{ text: 'end' }] }]
