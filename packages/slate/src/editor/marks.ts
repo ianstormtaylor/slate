@@ -2,7 +2,7 @@ import { Editor, EditorInterface } from '../interfaces/editor'
 import { Node } from '../interfaces/node'
 import { Range } from '../interfaces/range'
 import { Path } from '../interfaces/path'
-import { Point } from '../interfaces'
+import { Point, Text } from '../interfaces'
 import { getInsertionPoint } from '../utils/get-insertion-point'
 
 export const marks: EditorInterface['marks'] = (editor, options = {}) => {
@@ -34,12 +34,20 @@ export const marks: EditorInterface['marks'] = (editor, options = {}) => {
       }
     }
 
-    const [match] = Editor.nodes(editor, {
-      match: Node.isText,
+    // Match the text `addMark` writes to, which includes markable voids.
+    const [match] = Editor.nodes<Text>(editor, {
+      match: (n, p) => {
+        if (!Node.isText(n)) {
+          return false
+        }
+        const [parent] = Editor.parent(editor, p)
+        return !editor.isVoid(parent) || editor.markableVoid(parent)
+      },
       at: {
         anchor,
         focus,
       },
+      voids: true,
     })
 
     if (match) {
