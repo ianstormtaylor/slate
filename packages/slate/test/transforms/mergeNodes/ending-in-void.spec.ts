@@ -55,6 +55,17 @@ for (const backward of [false, true]) {
       assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
     })
 
+    it('leaves the blocks around a block void in a container apart', () => {
+      const editor = createVoidEditor([
+        block(block({ text: 'one' }), image, block({ text: 'two' })),
+      ])
+      select(editor, [0, 0, 0], 1)
+      Transforms.mergeNodes(editor)
+      assert.deepStrictEqual(editor.children, [
+        block(block({ text: 'o' }), block({ text: 'two' })),
+      ])
+    })
+
     it('merges the text after a removed inline void', () => {
       const editor = createVoidEditor([
         block({ text: 'one' }),
