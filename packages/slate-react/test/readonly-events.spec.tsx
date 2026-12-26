@@ -19,6 +19,7 @@ Object.defineProperty(HTMLElement.prototype, 'isContentEditable', {
 
 const events = [
   ['onClick', fireEvent.click],
+  ['onMouseDown', fireEvent.mouseDown],
   ['onCopy', fireEvent.copy],
   ['onBeforeInput', fireEvent.compositionEnd],
   [
