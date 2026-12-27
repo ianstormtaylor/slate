@@ -15,6 +15,7 @@ export interface History {
 interface Batch {
   operations: Operation[]
   selectionBefore: Range | null
+  selectionAfter?: Range | null
 }
 ```
 

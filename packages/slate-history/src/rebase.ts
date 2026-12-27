@@ -710,6 +710,15 @@ export const transformRange = (
   return current
 }
 
+const transformSelectionAfter = (
+  batch: History['undos'][number],
+  ops: Operation[]
+) => {
+  if (batch.selectionAfter) {
+    batch.selectionAfter = transformRange(batch.selectionAfter, ops)
+  }
+}
+
 const same = (a: Operation[], b: Operation[]) =>
   a.length === b.length && a.every((op, index) => op === b[index])
 
@@ -724,6 +733,7 @@ const rebaseRedos = (
     const batch = redos[i]
     if (batch.operations.length === 0) {
       batch.selectionBefore = transformRange(batch.selectionBefore, unsaved)
+      transformSelectionAfter(batch, unsaved)
       continue
     }
     const result = transformOperations(batch.operations, unsaved, side, keep)
@@ -734,6 +744,7 @@ const rebaseRedos = (
     batch.selectionBefore = transformRange(batch.selectionBefore, unsaved)
     if (!same(result[0], batch.operations)) batch.operations = result[0]
     unsaved = result[1]
+    transformSelectionAfter(batch, unsaved)
   }
 }
 
@@ -748,6 +759,7 @@ const rebaseUndos = (
     const batch = undos[i]
     if (batch.operations.length === 0) {
       batch.selectionBefore = transformRange(batch.selectionBefore, unsaved)
+      transformSelectionAfter(batch, unsaved)
       continue
     }
     const inverse = batch.operations.map(Operation.inverse).reverse()
@@ -757,6 +769,7 @@ const rebaseUndos = (
       undos.splice(i, 1)
       continue
     }
+    transformSelectionAfter(batch, unsaved)
     unsaved = result[1]
     if (!result[0].length) {
       undos.splice(i, 1)

@@ -35,7 +35,7 @@ Redo to the next saved state.
 
 #### `HistoryEditor.undo(editor: HistoryEditor): void`
 
-Undo to the previous saved state. A saved `selectionBefore` is restored even if the current selection is null, such as after removing the last block. Redo restores that saved selection before replaying the batch. Standalone selection changes are not saved, so redo does not replay cursor moves made after its operations.
+Undo to the previous saved state. A saved `selectionBefore` is restored even if the current selection is null, such as after removing the last block. Redo restores that saved selection before replaying the batch, and then restores `selectionAfter`, the selection that the batch left behind. Selection changes that are made together with the batch are part of `selectionAfter`. Standalone selection changes are not saved, so redo does not replay cursor moves made after its operations.
 
 ### Merging and Saving
 

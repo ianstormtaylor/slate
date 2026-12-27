@@ -29,13 +29,7 @@ for (const mode of ['default', 'withoutMerging', 'withNewBatch'] as const) {
           }
           const end = structuredClone(editor.children)
           const last = editor.history.undos[editor.history.undos.length - 1]
-          let redoSelection = last?.selectionBefore
-          for (const operation of last?.operations || []) {
-            if (redoSelection)
-              redoSelection = Range.transform(redoSelection, operation, {
-                affinity: 'forward',
-              })
-          }
+          const redoSelection = last?.selectionAfter
           const undoSelection = editor.history.undos[0]?.selectionBefore
           const count = editor.history.undos.length
           for (let index = 0; index < count; index++) editor.undo()
@@ -46,7 +40,7 @@ for (const mode of ['default', 'withoutMerging', 'withNewBatch'] as const) {
           assertNormalized(editor)
           for (let index = 0; index < count; index++) editor.redo()
           assert.deepStrictEqual(editor.children, end)
-          if (redoSelection && editor.selection)
+          if (redoSelection)
             assert.deepStrictEqual(editor.selection, redoSelection)
           assertValidSelection(editor)
           assertNormalized(editor)
