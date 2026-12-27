@@ -73,8 +73,9 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       if (!hanging) {
         const [, end] = Range.edges(at)
         const endOfDoc = Editor.end(editor, [])
+        const endsInVoid = !voids && !!Editor.void(editor, { at: end })
 
-        if (!Point.equals(end, endOfDoc)) {
+        if (!endsInVoid && !Point.equals(end, endOfDoc)) {
           at = Editor.unhangRange(editor, at, { voids })
         }
       }
@@ -82,12 +83,6 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       if (Range.isCollapsed(at)) {
         at = at.anchor
       } else {
-        const end = Range.end(at)
-
-        if (!voids && Editor.void(editor, { at: end })) {
-          return
-        }
-
         const point = deleteRangeForInsertion(editor, at, voids)
         if (!point) return
         at = point
