@@ -583,7 +583,9 @@ export const Node: NodeInterface = {
   ): Generator<NodeEntry, void, undefined> {
     const { pass, reverse = false } = options
     const { from = [], to } = options
-    const visited = new Set()
+    // Track the direction rather than the visited nodes, since the same node
+    // object can be at more than one path.
+    let isReturning = false
     let p: Path = []
     let n = root
 
@@ -592,18 +594,17 @@ export const Node: NodeInterface = {
         break
       }
 
-      if (!visited.has(n)) {
+      if (!isReturning) {
         yield [n, p]
       }
 
       // If we're allowed to go downward and we haven't descended yet, do.
       if (
-        !visited.has(n) &&
+        !isReturning &&
         !Node.isText(n) &&
         n.children.length !== 0 &&
         (pass == null || pass([n, p]) === false)
       ) {
-        visited.add(n)
         let nextIndex = reverse ? n.children.length - 1 : 0
 
         if (Path.isAncestor(p, from)) {
@@ -627,6 +628,7 @@ export const Node: NodeInterface = {
         if (Node.has(root, newPath)) {
           p = newPath
           n = Node.get(root, p)
+          isReturning = false
           continue
         }
       }
@@ -636,13 +638,14 @@ export const Node: NodeInterface = {
         const newPath = Path.previous(p)
         p = newPath
         n = Node.get(root, p)
+        isReturning = false
         continue
       }
 
       // Otherwise we're going upward...
       p = Path.parent(p)
       n = Node.get(root, p)
-      visited.add(n)
+      isReturning = true
     }
   },
 
