@@ -21,6 +21,11 @@ export const unhangRange: EditorInterface['unhangRange'] = (
     return range
   }
 
+  // A range that ends in a void selects the void, so it isn't hanging.
+  if (!voids && Editor.void(editor, { at: end })) {
+    return range
+  }
+
   const endBlock = Editor.above(editor, {
     at: end,
     match: n => Node.isElement(n) && Editor.isBlock(editor, n),
@@ -29,7 +34,6 @@ export const unhangRange: EditorInterface['unhangRange'] = (
   const blockPath = endBlock ? endBlock[1] : []
   const first = Editor.start(editor, start)
   const before = { anchor: first, focus: end }
-  const endsInVoid = !voids && !!Editor.void(editor, { at: end })
   let skip = true
 
   for (const [node, path] of Editor.nodes(editor, {
@@ -44,9 +48,7 @@ export const unhangRange: EditorInterface['unhangRange'] = (
     }
 
     const previous =
-      !endsInVoid &&
-      Path.hasPrevious(path) &&
-      Node.get(editor, Path.previous(path))
+      Path.hasPrevious(path) && Node.get(editor, Path.previous(path))
     const isAfterVoid =
       previous && Node.isElement(previous) && Editor.isVoid(editor, previous)
 
