@@ -102,6 +102,41 @@ describe('undo with keepRemoteContent', () => {
     assert.deepStrictEqual(strings(editor), ['a', 'lRocSal'])
   })
 
+  it('redoes the marked text between remote edits that merge on undo', () => {
+    for (const reverse of [false, true]) {
+      const editor = setup([block('a')])
+      const node: Element = {
+        type: 'paragraph',
+        children: [{ text: 'ab' }, { text: 'cd', bold: true }, { text: 'ef' }],
+      }
+      Transforms.insertNodes(editor, node, { at: [1] })
+      remote(editor, () => {
+        for (const index of reverse ? [2, 0] : [0, 2]) {
+          Transforms.insertText(editor, index === 0 ? 'R' : 'S', {
+            at: { path: [1, index], offset: 1 },
+          })
+        }
+      })
+      const before = editor.children
+      editor.undo()
+      assert.deepStrictEqual(editor.children[1], block('RS'))
+      editor.redo()
+      assert.deepStrictEqual(editor.children, before)
+    }
+  })
+
+  it('does not split a block that a remote edit explicitly merged', () => {
+    const editor = setup([
+      block('a'),
+      { type: 'paragraph', children: [{ text: 'b', bold: true }] },
+    ])
+    Transforms.insertNodes(editor, block('local'), { at: [1] })
+    editor.undo()
+    remote(editor, () => Transforms.mergeNodes(editor, { at: [1] }))
+    editor.redo()
+    assert.deepStrictEqual(strings(editor), ['ab'])
+  })
+
   it('keeps two remote insertions in the same leaf', () => {
     const editor = setup([block('a')])
     Transforms.insertNodes(editor, block('local'), { at: [1] })
