@@ -26,9 +26,9 @@ export const moveNodes: NodeTransforms['moveNodes'] = (editor, options) => {
         : n => Node.isElement(n) && Editor.isBlock(editor, n)
     }
 
-    const toRef = Editor.pathRef(editor, to)
     const pathRefs: PathRef[] = []
-    let movedPath: Path | undefined
+    let lastRef: PathRef | undefined
+    let movedPath: Path | null = null
 
     try {
       // Keep partially collected refs reachable if a match callback throws.
@@ -37,10 +37,21 @@ export const moveNodes: NodeTransforms['moveNodes'] = (editor, options) => {
       }
 
       for (const pathRef of pathRefs) {
-        const path = pathRef.unref()!
-        let newPath = toRef.current!
+        const path = pathRef.current!
+        if (path.length === 0) continue
 
-        if (path.length !== 0 && Path.isSibling(path, newPath)) {
+        const lastPath = lastRef?.unref()
+        let newPath = to
+
+        if (lastPath) {
+          // Keep the group in order by placing each node right after the last
+          // one. An earlier sibling takes its index, because removing that
+          // sibling shifts the last node back by one.
+          newPath =
+            Path.isSibling(path, lastPath) && Path.isBefore(path, lastPath)
+              ? lastPath
+              : Path.next(lastPath)
+        } else if (Path.isSibling(path, newPath)) {
           const parent = Node.ancestor(editor, Path.parent(path))
           const lastIndex = parent.children.length - 1
 
@@ -49,26 +60,11 @@ export const moveNodes: NodeTransforms['moveNodes'] = (editor, options) => {
           }
         }
 
-        if (path.length !== 0) {
-          editor.apply({ type: 'move_node', path, newPath })
-          movedPath =
-            Path.transform(path, { type: 'move_node', path, newPath }) ??
-            undefined
-        }
-
-        if (
-          toRef.current &&
-          Path.isSibling(newPath, path) &&
-          Path.isAfter(newPath, path)
-        ) {
-          // When performing a sibling move to a later index, the path at the destination is shifted
-          // to before the insertion point instead of after. To ensure our group of nodes are inserted
-          // in the correct order we increment toRef to account for that
-          toRef.current = Path.next(toRef.current)
-        }
+        editor.apply({ type: 'move_node', path, newPath })
+        lastRef = pathRef
       }
+      movedPath = lastRef?.current ?? null
     } finally {
-      toRef.unref()
       for (const ref of pathRefs) {
         if (ref.current) ref.unref()
       }
