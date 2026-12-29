@@ -255,8 +255,8 @@ export const getPlainText = (domNode: DOMNode) => {
       text += '\n'
     }
 
-    if (display === 'table-cell' && domNode.nextElementSibling) {
-      text = text.replace(/\n?$/, '\t')
+    if (display === 'table-cell') {
+      text = text.replace(/\n*$/, domNode.nextElementSibling ? '\t' : '')
     }
   }
 

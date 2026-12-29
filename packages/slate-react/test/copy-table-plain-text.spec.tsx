@@ -34,6 +34,12 @@ const renderElement = ({
       return <tr {...attributes}>{children}</tr>
     case 'td':
       return <td {...attributes}>{children}</td>
+    case 'ul':
+      return <ul {...attributes}>{children}</ul>
+    case 'li':
+      return <li {...attributes}>{children}</li>
+    case 'div':
+      return <div {...attributes}>{children}</div>
     default:
       return <p {...attributes}>{children}</p>
   }
@@ -74,7 +80,28 @@ describe('copying tables as plain text', () => {
     const table = node('table', [
       row([paragraph('a'), paragraph('b')], [paragraph('c')]),
     ])
-    expect(copy([table])).toBe('a\nb\tc\n')
+    expect(copy([table])).toBe('a\nb\tc')
+  })
+
+  it('keeps the columns when a cell holds a list', () => {
+    const list = node('ul', [
+      node('li', [{ text: 'x' }]),
+      node('li', [{ text: 'y' }]),
+    ])
+    expect(copy([node('table', [row([list], [{ text: 'b' }])])])).toBe(
+      'x\ny\tb'
+    )
+    expect(copy([node('table', [row([{ text: 'b' }], [list])])])).toBe(
+      'b\tx\ny'
+    )
+  })
+
+  it('keeps the columns when paragraphs are wrapped in a div', () => {
+    const table = node('table', [
+      row([node('div', [paragraph('a')])], [node('div', [paragraph('b')])]),
+      row([node('div', [paragraph('c')])], [node('div', [paragraph('d')])]),
+    ])
+    expect(copy([table])).toBe('a\tb\nc\td\n')
   })
 
   it('separates only the selected cells', () => {
