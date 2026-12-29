@@ -21,6 +21,23 @@ const undoAll = (editor: HistoryEditor) => {
 }
 
 describe('HistoryEditor', () => {
+  describe('isHistoryEditor', () => {
+    for (const absent of [null, undefined]) {
+      it(`returns false for an absent editor (${absent})`, () => {
+        assert.strictEqual(HistoryEditor.isHistoryEditor(absent), false)
+      })
+    }
+
+    it('distinguishes plain editors from history-enabled editors', () => {
+      const editor = createEditor()
+      assert.strictEqual(HistoryEditor.isHistoryEditor(editor), false)
+      assert.strictEqual(
+        HistoryEditor.isHistoryEditor(withHistory(editor)),
+        true
+      )
+    })
+  })
+
   describe('rejected operations', () => {
     const rejectInsert = (editor: HistoryEditor) => {
       assert.throws(

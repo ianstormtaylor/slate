@@ -73,6 +73,7 @@ longer next to each other, is dropped.
 #### `HistoryEditor.isHistoryEditor(value: any): value is HistoryEditor`
 
 Check if a value is a `HistoryEditor` (i.e. it has the `HistoryEditor` interface).
+Returns `false` for `null` or `undefined`, for example before an optional editor is available.
 
 #### `HistoryEditor.isMerging(editor: HistoryEditor): boolean | undefined`
 

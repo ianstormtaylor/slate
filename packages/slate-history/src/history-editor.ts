@@ -28,6 +28,7 @@ export const HistoryEditor = {
    */
 
   isHistoryEditor(value: any): value is HistoryEditor {
+    if (value == null) return false
     return History.isHistory(value.history) && Editor.isEditor(value)
   },
 
