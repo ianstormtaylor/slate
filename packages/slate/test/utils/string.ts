@@ -120,6 +120,19 @@ const sampleStrings = {
   '39': ['\u{16d63}\u{16d67}'],
   '40': ['a', '\u{16d63}\u{16d67}\u{16d67}', 'b'],
   '41': ['\u{16d69}\u{16d67}'],
+  // GB9a: SpacingMark code points missing from the table.
+  '42': ['a\u0cf3', 'b'], // KANNADA SIGN COMBINING ANUSVARA ABOVE RIGHT
+  '43': ['a\u{113b9}\u{113ba}', 'b'], // TULU-TIGALARI VOWEL SIGN I, II
+  '44': ['a\u{113ca}\u{113cc}\u{113cd}', 'b'], // TULU-TIGALARI signs
+  '45': ['a\u{1171e}', 'b'], // AHOM CONSONANT SIGN MEDIAL RA
+  '46': ['a\u{11b61}\u{11b65}\u{11b67}', 'b'], // SHARADA vowel signs
+  '47': ['a\u{11f03}\u{11f34}\u{11f35}\u{11f3e}\u{11f3f}', 'b'], // KAWI signs
+  '48': ['a\u{1612a}\u{1612b}\u{1612c}', 'b'], // GURUNG KHEMA medial signs
+  // GB9b: Prepend code points missing from the table.
+  '49': ['\u{113d1}a', 'b'], // TULU-TIGALARI REPHA
+  '50': ['\u{11f02}a', 'b'], // KAWI SIGN REPHA
+  // ZANABAZAR SQUARE CLUSTER-INITIAL LETTER RA is not Prepend.
+  '51': ['\u{11a3a}', 'a'],
 }
 
 const dirs = ['ltr', 'rtl']
