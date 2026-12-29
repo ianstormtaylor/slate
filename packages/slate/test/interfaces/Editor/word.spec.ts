@@ -111,6 +111,47 @@ describe('Editor.word', () => {
     )
   })
 
+  it('stops at read-only inlines and returns undefined inside them', () => {
+    const editor = setup([
+      {
+        children: [
+          { text: 'red' },
+          { type: 'link', children: [{ text: 'locked' }] },
+          { text: 'blue' },
+        ],
+      },
+    ])
+    editor.isElementReadOnly = editor.isInline
+
+    for (const offset of [2, 3]) {
+      const left = Editor.word(editor, { at: { path: [0, 0], offset } })
+      assert.deepStrictEqual(left, {
+        anchor: { path: [0, 0], offset: 0 },
+        focus: { path: [0, 0], offset: 3 },
+      })
+    }
+    for (const offset of [0, 1]) {
+      const right = Editor.word(editor, { at: { path: [0, 2], offset } })
+      assert.deepStrictEqual(right, {
+        anchor: { path: [0, 2], offset: 0 },
+        focus: { path: [0, 2], offset: 4 },
+      })
+    }
+    assert.strictEqual(
+      Editor.word(editor, { at: { path: [0, 1, 0], offset: 3 } }),
+      undefined
+    )
+  })
+
+  it('returns undefined inside a read-only block', () => {
+    const editor = setup([paragraph('locked')])
+    editor.isElementReadOnly = () => true
+    assert.strictEqual(
+      Editor.word(editor, { at: { path: [0, 0], offset: 2 } }),
+      undefined
+    )
+  })
+
   it('treats emoji as word characters like the word unit does', () => {
     const editor = setup([paragraph('go 👍🏽ok now')])
     assert.strictEqual(

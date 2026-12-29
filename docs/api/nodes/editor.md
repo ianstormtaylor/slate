@@ -253,9 +253,9 @@ Options: `{at?: Location, mode?: 'highest' | 'lowest', voids?: boolean}`
 
 #### `Editor.word(editor: Editor, options?) => Range | undefined`
 
-Get the range of the word around a point, within its block. Defaults to the selection's focus. Returns `undefined` when the point isn't touching a word, is inside a void, or there is no selection.
+Get the range of the word around a point, within its block. Defaults to the selection's focus. Returns `undefined` when the point isn't touching a word, is inside a void or read-only element, or there is no selection.
 
-The word can span text nodes with different marks and inline elements such as links, but stops at inline voids. By default it finds the same words as the `'word'` unit that word deletion and `Editor.before`/`Editor.after` use. Whitespace and punctuation end a word, and apostrophes inside a word don't. Where `Intl.Segmenter` is available, Chinese, Japanese and Thai text without spaces is split into its words. Pass `isWordCharacter` to define your own, for example to treat `foo-bar.baz` or `@name` as one word:
+The word can span text nodes with different marks and inline elements such as links, but stops at void and read-only inlines. By default it finds the same words as the `'word'` unit that word deletion and `Editor.before`/`Editor.after` use. Whitespace and punctuation end a word, and apostrophes inside a word don't. Where `Intl.Segmenter` is available, Chinese, Japanese and Thai text without spaces is split into its words. Pass `isWordCharacter` to define your own, for example to treat `foo-bar.baz` or `@name` as one word:
 
 ```javascript
 const range = Editor.word(editor, {
