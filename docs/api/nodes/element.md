@@ -104,9 +104,11 @@ Check if an element matches a set of `props`. Note: This checks custom propertie
 
 Check if a value implements the 'Ancestor' interface.
 
-#### `Element.isElement(value: any) => value is Element`
+#### `Element.isElement(value: any, options?) => value is Element`
 
-Check if a `value` implements the `Element` interface.
+Check if a `value` implements the `Element` interface. By default only the value itself is checked. Pass `{ deep: true }` to check all of its descendants too.
+
+Options: `{deep?: boolean}`
 
 #### `Element.isElementList(value: any) => value is Element[]`
 
