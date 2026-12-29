@@ -44,6 +44,8 @@ import {
 import { copyNodeInUse } from '../utils/node-identity'
 import { DOMEditor } from './dom-editor'
 
+const TABLE_PARTS = ['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR']
+
 /**
  * `withDOM` adds DOM specific behaviors to the editor.
  *
@@ -60,6 +62,7 @@ const wrapInClipboardAncestors = (
   includeInlines: boolean
 ): DocumentFragment => {
   const includeLists = contents.querySelector('li') !== null
+  let includeTable = TABLE_PARTS.includes(start.nodeName)
   let wrapped = contents
 
   for (
@@ -69,6 +72,7 @@ const wrapInClipboardAncestors = (
   ) {
     if (
       (includeLists && ['OL', 'UL', 'LI'].includes(ancestor.nodeName)) ||
+      (includeTable && TABLE_PARTS.includes(ancestor.nodeName)) ||
       (includeInlines &&
         ancestor.getAttribute('data-slate-inline') === 'true' &&
         !ancestor.hasAttribute('data-slate-void'))
@@ -77,6 +81,10 @@ const wrapInClipboardAncestors = (
       shell.appendChild(wrapped)
       wrapped = ancestor.ownerDocument.createDocumentFragment()
       wrapped.appendChild(shell)
+
+      if (ancestor.nodeName === 'TABLE') {
+        includeTable = false
+      }
     }
   }
 
