@@ -21,7 +21,6 @@ export const unhangRange: EditorInterface['unhangRange'] = (
     return range
   }
 
-  // A range that ends in a void selects the void, so it isn't hanging.
   if (!voids && Editor.void(editor, { at: end })) {
     return range
   }
