@@ -21,7 +21,10 @@ export const word: EditorInterface['word'] = (editor, options = {}) => {
     match: n => Element.isElement(n) && Editor.isBlock(editor, n),
   })
 
-  if (!block || Editor.isVoid(editor, block[0])) {
+  const isBoundary = (element: Element) =>
+    Editor.isVoid(editor, element) || Editor.isElementReadOnly(editor, element)
+
+  if (!block || isBoundary(block[0])) {
     return undefined
   }
 
@@ -34,13 +37,13 @@ export const word: EditorInterface['word'] = (editor, options = {}) => {
     match: Text.isText,
     voids: true,
   })) {
-    const isInVoid = Editor.above(editor, {
+    const boundary = Editor.above(editor, {
       at: path,
-      match: n => Element.isElement(n) && Editor.isVoid(editor, n),
+      match: n => Element.isElement(n) && isBoundary(n),
       voids: true,
     })
 
-    if (isInVoid) {
+    if (boundary) {
       if (Path.equals(path, point.path)) {
         return undefined
       }
