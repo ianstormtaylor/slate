@@ -520,11 +520,12 @@ const getPlainTextFragment = (editor: Editor, lines: string[]) => {
     return null
   }
 
-  const [{ children, ...blockProps }] = entry
+  const [block] = entry
+  const { children, ...blockProps } = block
   const marks = Editor.marks(editor) ?? {}
 
   return lines.map(line => ({
-    ...blockProps,
+    ...(Editor.isVoid(editor, block) ? {} : blockProps),
     children: [{ ...marks, text: line }],
   })) as Element[]
 }

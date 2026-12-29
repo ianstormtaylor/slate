@@ -9,14 +9,11 @@ export const deleteRangeForInsertion = (
   const endVoid = voids
     ? undefined
     : Editor.void(editor, { at: end, mode: 'highest' })
-  // A range inside a single void doesn't select the void itself.
   if (endVoid && Path.isAncestor(endVoid[1], start.path)) return null
 
-  const removedEnd =
-    endVoid ??
-    (voids
-      ? undefined
-      : Editor.elementReadOnly(editor, { at: end, mode: 'highest' }))
+  const removedEnd = voids
+    ? undefined
+    : Editor.elementReadOnly(editor, { at: end, mode: 'highest' }) ?? endVoid
   const removedStart = removedEnd
     ? Editor.elementReadOnly(editor, { at: start, mode: 'highest' }) ??
       Editor.void(editor, { at: start, mode: 'highest' })

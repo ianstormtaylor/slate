@@ -1,4 +1,12 @@
-import { createEditor, Descendant, Editor, Range, Transforms } from 'slate'
+import {
+  createEditor,
+  Descendant,
+  Editor,
+  Element,
+  Node,
+  Range,
+  Transforms,
+} from 'slate'
 import { withReact } from '../src'
 
 const dataTransfer = (text: string) =>
@@ -185,6 +193,36 @@ describe('insertTextData with several lines', () => {
     ])
     expect(editor.selection).toEqual(caret([2, 1, 0], 5))
   })
+
+  for (const [name, end, offset] of [
+    ['an image', [1, 0], 0],
+    ['text', [2, 0], 3],
+  ] as const) {
+    test(`pastes plain blocks over a selection from an image to ${name}`, () => {
+      const editor = withReact(createEditor())
+      editor.isVoid = element => (element as { type?: string }).type === 'image'
+      editor.children = [
+        { type: 'image', url: 'a', children: [{ text: '' }] },
+        { type: 'image', url: 'b', children: [{ text: '' }] },
+        { type: 'paragraph', children: [{ text: 'end' }] },
+        { type: 'paragraph', children: [{ text: 'last' }] },
+      ] as Descendant[]
+      editor.selection = {
+        anchor: { path: [0, 0], offset: 0 },
+        focus: { path: [...end], offset },
+      }
+
+      editor.insertTextData(dataTransfer('one\ntwo'))
+
+      expect(
+        editor.children.map(node => Editor.isVoid(editor, node as Element))
+      ).not.toContain(true)
+      expect(editor.children.map(node => Node.string(node))).toEqual(
+        name === 'text' ? ['one', 'two', 'last'] : ['one', 'two', 'end', 'last']
+      )
+      expect(editor.selection).toEqual(caret([1, 0], 3))
+    })
+  }
 
   test('applies pending marks to every pasted line', () => {
     const editor = withReact(createEditor())

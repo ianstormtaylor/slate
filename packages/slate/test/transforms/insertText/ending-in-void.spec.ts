@@ -3,6 +3,7 @@ import { createEditor, Editor, Element, Point, Transforms } from 'slate'
 
 const mention = { type: 'mention', children: [{ text: '' }] } as any
 const image = { type: 'image', children: [{ text: '' }] } as any
+const tag = (...children: any[]) => ({ type: 'tag', children }) as any
 const block = (...children: any[]) => ({ children }) as Element
 const text = (value: string) => ({ text: value })
 const point = (path: number[], offset: number) => ({ path, offset })
@@ -61,6 +62,28 @@ const cases: [string, Element[], Point, Point, string[], Point][] = [
   ],
 ]
 
+const readOnlyCases: typeof cases = [
+  [
+    'an inline void to an inline void inside a read-only inline',
+    [
+      block(text(''), mention, text('')),
+      block(text('one'), tag(text('tag'), mention, text('')), text(' end')),
+    ],
+    point([0, 1, 0], 0),
+    point([1, 1, 1, 0], 0),
+    ['X end'],
+    point([0, 0], 1),
+  ],
+  [
+    'a block void to a read-only inline in the next block',
+    [image, block(text('one'), tag(text('tag')), text(' end'))],
+    point([0, 0], 0),
+    point([1, 1, 0], 1),
+    ['X end'],
+    point([0, 0], 1),
+  ],
+]
+
 const inserts: [string, (editor: Editor) => void][] = [
   ['Editor.insertText', editor => Editor.insertText(editor, 'X')],
   ['Transforms.insertText', editor => Transforms.insertText(editor, 'X')],
@@ -72,15 +95,21 @@ const inserts: [string, (editor: Editor) => void][] = [
 
 const createVoidEditor = (children: Element[]) => {
   const editor = createEditor()
-  editor.isInline = element => 'type' in element && element.type === 'mention'
-  editor.isVoid = element => 'type' in element
+  editor.isInline = element =>
+    ['mention', 'tag'].includes((element as any).type)
+  editor.isVoid = element =>
+    ['mention', 'image'].includes((element as any).type)
+  editor.isElementReadOnly = element => (element as any).type === 'tag'
   editor.children = structuredClone(children)
   return editor
 }
 
 describe('inserting over an expanded selection that ends in a void', () => {
   for (const [insertName, insert] of inserts) {
-    for (const [name, children, start, end, blocks, caret] of cases) {
+    for (const [name, children, start, end, blocks, caret] of [
+      ...cases,
+      ...readOnlyCases,
+    ]) {
       for (const backward of [false, true]) {
         it(`${insertName} replaces ${name}, backward=${backward}`, () => {
           const editor = createVoidEditor(children)
