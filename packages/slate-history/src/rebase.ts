@@ -649,8 +649,6 @@ export const transformOperations = (
 
     for (let i = byIndex; i < currentBy.length; i++) {
       const byOperation = currentBy[i]
-      // Normalization joined the siblings on either side of a saved insertion.
-      // Split them back before inserting, so they no longer need to merge.
       const restoreBoundary =
         keep &&
         side === 'before' &&

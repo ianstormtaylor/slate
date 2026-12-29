@@ -9,7 +9,7 @@ import {
   Transforms,
 } from 'slate'
 import { HistoryEditor, withHistory } from '..'
-import { transformOperation } from '../src/rebase'
+import { transformOperation, transformOperations } from '../src/rebase'
 
 const block = (text: string): Element => ({
   type: 'paragraph',
@@ -315,6 +315,24 @@ describe('transforms with keepRemoteContent', () => {
   const quote = (...children: Element[]): Element => ({
     type: 'quote',
     children,
+  })
+
+  it('keeps a merge at a different path from the saved insertion', () => {
+    const insert: Operation = {
+      type: 'insert_node',
+      path: [0, 3],
+      node: { text: 'x', bold: true },
+    }
+    const merge: Operation = {
+      type: 'merge_node',
+      path: [0, 1],
+      position: 1,
+      properties: {},
+    }
+    assert.deepStrictEqual(
+      transformOperations([insert], [merge], 'before', true),
+      [[{ ...insert, path: [0, 2] }], [merge]]
+    )
   })
 
   it('converges for a removed block and text typed into it', () => {
