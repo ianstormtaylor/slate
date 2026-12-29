@@ -42,6 +42,12 @@ const renderElement = ({
           <thead {...attributes}>{children}</thead>
         </table>
       )
+    case 'footer-table':
+      return (
+        <table>
+          <tfoot {...attributes}>{children}</tfoot>
+        </table>
+      )
     case 'tr':
       return <tr {...attributes}>{children}</tr>
     case 'td':
@@ -93,6 +99,12 @@ describe('copying tables as HTML', () => {
     const rows = [node('tr', [cell('a')]), node('tr', [cell('b')])]
     const { html } = copy([node('header-table', rows)])
     expect(html.querySelectorAll('table > thead > tr')).toHaveLength(2)
+  })
+
+  it('keeps the footer around copied footer rows', () => {
+    const rows = [node('tr', [cell('a')]), node('tr', [cell('b')])]
+    const { html } = copy([node('footer-table', rows)])
+    expect(html.querySelectorAll('table > tfoot > tr')).toHaveLength(2)
   })
 
   it('keeps the table around cells of one row', () => {
