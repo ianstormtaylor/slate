@@ -78,6 +78,54 @@ describe('when every node in the editor is a selected void', () => {
     }
   }
 
+  for (const [name, run] of [
+    ['deleteFragment', (editor: Editor) => Editor.deleteFragment(editor)],
+    ['insertBreak', (editor: Editor) => Editor.insertBreak(editor)],
+    ['mergeNodes', (editor: Editor) => Transforms.mergeNodes(editor)],
+  ] as const) {
+    it(`${name} moves the cursor into the parent they leave empty`, () => {
+      const editor = createVoidEditor()
+      editor.children = [{ children: [image(), image()] }]
+      Transforms.select(editor, Editor.range(editor, []))
+      run(editor)
+      assert.deepStrictEqual(editor.children, [{ children: [{ text: '' }] }])
+      assert.deepStrictEqual(editor.selection, cursor(0))
+    })
+  }
+
+  for (const reverse of [false, true]) {
+    it(`deleting the only one moves the cursor into its parent with reverse=${reverse}`, () => {
+      const editor = createVoidEditor()
+      editor.children = [{ children: [image()] }]
+      Transforms.select(editor, Editor.start(editor, []))
+      Transforms.delete(editor, { reverse })
+      assert.deepStrictEqual(editor.children, [{ children: [{ text: '' }] }])
+      assert.deepStrictEqual(editor.selection, cursor(0))
+    })
+  }
+
+  it('deleting them moves the cursor into the first of two parents they leave empty', () => {
+    const editor = createVoidEditor()
+    editor.children = [{ children: [image()] }, { children: [image()] }]
+    Transforms.select(editor, Editor.range(editor, []))
+    Editor.deleteFragment(editor)
+    assert.deepStrictEqual(editor.selection, cursor(0))
+  })
+
+  it('deleting them moves the cursor to a block after their parent', () => {
+    const editor = createVoidEditor()
+    const after = { children: [{ text: 'after' }] }
+    editor.children = [{ children: [image(), image()] }, after]
+    Transforms.select(editor, Editor.range(editor, [0]))
+    Editor.deleteFragment(editor)
+    assert.deepStrictEqual(editor.children, [
+      { children: [{ text: '' }] },
+      after,
+    ])
+    const point = { path: [1, 0], offset: 0 }
+    assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+  })
+
   it('insertNodes replaces them', () => {
     const editor = createVoidEditor()
     Transforms.insertNodes(editor, { children: [{ text: 'new' }] })

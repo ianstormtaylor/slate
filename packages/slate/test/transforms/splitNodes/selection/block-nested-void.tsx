@@ -24,7 +24,7 @@ export const input = (
 export const output = (
   <editor>
     <block>
-      <text />
+      <cursor />
     </block>
   </editor>
 )

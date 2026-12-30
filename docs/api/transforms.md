@@ -220,7 +220,7 @@ Transforms that operate on text.
 
 Delete text in the document.
 
-When deleting at the selection removes every node in the editor, for example a selected image, an empty block is left in their place and selected. With an explicit `at`, the editor is left without children.
+When deleting at the selection removes every node in the editor, for example a selected image, an empty block is left in their place and selected. If empty containers remain, for example a quote that held only the selected image, the selection moves into the first one. With an explicit `at`, no block is added.
 
 Options: `{at?: Location, distance?: number, unit?: 'character' | 'word' | 'line' | 'block', reverse?: boolean, hanging?: boolean, voids?: boolean}`
 
