@@ -44,13 +44,9 @@ export const moveNodes: NodeTransforms['moveNodes'] = (editor, options) => {
         let newPath = to
 
         if (lastPath) {
-          // Keep the group in order by placing each node right after the last
-          // one. An earlier sibling takes its index, because removing that
-          // sibling shifts the last node back by one.
-          newPath =
+          const isEarlierSibling =
             Path.isSibling(path, lastPath) && Path.isBefore(path, lastPath)
-              ? lastPath
-              : Path.next(lastPath)
+          newPath = isEarlierSibling ? lastPath : Path.next(lastPath)
         } else if (Path.isSibling(path, newPath)) {
           const parent = Node.ancestor(editor, Path.parent(path))
           const lastIndex = parent.children.length - 1
