@@ -567,14 +567,15 @@ export const Node: NodeInterface = {
   },
 
   matches(node: Node, props: Partial<Node>): boolean {
-    return (
-      (Node.isElement(node) &&
-        Element.isElementProps(props) &&
-        Element.matches(node, props)) ||
-      (Node.isText(node) &&
-        Text.isTextProps(props) &&
-        Text.matches(node, props))
-    )
+    if (Node.isText(node)) {
+      return Text.matches(node, props as Partial<Text>)
+    }
+
+    if (Node.isElement(node)) {
+      return Element.matches(node, props as Partial<Element>)
+    }
+
+    return false
   },
 
   *nodes(
