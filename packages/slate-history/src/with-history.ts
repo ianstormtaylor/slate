@@ -1,4 +1,4 @@
-import { Editor, Operation, Path, Point, Range, Transforms } from 'slate'
+import { Editor, Operation, Path, Point, Range, Text, Transforms } from 'slate'
 
 import { HistoryEditor } from './history-editor'
 import { rebaseHistory } from './rebase'
@@ -22,10 +22,11 @@ export const withHistory = <T extends Editor>(
   { keepRemoteContent = false }: WithHistoryOptions = {}
 ) => {
   const e = editor as T & HistoryEditor
-  const { apply, normalize, setChildren } = e
+  const { apply, insertText, normalize, setChildren } = e
   let isSettled = true
   let isReplaying = false
   let isNormalizingReplay = false
+  let isTyping = false
   e.history = { undos: [], redos: [] }
 
   e.redo = () => {
@@ -113,6 +114,10 @@ export const withHistory = <T extends Editor>(
       save = shouldSave(op, lastOp)
     }
 
+    if (isTyping && op.type === 'insert_node') {
+      TYPED_NODES.add(op)
+    }
+
     const split = save && HistoryEditor.isSplittingOnce(e)
     let newBatch: (typeof undos)[number] | undefined
     if (save) {
@@ -128,7 +133,12 @@ export const withHistory = <T extends Editor>(
       } else if (merge == null) {
         merge =
           lastBatch != null &&
-          shouldMerge(op, lastOp, e.selection, lastBatch.selectionBefore)
+          shouldMerge(
+            op,
+            lastBatch.operations,
+            e.selection,
+            lastBatch.selectionBefore
+          )
       }
 
       if (split) {
@@ -183,6 +193,16 @@ export const withHistory = <T extends Editor>(
     }
   }
 
+  e.insertText = (text, options) => {
+    const wasTyping = isTyping
+    isTyping = true
+    try {
+      insertText(text, options)
+    } finally {
+      isTyping = wasTyping
+    }
+  }
+
   e.normalize = options => {
     normalize(options)
 
@@ -211,25 +231,50 @@ export const withHistory = <T extends Editor>(
 const isCaretAt = (range: Range | null, point: Point): boolean =>
   range != null && Range.equals(range, { anchor: point, focus: point })
 
+const TYPED_NODES: WeakSet<Operation> = new WeakSet()
+
+const isCleanup = (op: Operation): boolean =>
+  op.type === 'merge_node' ||
+  (op.type === 'remove_node' && Text.isText(op.node) && op.node.text === '')
+
+const getTypedTextEnd = (operations: Operation[]): Point | null => {
+  let index = operations.length - 1
+  while (index > 0 && isCleanup(operations[index])) index--
+
+  const op = operations[index]
+  let end: Point | null = null
+  if (op?.type === 'insert_text') {
+    end = { path: op.path, offset: op.offset + op.text.length }
+  } else if (
+    op?.type === 'insert_node' &&
+    Text.isText(op.node) &&
+    TYPED_NODES.has(op)
+  ) {
+    end = { path: op.path, offset: op.node.text.length }
+  }
+
+  for (const next of operations.slice(index + 1)) {
+    end = end && Point.transform(end, next)
+  }
+  return end
+}
+
 /**
- * Check whether to merge an operation into the previous operation.
+ * Check whether to merge an operation into the previous operations.
  */
 
 const shouldMerge = (
   op: Operation,
-  prev: Operation | undefined,
+  operations: Operation[],
   selection: Range | null,
   selectionBefore: Range | null
 ): boolean => {
-  if (
-    prev &&
-    op.type === 'insert_text' &&
-    prev.type === 'insert_text' &&
-    op.offset === prev.offset + prev.text.length &&
-    Path.equals(op.path, prev.path)
-  ) {
-    return true
+  if (op.type === 'insert_text') {
+    const end = getTypedTextEnd(operations)
+    return end != null && Point.equals(end, op)
   }
+
+  const prev = operations[operations.length - 1]
 
   if (
     prev &&
