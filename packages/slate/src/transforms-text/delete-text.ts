@@ -7,6 +7,7 @@ import { Transforms } from '../interfaces/transforms'
 import { Node, NodeEntry } from '../interfaces/node'
 import { Location, PathRef, PointRef } from '../interfaces'
 import { refillEmptyEditor } from '../utils/refill-empty-editor'
+import { unhangRangeToDelete } from '../utils/unhang-range-to-delete'
 
 const findEmptyBlockNextToVoid = (
   editor: Editor,
@@ -258,7 +259,7 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
       const endsInVoid = !voids && !!Editor.void(editor, { at: end })
 
       if (!endsInVoid && !Point.equals(end, endOfDoc)) {
-        at = Editor.unhangRange(editor, at, { voids })
+        at = unhangRangeToDelete(editor, at, voids)
       }
     }
 

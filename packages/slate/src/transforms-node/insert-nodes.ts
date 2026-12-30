@@ -9,6 +9,7 @@ import { getDefaultInsertLocation } from '../utils'
 import { batchDirtyPaths } from '../core/batch-dirty-paths'
 import { BaseInsertNodeOperation, Location, PointRef } from '../interfaces'
 import { updateDirtyPaths } from '../core/update-dirty-paths'
+import { unhangRangeToDelete } from '../utils/unhang-range-to-delete'
 
 const getLocationWithoutPoint = (editor: Editor, node: Node): Point | Path => {
   const [first, path] = Node.first(editor, [])
@@ -72,7 +73,7 @@ export const insertNodes: NodeTransforms['insertNodes'] = (
 
     if (Location.isRange(at)) {
       if (!hanging) {
-        at = Editor.unhangRange(editor, at, { voids })
+        at = unhangRangeToDelete(editor, at, voids)
       }
 
       if (Range.isCollapsed(at)) {

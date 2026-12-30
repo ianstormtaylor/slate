@@ -18,7 +18,6 @@ export const output = jsx(
   'editor',
   {},
   jsx('block', {}, 'pasted', jsx('cursor', {})),
-  jsx('block', { void: true }, jsx('text', {})),
   jsx('block', {}, jsx('text', {})),
   jsx('block', {}, 'after')
 )
