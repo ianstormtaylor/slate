@@ -3,7 +3,6 @@ import { NODE_TO_PARENT } from './weak-maps'
 
 const INSERTED_NODES: WeakSet<Node> = new WeakSet()
 
-// `seen` finds an object that is used more than once inside the node itself.
 const isNodeInUse = (node: Node, seen: Set<Node> = new Set()): boolean => {
   if (NODE_TO_PARENT.has(node) || INSERTED_NODES.has(node) || seen.has(node)) {
     return true
