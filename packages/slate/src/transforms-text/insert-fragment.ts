@@ -289,8 +289,6 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         batchDirty,
       })
 
-      // Remove the empty block after its replacement is in place, so that a
-      // selection inside it moves to the inserted blocks.
       if (isBlockEmpty && !starts.length && middles.length && !ends.length) {
         Transforms.removeNodes(editor, { at: blockPath, voids })
       }
