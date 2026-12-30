@@ -660,13 +660,18 @@ export const transformOperations = (
 
     for (let i = byIndex; i < currentBy.length; i++) {
       const byOperation = currentBy[i]
-      const opResult = transformOperation(currentOp, byOperation, side, keep)
-      const byResult = transformOperation(
-        byOperation,
-        currentOp,
-        oppositeSide,
-        keep
-      )
+      const restoreBoundary =
+        keep &&
+        side === 'before' &&
+        currentOp.type === 'insert_node' &&
+        byOperation.type === 'merge_node' &&
+        Path.equals(currentOp.path, byOperation.path)
+      const opResult = restoreBoundary
+        ? [Operation.inverse(byOperation), currentOp]
+        : transformOperation(currentOp, byOperation, side, keep)
+      const byResult = restoreBoundary
+        ? []
+        : transformOperation(byOperation, currentOp, oppositeSide, keep)
       if (!opResult || !byResult) return null
       if (
         losesRescuedNode(
