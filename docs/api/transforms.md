@@ -165,7 +165,7 @@ Options supported: `NodeOptions & {height?: number}`. `height` defaults to `1` a
 
 Move the nodes from an origin to a destination. A destination must be specified in the `options`. If no origin is specified, move the selection.
 
-`to` is the path the node ends up at once the move is done, not the path it is inserted before. For example, with four blocks `1 2 3 4`, moving `[0]` to `[2]` gives `2 3 1 4`. When `match` selects several nodes, they are moved one at a time, each to `to`.
+`to` is the path the node ends up at once the move is done, not the path it is inserted before. For example, with four blocks `1 2 3 4`, moving `[0]` to `[2]` gives `2 3 1 4`. When `match` selects several nodes, they are moved one at a time: the first one to `to`, and each of the others right after the one before it.
 
 Options supported: `NodeOptions & {to: Path}`. For `options.mode`, `'all'` is also supported.
 
