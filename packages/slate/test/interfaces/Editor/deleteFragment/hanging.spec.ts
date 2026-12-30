@@ -104,6 +104,14 @@ describe('when every node in the editor is a selected void', () => {
     })
   }
 
+  it('deleting them moves the cursor into the first of two parents they leave empty', () => {
+    const editor = createVoidEditor()
+    editor.children = [{ children: [image()] }, { children: [image()] }]
+    Transforms.select(editor, Editor.range(editor, []))
+    Editor.deleteFragment(editor)
+    assert.deepStrictEqual(editor.selection, cursor(0))
+  })
+
   it('deleting them moves the cursor to a block after their parent', () => {
     const editor = createVoidEditor()
     const after = { children: [{ text: 'after' }] }
