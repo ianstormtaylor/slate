@@ -1,4 +1,5 @@
 import { Editor, EditorInterface } from '../interfaces/editor'
+import { Element } from '../interfaces/element'
 import { Node } from '../interfaces/node'
 
 export const after: EditorInterface['after'] = (editor, at, options = {}) => {
@@ -6,14 +7,18 @@ export const after: EditorInterface['after'] = (editor, at, options = {}) => {
   const focus = Editor.end(editor, [])
   const range = { anchor, focus }
   const { distance = 1 } = options
-  // `positions` yields no points inside a non-selectable element, so the first
-  // one is only the starting point itself when that point is selectable.
-  const isInNonSelectable = Editor.above(editor, {
+  const atomicOrNonSelectable = Editor.above<Element>(editor, {
     at: anchor,
+    mode: 'highest',
     voids: true,
-    match: n => Node.isElement(n) && !editor.isSelectable(n),
+    match: n =>
+      Node.isElement(n) &&
+      (!editor.isSelectable(n) ||
+        (!options.voids && (editor.isVoid(n) || editor.isElementReadOnly(n)))),
   })
-  let d = isInNonSelectable ? 1 : 0
+  const isStartSkipped =
+    atomicOrNonSelectable && !editor.isSelectable(atomicOrNonSelectable[0])
+  let d = isStartSkipped ? 1 : 0
   let target
 
   for (const p of Editor.positions(editor, {
