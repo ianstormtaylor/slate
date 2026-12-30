@@ -208,10 +208,6 @@ export const withHistory = <T extends Editor>(
   return e
 }
 
-/**
- * Check whether a selection is a caret at the given point.
- */
-
 const isCaretAt = (range: Range | null, point: Point): boolean =>
   range != null && Range.equals(range, { anchor: point, focus: point })
 
@@ -239,15 +235,14 @@ const shouldMerge = (
     prev &&
     op.type === 'remove_text' &&
     prev.type === 'remove_text' &&
-    // Backspace ends where the last removal started. Delete starts there, with
-    // the caret on that spot now and when the batch began.
-    (op.offset + op.text.length === prev.offset ||
-      (op.offset === prev.offset &&
-        isCaretAt(selection, op) &&
-        isCaretAt(selectionBefore, op))) &&
     Path.equals(op.path, prev.path)
   ) {
-    return true
+    const continuesBackspace = op.offset + op.text.length === prev.offset
+    const continuesDelete =
+      op.offset === prev.offset &&
+      isCaretAt(selection, op) &&
+      isCaretAt(selectionBefore, op)
+    return continuesBackspace || continuesDelete
   }
 
   return false

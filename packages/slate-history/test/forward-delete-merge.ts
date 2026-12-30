@@ -11,7 +11,6 @@ const createTestEditor = () => {
   return editor
 }
 
-// Operations in the same tick are always merged, so separate the key presses.
 const nextTick = () => Promise.resolve()
 
 const caret = (offset: number, block = 0): Range => {
@@ -26,6 +25,20 @@ const selectFirst = (editor: HistoryEditor, length: number) =>
   })
 
 describe('merging forward deletions', () => {
+  it('undoes a run of backward deletions in one step', async () => {
+    const editor = createTestEditor()
+    Transforms.select(editor, caret(5))
+    for (let i = 0; i < 3; i++) {
+      editor.deleteBackward('character')
+      await nextTick()
+    }
+    assert.strictEqual(Node.string(editor.children[0]), 'he world')
+
+    editor.undo()
+    assert.strictEqual(Node.string(editor.children[0]), 'hello world')
+    assert.deepStrictEqual(editor.selection, caret(5))
+  })
+
   it('undoes and redoes a run of forward deletions in one step', async () => {
     const editor = createTestEditor()
     Transforms.select(editor, caret(0))
@@ -49,6 +62,22 @@ describe('merging forward deletions', () => {
     editor.deleteForward('character')
     await nextTick()
     selectFirst(editor, 3)
+    editor.insertText('N')
+    await nextTick()
+
+    editor.undo()
+    assert.strictEqual(Node.string(editor.children[0]), 'ello world')
+  })
+
+  it('keeps typing over a backward selection apart from the deletions before it', async () => {
+    const editor = createTestEditor()
+    Transforms.select(editor, caret(0))
+    editor.deleteForward('character')
+    await nextTick()
+    Transforms.select(editor, {
+      anchor: caret(3).anchor,
+      focus: caret(0).focus,
+    })
     editor.insertText('N')
     await nextTick()
 
