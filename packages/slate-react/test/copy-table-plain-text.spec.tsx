@@ -80,7 +80,7 @@ describe('copying tables as plain text', () => {
     const table = node('table', [
       row([paragraph('a'), paragraph('b')], [paragraph('c')]),
     ])
-    expect(copy([table])).toBe('a\nb\tc')
+    expect(copy([table])).toBe('a\nb\tc\n')
   })
 
   it('keeps the columns when a cell holds a list', () => {
@@ -89,10 +89,10 @@ describe('copying tables as plain text', () => {
       node('li', [{ text: 'y' }]),
     ])
     expect(copy([node('table', [row([list], [{ text: 'b' }])])])).toBe(
-      'x\ny\tb'
+      'x\ny\tb\n'
     )
     expect(copy([node('table', [row([{ text: 'b' }], [list])])])).toBe(
-      'b\tx\ny'
+      'b\tx\ny\n'
     )
   })
 
