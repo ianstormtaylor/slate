@@ -74,3 +74,71 @@ describe('the same node object at several paths', () => {
     assert.deepStrictEqual(editor.children, [marked, marked, marked])
   })
 })
+
+describe('editing the tree during the iteration', () => {
+  const paragraph = (text: string) =>
+    ({ type: 'paragraph', children: [{ text }] }) as Element
+  const isParagraph = (n: Node) =>
+    Node.isElement(n) && (n as { type?: string }).type === 'paragraph'
+  const quote = (text: string) => ({
+    type: 'quote',
+    children: [paragraph(text)],
+  })
+  const take = <T>(entries: Iterable<T>, edit: (entry: T) => void) => {
+    let count = 0
+    for (const entry of entries) {
+      assert.ok(++count <= 10, 'the iteration does not end')
+      edit(entry)
+    }
+  }
+
+  for (const reverse of [false, true]) {
+    const direction = reverse ? 'in reverse' : 'forward'
+
+    it(`wraps each match of Editor.nodes once ${direction}`, () => {
+      const editor = createRepeatedEditor([paragraph('one'), paragraph('two')])
+      take(
+        Editor.nodes(editor, { at: [], match: isParagraph, reverse }),
+        ([, path]) =>
+          Transforms.wrapNodes(
+            editor,
+            { type: 'quote', children: [] } as Element,
+            { at: path }
+          )
+      )
+      assert.deepStrictEqual(editor.children, [quote('one'), quote('two')])
+    })
+
+    it(`wraps each match of Node.elements once ${direction}`, () => {
+      const editor = createRepeatedEditor([paragraph('one'), paragraph('two')])
+      take(Node.elements(editor, { reverse }), ([node, path]) => {
+        if (isParagraph(node)) {
+          Transforms.wrapNodes(
+            editor,
+            { type: 'quote', children: [] } as Element,
+            { at: path }
+          )
+        }
+      })
+      assert.deepStrictEqual(editor.children, [quote('one'), quote('two')])
+    })
+  }
+
+  it('returns each element once when a node is inserted before it', () => {
+    const editor = createRepeatedEditor([paragraph('one'), paragraph('two')])
+    const texts: string[] = []
+    take(Node.elements(editor), ([node, path]) => {
+      texts.push(Node.string(node))
+      Transforms.insertNodes(editor, paragraph('new'), { at: path })
+    })
+    assert.deepStrictEqual(texts, ['one', 'two'])
+  })
+
+  it('ends when a node is inserted before the same object at several paths', () => {
+    const editor = createRepeatedEditor([cell, cell, cell])
+    take(Node.elements(editor), ([, path]) =>
+      Transforms.insertNodes(editor, paragraph('new'), { at: path })
+    )
+    assert.strictEqual(editor.children.filter(n => n === cell).length, 3)
+  })
+})
