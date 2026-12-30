@@ -72,7 +72,16 @@ export const marks: EditorInterface['marks'] = (editor, options = {}) => {
 
   let [node] = Editor.leaf(editor, path)
 
-  if (anchor.offset === 0) {
+  const sibling = Path.hasPrevious(path)
+    ? Node.get(editor, Path.previous(path))
+    : undefined
+  const isAfterVoid =
+    sibling &&
+    Node.isElement(sibling) &&
+    (Editor.isVoid(editor, sibling) ||
+      Editor.isElementReadOnly(editor, sibling))
+
+  if (anchor.offset === 0 && !isAfterVoid) {
     const prev = Editor.previous(editor, { at: path, match: Node.isText })
     const markedVoid = Editor.above(editor, {
       match: n =>
