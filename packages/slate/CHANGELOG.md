@@ -1,5 +1,25 @@
 # slate
 
+## 0.148.5
+
+### Patch Changes
+
+- [#6482](https://github.com/ianstormtaylor/slate/pull/6482) [`bde1c8f`](https://github.com/ianstormtaylor/slate/commit/bde1c8fbe1ac2937ef86ef6ef11170bac23f9276) Thanks [@waw666waw666](https://github.com/waw666waw666)! - Keep Kannada, Tulu-Tigalari, Ahom, Sharada, Kawi and Gurung Khema spacing marks, and Tulu-Tigalari and Kawi prepend signs, in the same grapheme cluster when moving or deleting by character. A Zanabazar Square cluster-initial letter is no longer treated as a prepend sign.
+
+- [#6485](https://github.com/ianstormtaylor/slate/pull/6485) [`498aeee`](https://github.com/ianstormtaylor/slate/commit/498aeee136f5e5b0da0fd2f488ec60baee44af2a) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Keep the selection in place when `Transforms.insertFragment` fills an empty block through `at`. The selection moved to a neighboring block, or became `null` when the empty block was the only one.
+
+- [#6483](https://github.com/ianstormtaylor/slate/pull/6483) [`f890e28`](https://github.com/ianstormtaylor/slate/commit/f890e28add2daf1d6be41d3204320625c732d411) Thanks [@garvit-pandia](https://github.com/garvit-pandia)! - Keep the selection when deleting the last content of an editor whose blocks are nested, such as the only image in a quote. The selection was set to null, so the caret disappeared and typing did nothing until the next click. It now moves into the emptied container. A normalizer that adds a block to an empty container no longer runs in this case, because the container already holds an empty text.
+
+- [#6473](https://github.com/ianstormtaylor/slate/pull/6473) [`71ffebd`](https://github.com/ianstormtaylor/slate/commit/71ffebd39e68010cfd2f352e5220580aebb73d16) Thanks [@Bembaby](https://github.com/Bembaby)! - Fix `Transforms.mergeNodes` throwing or leaving an extra empty block when a selection starts in the only image in a quote and ends in the next paragraph.
+
+- [#6484](https://github.com/ianstormtaylor/slate/pull/6484) [`0cc0d07`](https://github.com/ianstormtaylor/slate/commit/0cc0d07363a5cf7551f2025995eb051c3416ca45) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Keep the order of the nodes when `Transforms.moveNodes` moves several of them. The order changed when one of them was already at `to`, so moving the second and third block to `[1]` swapped them. Moving blocks of different depths to the end of the document threw an error.
+
+- [#6490](https://github.com/ianstormtaylor/slate/pull/6490) [`8648fff`](https://github.com/ianstormtaylor/slate/commit/8648fffdc98cb0a3eb4c1fa849f29cfa83f95fbe) Thanks [@NNFall](https://github.com/NNFall)! - Keep `Editor.word` from returning a range inside or across a read-only element.
+
+- [#6471](https://github.com/ianstormtaylor/slate/pull/6471) [`d36ada8`](https://github.com/ianstormtaylor/slate/commit/d36ada8d05e6e896df4b6f9edc2d1463b319cf68) Thanks [@PettingFishV](https://github.com/PettingFishV)! - `Editor.marks` now reads the marks of a markable void inside an expanded selection, matching what `addMark` and `removeMark` change.
+
+- [#6486](https://github.com/ianstormtaylor/slate/pull/6486) [`e7a996b`](https://github.com/ianstormtaylor/slate/commit/e7a996bc5087a35a7fafa7b7f21a87234d937f48) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Fix `Editor.nodes` with `universal: true` when a matching node contains another matching node. It returned nothing if there was more text in the outer node after the inner one, even though every text was inside a match.
+
 ## 0.148.4
 
 ### Patch Changes
