@@ -280,6 +280,73 @@ describe('undo after changes applied without saving', () => {
     assert.deepStrictEqual(strings(editor), ['top', 'abc'])
   })
 
+  for (const keepRemoteContent of [false, true]) {
+    it(`keeps a block moved into a new column when its old column is removed, with keepRemoteContent ${keepRemoteContent}`, () => {
+      const editor = withHistory(createEditor(), { keepRemoteContent })
+      editor.children = [{ children: ['a', 'b'].map(block) }, block('c')]
+      Transforms.insertText(editor, '!', { at: Editor.end(editor, [1]) })
+      HistoryEditor.withNewBatch(editor, () =>
+        Editor.withoutNormalizing(editor, () => {
+          Transforms.insertNodes(editor, { children: [] }, { at: [2] })
+          Transforms.moveNodes(editor, { at: [0, 0], to: [2, 0] })
+        })
+      )
+      remote(editor, () => Transforms.removeNodes(editor, { at: [0] }))
+      assert.deepStrictEqual(strings(editor), ['c!', 'a'])
+
+      editor.undo()
+      assert.deepStrictEqual(strings(editor), ['c', 'a'])
+      assert.strictEqual(editor.history.undos.length, 0)
+      editor.redo()
+      assert.deepStrictEqual(strings(editor), ['c!', 'a'])
+    })
+  }
+
+  describe('undo of a move into another column', () => {
+    const setupColumns = () =>
+      setup([{ children: ['a', 'b'].map(block) }, block('c')])
+
+    it('removes the new column after the moved block is removed', () => {
+      const editor = setupColumns()
+      Editor.withoutNormalizing(editor, () => {
+        Transforms.insertNodes(editor, { children: [] }, { at: [2] })
+        Transforms.moveNodes(editor, { at: [0, 0], to: [2, 0] })
+      })
+      remote(editor, () => Transforms.removeNodes(editor, { at: [2, 0] }))
+
+      editor.undo()
+      assert.deepStrictEqual(strings(editor), ['b', 'c'])
+    })
+
+    it('removes another inserted block after the old column is removed', () => {
+      const editor = setupColumns()
+      Transforms.insertNodes(editor, block('new'), { at: [1] })
+      Transforms.moveNodes(editor, { at: [0, 0], to: [3] })
+      remote(editor, () => Transforms.removeNodes(editor, { at: [0] }))
+      assert.deepStrictEqual(strings(editor), ['new', 'c', 'a'])
+
+      editor.undo()
+      assert.deepStrictEqual(strings(editor), ['c', 'a'])
+    })
+
+    it('restores the properties of the new column after the old one is removed', () => {
+      const editor = setup([
+        { children: ['a', 'b'].map(block) },
+        { children: [block('c')] },
+      ])
+      Transforms.setNodes(editor, { wide: true } as Partial<Element>, {
+        at: [1],
+      })
+      Transforms.moveNodes(editor, { at: [0, 0], to: [1, 0] })
+      remote(editor, () => Transforms.removeNodes(editor, { at: [0] }))
+
+      editor.undo()
+      assert.deepStrictEqual(editor.children, [
+        { children: ['a', 'c'].map(block) },
+      ])
+    })
+  })
+
   it('does not change history while undoing and redoing', () => {
     const editor = setup([block('a')])
     Transforms.select(editor, { path: [0, 0], offset: 1 })
