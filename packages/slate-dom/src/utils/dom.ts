@@ -247,11 +247,16 @@ export const getPlainText = (domNode: DOMNode) => {
 
     const display = getComputedStyle(domNode).getPropertyValue('display')
     const isBlock =
-      display === 'block' || (display === 'list-item' && !text.endsWith('\n'))
+      display === 'block' ||
+      (['list-item', 'table-row'].includes(display) && !text.endsWith('\n'))
     const isInsideInline = !!domNode.closest('[data-slate-inline="true"]')
 
     if (domNode.tagName === 'BR' || (isBlock && !isInsideInline)) {
       text += '\n'
+    }
+
+    if (display === 'table-cell') {
+      text = text.replace(/\n*$/, domNode.nextElementSibling ? '\t' : '')
     }
   }
 
