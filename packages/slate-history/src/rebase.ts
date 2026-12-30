@@ -8,6 +8,7 @@ import {
   Path,
   Point,
   Range,
+  Text,
 } from 'slate'
 import { History } from './history'
 
@@ -337,6 +338,9 @@ const splitPayload = (
 const isTextEdit = (op: Operation) =>
   op.type === 'insert_text' || op.type === 'remove_text'
 
+const removesEmptyText = (op: Operation) =>
+  op.type === 'remove_node' && Text.isText(op.node) && op.node.text === ''
+
 const insertedInside = (
   removed: Extract<Operation, { type: 'remove_node' }>,
   by: Operation
@@ -423,7 +427,7 @@ export const transformOperation = (
   ) {
     return [op]
   }
-  if (keep && op.type === 'remove_node') {
+  if (op.type === 'remove_node' && (keep || removesEmptyText(op))) {
     const chain = insertedInside(op, by)
     if (chain) {
       return removeAroundInserted(
@@ -434,8 +438,8 @@ export const transformOperation = (
     }
   }
   if (
-    keep &&
     by.type === 'remove_node' &&
+    (keep || removesEmptyText(by)) &&
     (op.type === 'insert_text' || op.type === 'insert_node')
   ) {
     const chain = insertedInside(by, op)
@@ -661,7 +665,6 @@ export const transformOperations = (
     for (let i = byIndex; i < currentBy.length; i++) {
       const byOperation = currentBy[i]
       const restoreBoundary =
-        keep &&
         side === 'before' &&
         currentOp.type === 'insert_node' &&
         byOperation.type === 'merge_node' &&
