@@ -1,5 +1,15 @@
 # slate-dom
 
+## 0.148.5
+
+### Patch Changes
+
+- [#6489](https://github.com/ianstormtaylor/slate/pull/6489) [`8a7e754`](https://github.com/ianstormtaylor/slate/commit/8a7e754081abecbf68b388ce7dfa22be4bf3f2de) Thanks [@ynaamane](https://github.com/ynaamane)! - Keep the table around copied HTML when the selection spans rows or cells, so it still parses as a table.
+
+- [#6491](https://github.com/ianstormtaylor/slate/pull/6491) [`6986272`](https://github.com/ianstormtaylor/slate/commit/69862728f8b814078143e6edb07965f8afacfd9b) Thanks [@GharsallahDev](https://github.com/GharsallahDev)! - Copy each table row as its own line in plain text, with tabs between the cells, instead of joining all cells together.
+
+- [#6481](https://github.com/ianstormtaylor/slate/pull/6481) [`0f2e4b0`](https://github.com/ianstormtaylor/slate/commit/0f2e4b08cabfe1f99cdae62d5ffcf172d520b417) Thanks [@loocnguyn](https://github.com/loocnguyn)! - Copy a node object that is used more than once inside one inserted node or initial value, such as a table row built from one empty cell. The repeated nodes shared a React key and a path, so React warned about duplicate keys and a click in one cell could put the caret in another.
+
 ## 0.148.3
 
 ### Patch Changes

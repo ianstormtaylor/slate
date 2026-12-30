@@ -1,5 +1,17 @@
 # slate-history
 
+## 0.148.5
+
+### Patch Changes
+
+- [#6494](https://github.com/ianstormtaylor/slate/pull/6494) [`15b7a1a`](https://github.com/ianstormtaylor/slate/commit/15b7a1a284e352fd82d8de73ce0bfde7a69b923e) Thanks [@dylans](https://github.com/dylans)! - Fix an endless loop that ran out of memory when a node was moved into a new container, such as a block dragged into a new column, and a change applied without saving then removed the container it came from. The moved node stays, and that move can no longer be undone. Earlier steps still can.
+
+- [#6488](https://github.com/ianstormtaylor/slate/pull/6488) [`f9bd27a`](https://github.com/ianstormtaylor/slate/commit/f9bd27aae7e872fe12a585d50aedfb1c446efe0a) Thanks [@yorhagengyue](https://github.com/yorhagengyue)! - With `keepRemoteContent`, redo restores the original formatting and text even when undo merged remote text on either side of a marked span.
+
+- [#6487](https://github.com/ianstormtaylor/slate/pull/6487) [`2ed884c`](https://github.com/ianstormtaylor/slate/commit/2ed884cddef146c147d939a6a6fb7c65689fa6d6) Thanks [@34823](https://github.com/34823)! - Return `false` from `HistoryEditor.isHistoryEditor` for `null` or `undefined` instead of throwing.
+
+- [#6476](https://github.com/ianstormtaylor/slate/pull/6476) [`5d09366`](https://github.com/ianstormtaylor/slate/commit/5d093663a83a4ffdef93db9bdf796c316e7a6b51) Thanks [@Paxency](https://github.com/Paxency)! - Undo a run of Delete key presses in one step, as Backspace already does.
+
 ## 0.148.1
 
 ### Patch Changes
