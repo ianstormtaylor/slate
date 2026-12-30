@@ -63,6 +63,71 @@ describe('mergeNodes targets', () => {
     assert.deepStrictEqual(editor.selection, { anchor: caret, focus: caret })
   })
 
+  it('removes the quote emptied by the start of a merge range', () => {
+    const editor = withHistory(createEditor())
+    editor.isVoid = node => node.type === 'image'
+    const image = { type: 'image', children: [{ text: '' }] }
+    const original = [{ type: 'quote', children: [image] }, paragraph('abc')]
+    editor.children = original
+    const selection = {
+      anchor: { path: [0, 0, 0], offset: 0 },
+      focus: { path: [1, 0], offset: 1 },
+    }
+    Transforms.select(editor, selection)
+
+    Transforms.mergeNodes(editor)
+
+    const point = { path: [0, 0], offset: 0 }
+    assert.deepStrictEqual(editor.children, [paragraph('bc')])
+    assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+    editor.undo()
+    assert.deepStrictEqual(editor.children, original)
+    assert.deepStrictEqual(editor.selection, selection)
+    editor.redo()
+    assert.deepStrictEqual(editor.children, [paragraph('bc')])
+  })
+
+  it('merges across nested containers emptied by a backward range', () => {
+    const editor = createEditor()
+    editor.isVoid = node => node.type === 'image'
+    const image = { type: 'image', children: [{ text: '' }] }
+    editor.children = [
+      paragraph('a'),
+      { children: [{ children: [image] }] },
+      paragraph('bc'),
+      paragraph('after'),
+    ]
+
+    Transforms.mergeNodes(editor, {
+      at: {
+        anchor: { path: [2, 0], offset: 1 },
+        focus: { path: [1, 0, 0, 0], offset: 0 },
+      },
+    })
+
+    assert.deepStrictEqual(editor.children, [
+      paragraph('ac'),
+      paragraph('after'),
+    ])
+    assert.strictEqual(editor.selection, null)
+  })
+
+  it('keeps an earlier paragraph in the same quote as the image', () => {
+    const editor = createEditor()
+    editor.isVoid = node => node.type === 'image'
+    const image = { type: 'image', children: [{ text: '' }] }
+    editor.children = [{ children: [paragraph('a'), image] }, paragraph('bc')]
+
+    Transforms.mergeNodes(editor, {
+      at: {
+        anchor: { path: [0, 1, 0], offset: 0 },
+        focus: { path: [1, 0], offset: 1 },
+      },
+    })
+
+    assert.deepStrictEqual(editor.children, [{ children: [paragraph('ac')] }])
+  })
+
   it('accepts a point inside the last block', () => {
     const editor = createEditor()
     editor.children = ['one', 'two'].map(paragraph)

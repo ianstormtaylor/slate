@@ -2,7 +2,7 @@ import { Editor, EditorInterface } from '../interfaces/editor'
 import { Node } from '../interfaces/node'
 import { Range } from '../interfaces/range'
 import { Path } from '../interfaces/path'
-import { Point } from '../interfaces'
+import { Point, Text } from '../interfaces'
 import { getInsertionPoint } from '../utils/get-insertion-point'
 
 export const marks: EditorInterface['marks'] = (editor, options = {}) => {
@@ -26,20 +26,30 @@ export const marks: EditorInterface['marks'] = (editor, options = {}) => {
      * COMPAT: Make sure hanging ranges (caused by double clicking in Firefox)
      * do not adversely affect the returned marks.
      */
+    const [anchorParent] = Editor.parent(editor, anchor.path)
+    const inMarkableVoid =
+      editor.isVoid(anchorParent) && editor.markableVoid(anchorParent)
     const isEnd = Editor.isEnd(editor, anchor, anchor.path)
-    if (isEnd) {
+    if (isEnd && !inMarkableVoid) {
       const after = Editor.after(editor, anchor as Point)
       if (after) {
         anchor = after
       }
     }
 
-    const [match] = Editor.nodes(editor, {
-      match: Node.isText,
+    const [match] = Editor.nodes<Text>(editor, {
+      match: (n, p) => {
+        if (!Node.isText(n)) {
+          return false
+        }
+        const [parent] = Editor.parent(editor, p)
+        return !editor.isVoid(parent) || editor.markableVoid(parent)
+      },
       at: {
         anchor,
         focus,
       },
+      voids: true,
     })
 
     if (match) {

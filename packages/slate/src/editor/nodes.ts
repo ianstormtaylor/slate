@@ -57,6 +57,7 @@ export function* nodes<T extends Node>(
 
   const matches: NodeEntry<T>[] = []
   let hit: NodeEntry<T> | undefined
+  let highestPath: Path | undefined
 
   for (const [node, path] of nodeEntries) {
     const isLower = hit && Path.compare(path, hit[1]) === 0
@@ -68,13 +69,21 @@ export function* nodes<T extends Node>(
 
     if (!match(node, path)) {
       // If we've arrived at a leaf text node that is not lower than the last
-      // hit, then we've found a branch that doesn't include a match, which
-      // means the match is not universal.
-      if (universal && !isLower && Node.isText(node)) {
+      // highest match, then we've found a branch that doesn't include a match,
+      // which means the match is not universal.
+      if (
+        universal &&
+        Node.isText(node) &&
+        !(highestPath && Path.isAncestor(highestPath, path))
+      ) {
         return
       } else {
         continue
       }
+    }
+
+    if (!highestPath || !Path.isAncestor(highestPath, path)) {
+      highestPath = path
     }
 
     // If there's a match and it's lower than the last, update the hit.

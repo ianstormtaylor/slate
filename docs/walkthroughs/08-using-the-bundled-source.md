@@ -41,9 +41,9 @@ Then you can add `slate.js` after those includes:
 To make things easier, for quick prototyping, you can also use the [`unpkg.com`](https://unpkg.com/#/) delivery network that makes working with bundled npm modules easier. In that case, your includes would look like:
 
 ```markup
-<script src="https://unpkg.com/react/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/react-dom/umd/react-dom-server.browser.production.min.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom-server.browser.production.min.js"></script>
 <script src="https://unpkg.com/slate/dist/slate.js"></script>
 <script src="https://unpkg.com/slate-react/dist/slate-react.js"></script>
 ```

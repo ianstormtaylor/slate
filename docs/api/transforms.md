@@ -102,7 +102,7 @@ Options supported: `NodeOptions & {hanging?: boolean}`
 
 #### `Transforms.mergeNodes(editor: Editor, options?)`
 
-Merge a node at the specified location with the previous node at the same depth. If no location is specified, use the selection. Resulting empty container nodes are removed.
+Merge a node at the specified location with the previous node at the same depth. If no location is specified, use the selection. Resulting empty container nodes are removed. This includes containers emptied when the start of a range covers their last child, such as a block image inside a quote.
 
 Merging elements throws if both have children and one contains blocks while the other contains text or inline nodes, unless `shouldMergeNodesRemovePrevNode` removes the previous node instead. The error names both paths and is raised before moving or removing the merge targets. An expanded `at` range can be deleted before this check.
 
@@ -165,7 +165,7 @@ Options supported: `NodeOptions & {height?: number}`. `height` defaults to `1` a
 
 Move the nodes from an origin to a destination. A destination must be specified in the `options`. If no origin is specified, move the selection.
 
-`to` is the path the node ends up at once the move is done, not the path it is inserted before. For example, with four blocks `1 2 3 4`, moving `[0]` to `[2]` gives `2 3 1 4`. When `match` selects several nodes, they are moved one at a time, each to `to`.
+`to` is the path the node ends up at once the move is done, not the path it is inserted before. For example, with four blocks `1 2 3 4`, moving `[0]` to `[2]` gives `2 3 1 4`. When `match` selects several nodes, they are moved one at a time: the first one to `to`, and each of the others right after the one before it.
 
 Options supported: `NodeOptions & {to: Path}`. For `options.mode`, `'all'` is also supported.
 
@@ -220,7 +220,7 @@ Transforms that operate on text.
 
 Delete text in the document.
 
-When deleting at the selection removes every node in the editor, for example a selected image, an empty block is left in their place and selected. With an explicit `at`, the editor is left without children.
+When deleting at the selection removes every node in the editor, for example a selected image, an empty block is left in their place and selected. If empty containers remain, for example a quote that held only the selected image, the selection moves into the first one. With an explicit `at`, no block is added.
 
 Options: `{at?: Location, distance?: number, unit?: 'character' | 'word' | 'line' | 'block', reverse?: boolean, hanging?: boolean, voids?: boolean}`
 
