@@ -1,5 +1,11 @@
 # slate
 
+## 0.148.6
+
+### Patch Changes
+
+- [#6496](https://github.com/ianstormtaylor/slate/pull/6496) [`a39aa02`](https://github.com/ianstormtaylor/slate/commit/a39aa02f948c30fa892b00b3bad14663dd76c25b) Thanks [@dylans](https://github.com/dylans)! - Fix `Transforms.insertFragment` throwing or removing the wrong content when it fills the selected empty block and the editor changes the document while the fragment is inserted, such as a plugin that enforces a maximum length. This was a regression in 0.148.5.
+
 ## 0.148.5
 
 ### Patch Changes
