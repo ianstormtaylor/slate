@@ -97,6 +97,30 @@ const segmentWords = (text: string) =>
     ? undefined
     : new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)
 
+const getWordRunLength = (
+  text: string,
+  isRTL: boolean,
+  isWordChar?: (character: string) => boolean
+): number => {
+  const isWord = wordCharacterMatcher(isRTL)
+  let length = 0
+  let rest = text
+
+  while (rest.length > 0) {
+    const charDist = getCharacterDistance(rest, isRTL)
+    const [char, remaining] = splitByCharacterDistance(rest, charDist, isRTL)
+
+    if (!(isWordChar ? isWordChar(char) : isWord(char, remaining))) {
+      break
+    }
+
+    length += charDist
+    rest = remaining
+  }
+
+  return length
+}
+
 /**
  * Get the distance to the end of the first word in a string of text.
  */
@@ -104,7 +128,8 @@ const segmentWords = (text: string) =>
 export const getWordDistance = (
   text: string,
   isRTL = false,
-  isWordChar?: (character: string) => boolean
+  isWordChar?: (character: string) => boolean,
+  { context = '', voidDistance = text.length } = {}
 ): number => {
   let dist = 0
   let wordStart = -1
@@ -112,6 +137,10 @@ export const getWordDistance = (
   const isWord = wordCharacterMatcher(isRTL)
 
   while (rest.length > 0) {
+    if (wordStart >= 0 && dist === voidDistance) {
+      break
+    }
+
     const charDist = getCharacterDistance(rest, isRTL)
     const [char, remaining] = splitByCharacterDistance(rest, charDist, isRTL)
 
@@ -131,18 +160,21 @@ export const getWordDistance = (
     return dist
   }
 
+  const lead = wordStart === 0 ? getWordRunLength(context, !isRTL) : 0
   const word = isRTL
-    ? text.slice(text.length - dist, text.length - wordStart)
-    : text.slice(wordStart, dist)
-  const segment = segmentWords(word)?.containing(isRTL ? word.length - 1 : 0)
+    ? text.slice(text.length - dist, text.length - wordStart) +
+      context.slice(0, lead)
+    : context.slice(context.length - lead) + text.slice(wordStart, dist)
+  const start = isRTL ? word.length - lead : lead
+  const segment = segmentWords(word)?.containing(isRTL ? start - 1 : start)
 
   if (!segment?.isWordLike) {
     return dist
   }
 
   return isRTL
-    ? wordStart + word.length - segment.index
-    : wordStart + segment.segment.length
+    ? wordStart + start - segment.index
+    : wordStart + segment.index + segment.segment.length - start
 }
 
 export const getWordBounds = (
@@ -150,41 +182,9 @@ export const getWordBounds = (
   offset: number,
   isWordChar?: (character: string) => boolean
 ): [number, number] => {
-  const isWordBefore = wordCharacterMatcher(true)
-  const isWordAfter = wordCharacterMatcher(false)
-  const matches = (char: string, remaining: string, isRTL: boolean) =>
-    isWordChar
-      ? isWordChar(char)
-      : (isRTL ? isWordBefore : isWordAfter)(char, remaining)
-  let start = offset
-  let before = text.slice(0, offset)
-
-  while (before.length > 0) {
-    const dist = getCharacterDistance(before, true)
-    const [char, remaining] = splitByCharacterDistance(before, dist, true)
-
-    if (!matches(char, remaining, true)) {
-      break
-    }
-
-    start -= dist
-    before = remaining
-  }
-
-  let end = offset
-  let after = text.slice(offset)
-
-  while (after.length > 0) {
-    const dist = getCharacterDistance(after)
-    const [char, remaining] = splitByCharacterDistance(after, dist)
-
-    if (!matches(char, remaining, false)) {
-      break
-    }
-
-    end += dist
-    after = remaining
-  }
+  const start =
+    offset - getWordRunLength(text.slice(0, offset), true, isWordChar)
+  const end = offset + getWordRunLength(text.slice(offset), false, isWordChar)
 
   if (isWordChar || start === end) {
     return [start, end]

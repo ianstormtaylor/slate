@@ -48,6 +48,8 @@ export function* positions(
   const first = reverse ? end : start
   let yieldLeafStart = false
   let blockText = ''
+  let context = ''
+  let voidDistance = 0
   let distance = 0 // Distance for leafText to catch up to blockText.
   let leafTextRemaining = 0
   let leafTextOffset = 0
@@ -65,6 +67,21 @@ export function* positions(
         return point
       }
     }
+  }
+
+  const textUntilVoid = (from: Point, to: Point) => {
+    const [boundary] = Editor.nodes(editor, {
+      at: { anchor: from, focus: to },
+      reverse: Point.isBefore(to, from),
+      voids,
+      match: (n, p) =>
+        !voids &&
+        Node.isElement(n) &&
+        (editor.isVoid(n) || editor.isElementReadOnly(n)) &&
+        !Path.isAncestor(p, from.path),
+    })
+    const focus = boundary ? Editor.start(editor, boundary[1]) : to
+    return Editor.string(editor, { anchor: from, focus }, { voids })
   }
 
   // Iterate through all nodes in range, grabbing entire textual content
@@ -121,11 +138,12 @@ export function* positions(
             : Path.isAncestor(blockPath, end.path)
             ? end
             : Editor.end(editor, blockPath)
-          blockText = Editor.string(
-            editor,
-            { anchor: Editor.start(editor, path), focus: edge },
-            { voids }
-          )
+          const anchor = Editor.start(editor, path)
+          blockText = Editor.string(editor, { anchor, focus: edge }, { voids })
+          if (unit === 'word') {
+            context = ''
+            voidDistance = textUntilVoid(anchor, edge).length
+          }
           distance = 0
         }
         yieldLeafStart = true
@@ -158,6 +176,12 @@ export function* positions(
           : Editor.start(editor, path)
 
         blockText = Editor.string(editor, { anchor: s, focus: e }, { voids })
+        if (unit === 'word') {
+          const [from, to] = reverse ? [e, s] : [s, e]
+          const edge = reverse ? 'end' : 'start'
+          context = textUntilVoid(from, Editor.point(editor, path, { edge }))
+          voidDistance = textUntilVoid(from, to).length
+        }
         yieldLeafStart = true
       }
     }
@@ -204,7 +228,14 @@ export function* positions(
           distance = calcDistance(blockText, unit, reverse)
           // Split the string at the previously found distance and use the
           // remaining string for the next iteration.
-          blockText = splitByCharacterDistance(blockText, distance, reverse)[1]
+          const [passed, rest] = splitByCharacterDistance(
+            blockText,
+            distance,
+            reverse
+          )
+          blockText = rest
+          context = reverse ? passed + context : context + passed
+          voidDistance -= distance
         }
 
         // Advance `leafText` by the current `distance`.
@@ -239,7 +270,10 @@ export function* positions(
     if (unit === 'character') {
       return getCharacterDistance(text, reverse)
     } else if (unit === 'word') {
-      return getWordDistance(text, reverse, isWordCharacter)
+      return getWordDistance(text, reverse, isWordCharacter, {
+        context,
+        voidDistance,
+      })
     } else if (unit === 'line' || unit === 'block') {
       return text.length
     }
