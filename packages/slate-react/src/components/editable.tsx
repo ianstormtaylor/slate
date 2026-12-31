@@ -2136,11 +2136,34 @@ export const Editable = forwardRef(
                       ].includes(nativeEvent.key)
 
                       const { selection } = editor
-                      const element =
-                        editor.children[
-                          selection !== null ? selection.focus.path[0] : 0
-                        ]
-                      const isRTL = getDirection(Node.string(element)) === 'rtl'
+                      const block =
+                        selection &&
+                        Editor.above<Element>(editor, {
+                          at: selection.focus,
+                          match: n =>
+                            Node.isElement(n) && Editor.isBlock(editor, n),
+                        })
+                      let isRTL = false
+
+                      if (block) {
+                        const text = Node.string(block[0])
+
+                        if (text !== '') {
+                          isRTL = getDirection(text) === 'rtl'
+                        } else {
+                          // An empty block has no text to go by, so ask which
+                          // direction it is displayed in.
+                          const domNode = ReactEditor.resolveDOMNode(
+                            editor,
+                            block[0]
+                          )
+                          isRTL =
+                            !!domNode &&
+                            ReactEditor.getWindow(editor).getComputedStyle(
+                              domNode
+                            ).direction === 'rtl'
+                        }
+                      }
 
                       // COMPAT: Since we prevent the default behavior on
                       // `beforeinput` events, the browser doesn't think there's ever
