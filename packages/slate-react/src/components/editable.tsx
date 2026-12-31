@@ -1119,9 +1119,6 @@ export const Editable = forwardRef(
           onDOMSelectionChange.cancel()
           scheduleOnDOMSelectionChange.cancel()
 
-          EDITOR_TO_ELEMENT.delete(editor)
-          NODE_TO_ELEMENT.delete(editor)
-
           if (ref.current && HAS_BEFORE_INPUT_SUPPORT) {
             // @ts-ignore The `beforeinput` event isn't recognized.
             ref.current.removeEventListener('beforeinput', onDOMBeforeInput)
@@ -1147,10 +1144,17 @@ export const Editable = forwardRef(
       [
         onDOMSelectionChange,
         scheduleOnDOMSelectionChange,
-        editor,
         onDOMBeforeInput,
         forwardedRef,
       ]
+    )
+
+    useIsomorphicLayoutEffect(
+      () => () => {
+        EDITOR_TO_ELEMENT.delete(editor)
+        NODE_TO_ELEMENT.delete(editor)
+      },
+      [editor]
     )
 
     useIsomorphicLayoutEffect(() => {
