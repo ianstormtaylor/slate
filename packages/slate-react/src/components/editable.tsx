@@ -654,7 +654,10 @@ export const Editable = forwardRef(
           selection && ReactEditor.resolveDOMRange(editor, selection)
 
         if (newDomRange) {
-          if (ReactEditor.isComposing(editor) && !IS_ANDROID) {
+          const isComposingInText =
+            ReactEditor.isComposing(editor) && isTextDOMNode(anchorNode)
+
+          if (isComposingInText && !IS_ANDROID) {
             if (domSelection.rangeCount > 0) {
               domSelection.collapseToEnd()
             }
