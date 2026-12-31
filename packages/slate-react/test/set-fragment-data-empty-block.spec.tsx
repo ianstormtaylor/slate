@@ -1,5 +1,5 @@
 import React from 'react'
-import { createEditor, Descendant, Editor, Transforms } from 'slate'
+import { createEditor, Descendant, Editor, Range, Transforms } from 'slate'
 import { render, act } from '@testing-library/react'
 import { Slate, withReact, Editable, ReactEditor } from '../src'
 
@@ -15,7 +15,7 @@ const clipboard = () => {
   }
 }
 
-const copyAll = (initialValue: Descendant[]) => {
+const copy = (initialValue: Descendant[], selection?: Range) => {
   const editor = withReact(createEditor())
   render(
     <Slate editor={editor} initialValue={initialValue}>
@@ -24,7 +24,7 @@ const copyAll = (initialValue: Descendant[]) => {
   )
 
   act(() => {
-    Transforms.select(editor, Editor.range(editor, []))
+    Transforms.select(editor, selection ?? Editor.range(editor, []))
   })
 
   const { data, transfer } = clipboard()
@@ -66,10 +66,33 @@ describe('setFragmentData', () => {
   })
 
   it('copies one blank line per empty block as plain text', () => {
-    expect(copyAll(lines('a', '', '', 'b'))['text/plain']).toBe('a\n\n\nb\n')
+    expect(copy(lines('a', '', '', 'b'))['text/plain']).toBe('a\n\n\nb\n')
   })
 
   it('keeps a soft line break inside a block', () => {
-    expect(copyAll(lines('a\nb'))['text/plain']).toBe('a\nb')
+    expect(copy(lines('a\nb'))['text/plain']).toBe('a\nb')
   })
+
+  it.each([
+    ['whole blocks', undefined, ['one<br>two  three', 'four']],
+    [
+      'a part of one text',
+      {
+        anchor: { path: [0, 0], offset: 1 },
+        focus: { path: [0, 0], offset: 9 },
+      },
+      ['ne<br>two  '],
+    ],
+  ])(
+    'keeps line breaks and spaces in the HTML of %s',
+    (_, selection, expected) => {
+      const data = copy(lines('one\ntwo  three', 'four'), selection)
+      const html = document.createElement('div')
+      html.innerHTML = data['text/html']
+      const strings = Array.from(
+        html.querySelectorAll<HTMLElement>('[style*="white-space: pre-wrap"]')
+      )
+      expect(strings.map(string => string.innerHTML)).toEqual(expected)
+    }
+  )
 })

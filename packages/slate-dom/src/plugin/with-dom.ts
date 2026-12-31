@@ -91,6 +91,17 @@ const wrapInClipboardAncestors = (
   return wrapped
 }
 
+// COMPAT: In Chrome and Safari, if we don't add the `white-space` style
+// then leading and trailing spaces will be ignored. (2017/09/21)
+const keepWhiteSpace = (element: HTMLElement) => {
+  const [text, ...lines] = (element.textContent ?? '').split('\n')
+  element.style.whiteSpace = 'pre-wrap'
+  element.textContent = text
+  lines.forEach(line => {
+    element.append(element.ownerDocument.createElement('br'), line)
+  })
+}
+
 export const withDOM = <T extends BaseEditor>(
   editor: T,
   clipboardFormatKey = 'x-slate-fragment'
@@ -360,13 +371,15 @@ export const withDOM = <T extends BaseEditor>(
     // node, wrap it in a `<span>` so we have something to set an attribute on.
     if (isDOMText(attach)) {
       const span = attach.ownerDocument.createElement('span')
-      // COMPAT: In Chrome and Safari, if we don't add the `white-space` style
-      // then leading and trailing spaces will be ignored. (2017/09/21)
-      span.style.whiteSpace = 'pre'
       span.appendChild(attach)
       contents.appendChild(span)
       attach = span
+      keepWhiteSpace(span)
     }
+
+    contents
+      .querySelectorAll<HTMLElement>('[data-slate-string]')
+      .forEach(keepWhiteSpace)
 
     const fragment = e.getFragment()
     const string = JSON.stringify(fragment)
