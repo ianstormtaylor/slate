@@ -15,11 +15,15 @@ const clipboard = () => {
   }
 }
 
-const copy = (initialValue: Descendant[], selection?: Range) => {
+const copy = (
+  initialValue: Descendant[],
+  selection?: Range,
+  renderElement?: React.ComponentProps<typeof Editable>['renderElement']
+) => {
   const editor = withReact(createEditor())
   render(
     <Slate editor={editor} initialValue={initialValue}>
-      <Editable />
+      <Editable renderElement={renderElement} />
     </Slate>
   )
 
@@ -95,4 +99,24 @@ describe('setFragmentData', () => {
       expect(strings.map(string => string.innerHTML)).toEqual(expected)
     }
   )
+
+  it('keeps the line breaks of a code block as text', () => {
+    const data = copy(
+      lines('if (a) {\n  b()\n}', 'c()'),
+      undefined,
+      ({ attributes, children }) => (
+        <pre {...attributes}>
+          <code>{children}</code>
+        </pre>
+      )
+    )
+    const html = document.createElement('div')
+    html.innerHTML = data['text/html']
+    const blocks = Array.from(html.querySelectorAll('code'))
+
+    expect(blocks.map(block => block.textContent)).toEqual([
+      'if (a) {\n  b()\n}',
+      'c()',
+    ])
+  })
 })

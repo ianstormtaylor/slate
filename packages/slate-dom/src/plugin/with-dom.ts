@@ -94,6 +94,8 @@ const wrapInClipboardAncestors = (
 // COMPAT: In Chrome and Safari, if we don't add the `white-space` style
 // then leading and trailing spaces will be ignored. (2017/09/21)
 const keepWhiteSpace = (element: HTMLElement) => {
+  if (element.closest('pre')) return
+
   const [text, ...lines] = (element.textContent ?? '').split('\n')
   element.style.whiteSpace = 'pre-wrap'
   element.textContent = text
