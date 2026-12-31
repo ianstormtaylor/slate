@@ -12,6 +12,53 @@ import { Location, PathRef } from '../interfaces'
 import { getInsertionPoint } from '../utils/get-insertion-point'
 import { deleteRangeForInsertion } from '../utils/delete-range-for-insertion'
 
+/**
+ * Get the text and inlines of a fragment as the content of a single block, with
+ * a line break between blocks. Returns `null` if the fragment has a block that
+ * can't become inline content.
+ */
+const getInlineContent = (
+  editor: Editor,
+  fragment: Node[],
+  shouldPreserve?: (node: Element) => boolean
+): Descendant[] | null => {
+  const content: Descendant[] = []
+  let lastPath: Path | undefined
+
+  for (const [node, path] of Node.nodes(
+    { children: fragment as Descendant[] },
+    { pass: ([n]) => Node.isElement(n) && editor.isInline(n) }
+  )) {
+    if (path.length === 0) continue
+
+    if (Node.isElement(node) && !editor.isInline(node)) {
+      if (
+        editor.isVoid(node) ||
+        (shouldPreserve &&
+          Editor.hasBlocks(editor, node) &&
+          shouldPreserve(node))
+      ) {
+        return null
+      }
+      continue
+    }
+
+    if (lastPath && !Path.isSibling(path, lastPath)) {
+      const last = content[content.length - 1]
+      if (Text.isText(last)) {
+        content[content.length - 1] = { ...last, text: `${last.text}\n` }
+      } else {
+        content.push({ text: '\n' })
+      }
+    }
+
+    content.push(node as Descendant)
+    lastPath = path
+  }
+
+  return content
+}
+
 export const insertFragment: TextTransforms['insertFragment'] = (
   editor,
   fragment,
@@ -135,7 +182,18 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       }
     }
 
-    const [, blockPath] = blockAt(at)!
+    const [block, blockPath] = blockAt(at)!
+
+    // The blocks of the fragment can't split or replace an isolated block, so
+    // insert their content into it instead.
+    if (Editor.isIsolated(editor, block)) {
+      const content = getInlineContent(editor, fragment, shouldPreserve)
+      if (content) {
+        if (!content.length) return
+        fragment = content
+      }
+    }
+
     const isBlockStart = Editor.isStart(editor, at, blockPath)
     const isBlockEnd = Editor.isEnd(editor, at, blockPath)
     const isBlockEmpty = isBlockStart && isBlockEnd

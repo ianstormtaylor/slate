@@ -221,4 +221,55 @@ describe('insertTextData with several lines', () => {
     expect(editor.children).toHaveLength(1000)
     expect(operations).toBeLessThan(1010)
   })
+
+  test.each([
+    [
+      'text',
+      [{ text: 'abcd' }],
+      [0, 0, 1, 0],
+      [{ text: 'abone\ntwo\nthreecd' }],
+    ],
+    [
+      'a link',
+      [
+        { text: '' },
+        { type: 'link', children: [{ text: 'abcd' }] },
+        { text: '' },
+      ],
+      [0, 0, 1, 1, 0],
+      [
+        { text: '' },
+        { type: 'link', children: [{ text: 'abone\ntwo\nthreecd' }] },
+        { text: '' },
+      ],
+    ],
+  ])(
+    'keeps the lines in one cell when it is isolated: %s',
+    (_, children, path, expected) => {
+      const table = (cell: object[]) => [
+        {
+          type: 'table',
+          children: [
+            {
+              type: 'row',
+              children: [
+                { type: 'cell', children: [{ text: 'Berlin' }] },
+                { type: 'cell', children: cell },
+              ],
+            },
+          ],
+        },
+      ]
+      const editor = withReact(createEditor())
+      editor.isInline = element => (element as any).type === 'link'
+      editor.isIsolated = element => (element as any).type === 'cell'
+      editor.children = table(children) as Descendant[]
+      editor.selection = caret(path, 2)
+
+      editor.insertTextData(dataTransfer('one\ntwo\nthree'))
+
+      expect(editor.children).toEqual(table(expected))
+      expect(editor.selection).toEqual(caret(path, 15))
+    }
+  )
 })

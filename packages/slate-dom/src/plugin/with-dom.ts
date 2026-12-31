@@ -430,6 +430,12 @@ export const withDOM = <T extends BaseEditor>(
       return true
     }
 
+    // Splitting would add another isolated block, so keep the lines together.
+    if (isInsideIsolatedBlock(e)) {
+      e.insertText(lines.join('\n'))
+      return true
+    }
+
     if (isInsideInline(e)) {
       insertLinesInsideInline(e, lines)
       return true
@@ -472,6 +478,17 @@ const isInsideInline = (editor: Editor) =>
     at: Range.start(editor.selection),
     match: node => Element.isElement(node) && Editor.isInline(editor, node),
   })
+
+const isInsideIsolatedBlock = (editor: Editor) => {
+  const entry =
+    editor.selection &&
+    Editor.above(editor, {
+      at: Range.start(editor.selection),
+      match: node => Element.isElement(node) && Editor.isBlock(editor, node),
+    })
+
+  return !!entry && !!editor.isIsolated?.(entry[0] as Element)
+}
 
 const insertLinesInsideInline = (editor: Editor, lines: string[]) => {
   const marks = Editor.marks(editor) ?? {}

@@ -538,6 +538,7 @@ For an isolated element:
 - Backspace at its start and Delete at its end do nothing, so they don't merge it with a neighbour. Deleting by word or line stops at its edge.
 - Deleting a range that crosses its edge removes the selected text but doesn't merge the blocks on either side. Isolated elements that are entirely inside the range are still removed.
 - `insertBreak`, and `splitNodes` with its default match, don't split it. They still split blocks inside it. `splitNodes` with an explicit `match` that selects the element still splits it.
+- `insertFragment` doesn't split or replace it. When it holds text directly, the text and inlines of the fragment go into it, with a line break between blocks. A fragment with a block void, or with a block kept by `shouldPreserve`, is still inserted as blocks.
 - Explicit `mergeNodes` calls aren't affected.
 
 ```javascript
