@@ -1,6 +1,6 @@
 import assert from 'assert'
 import { createEditor, Descendant, Location, Text, Transforms } from 'slate'
-import { withHistory } from '..'
+import { HistoryEditor, withHistory } from '..'
 
 const paragraph = (...children: Text[]): Descendant => ({
   type: 'paragraph',
@@ -85,6 +85,21 @@ describe('merging typed text', () => {
       assert.deepStrictEqual(editor.children, before)
     })
   }
+
+  it('undoes typing with a new mark in one step when a remote edit moves it', async () => {
+    const before = [paragraph({ text: 'ab' })]
+    const editor = await setup(before, point([0, 0], 2))
+    editor.addMark('bold', true)
+    await type(editor, 'x')
+    const remote = paragraph({ text: 'remote' })
+    HistoryEditor.withoutSaving(editor, () =>
+      Transforms.insertNodes(editor, remote, { at: [0] })
+    )
+    await type(editor, 'yz')
+
+    editor.undo()
+    assert.deepStrictEqual(editor.children, [remote, ...before])
+  })
 
   it('keeps typing apart from the pasted text before it', async () => {
     const editor = await setup([paragraph({ text: 'a' })], point([0, 0], 1))

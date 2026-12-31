@@ -1,7 +1,10 @@
 import { Editor, Operation, Path, Point, Range, Text, Transforms } from 'slate'
 
+import { History } from './history'
 import { HistoryEditor } from './history-editor'
 import { rebaseHistory } from './rebase'
+
+type Batch = History['undos'][number]
 
 /**
  * The `withHistory` plugin keeps track of the operation history of a Slate
@@ -114,12 +117,8 @@ export const withHistory = <T extends Editor>(
       save = shouldSave(op, lastOp)
     }
 
-    if (isTyping && op.type === 'insert_node') {
-      TYPED_NODES.add(op)
-    }
-
     const split = save && HistoryEditor.isSplittingOnce(e)
-    let newBatch: (typeof undos)[number] | undefined
+    let newBatch: Batch | undefined
     if (save) {
       // The last saved operation is usually at the end of the pending list.
       // Search backwards past any unsaved operations without rescanning the
@@ -131,14 +130,7 @@ export const withHistory = <T extends Editor>(
       ) {
         merge = true
       } else if (merge == null) {
-        merge =
-          lastBatch != null &&
-          shouldMerge(
-            op,
-            lastBatch.operations,
-            e.selection,
-            lastBatch.selectionBefore
-          )
+        merge = lastBatch != null && shouldMerge(op, lastBatch, e.selection)
       }
 
       if (split) {
@@ -154,6 +146,10 @@ export const withHistory = <T extends Editor>(
           selectionBefore: e.selection,
         }
         e.writeHistory('undos', newBatch)
+      }
+
+      if (op.type === 'insert_node') {
+        TYPED_NODES.set(newBatch ?? lastBatch, isTyping)
       }
 
       while (undos.length > 100) {
@@ -231,13 +227,14 @@ export const withHistory = <T extends Editor>(
 const isCaretAt = (range: Range | null, point: Point): boolean =>
   range != null && Range.equals(range, { anchor: point, focus: point })
 
-const TYPED_NODES: WeakSet<Operation> = new WeakSet()
+const TYPED_NODES: WeakMap<Batch, boolean> = new WeakMap()
 
 const isCleanup = (op: Operation): boolean =>
   op.type === 'merge_node' ||
   (op.type === 'remove_node' && Text.isText(op.node) && op.node.text === '')
 
-const getTypedTextEnd = (operations: Operation[]): Point | null => {
+const getTypedTextEnd = (batch: Batch): Point | null => {
+  const { operations } = batch
   let index = operations.length - 1
   while (index > 0 && isCleanup(operations[index])) index--
 
@@ -248,7 +245,7 @@ const getTypedTextEnd = (operations: Operation[]): Point | null => {
   } else if (
     op?.type === 'insert_node' &&
     Text.isText(op.node) &&
-    TYPED_NODES.has(op)
+    TYPED_NODES.get(batch)
   ) {
     end = { path: op.path, offset: op.node.text.length }
   }
@@ -265,12 +262,12 @@ const getTypedTextEnd = (operations: Operation[]): Point | null => {
 
 const shouldMerge = (
   op: Operation,
-  operations: Operation[],
-  selection: Range | null,
-  selectionBefore: Range | null
+  batch: Batch,
+  selection: Range | null
 ): boolean => {
+  const { operations, selectionBefore } = batch
   if (op.type === 'insert_text') {
-    const end = getTypedTextEnd(operations)
+    const end = getTypedTextEnd(batch)
     return end != null && Point.equals(end, op)
   }
 
