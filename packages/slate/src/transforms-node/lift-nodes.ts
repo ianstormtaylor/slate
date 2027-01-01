@@ -4,7 +4,7 @@ import { Path } from '../interfaces/path'
 import { matchPath } from '../utils/match-path'
 import { Ancestor, Node, NodeEntry } from '../interfaces/node'
 import { Transforms } from '../interfaces/transforms'
-import { Location } from '../interfaces'
+import { Location, PathRef } from '../interfaces'
 
 export const liftNodes: NodeTransforms['liftNodes'] = (
   editor,
@@ -34,10 +34,13 @@ export const liftNodes: NodeTransforms['liftNodes'] = (
         : n => Node.isElement(n) && Editor.isBlock(editor, n)
     }
 
-    const matches = Editor.nodes(editor, { at, match, mode, voids })
-    const pathRefs = Array.from(matches, ([, p]) => Editor.pathRef(editor, p))
+    const pathRefs: PathRef[] = []
 
     try {
+      for (const [, path] of Editor.nodes(editor, { at, match, mode, voids })) {
+        pathRefs.push(Editor.pathRef(editor, path))
+      }
+
       for (const pathRef of pathRefs) {
         for (let level = 0; level < height; level++) {
           const path = pathRef.current
