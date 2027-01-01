@@ -47,6 +47,9 @@ export const withHistory = <T extends Editor>(
               for (const op of batch.operations) {
                 e.apply(op)
               }
+              if (batch.selectionAfter) {
+                Transforms.select(e, batch.selectionAfter)
+              }
             } finally {
               isReplaying = false
             }
@@ -180,6 +183,21 @@ export const withHistory = <T extends Editor>(
         isSettled = wasSettled
       }
       throw error
+    }
+
+    // Remember where the selection ends up, so that redo can restore it.
+    // Selection changes are not saved, but the ones that are made together with
+    // the edit are part of its result.
+    if (save) {
+      const batch = newBatch ?? lastBatch
+      batch.selectionAfter = e.selection
+    } else if (
+      op.type === 'set_selection' &&
+      !isReplaying &&
+      lastBatch &&
+      operations.lastIndexOf(lastOp) !== -1
+    ) {
+      lastBatch.selectionAfter = e.selection
     }
   }
 

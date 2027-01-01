@@ -34,7 +34,7 @@ Fifteen properties apply normalized high-level transforms with valid generated p
 
 Three history properties execute one to ten transforms under default history, `withNewBatch`, or `withoutMerging`. Empty documents are repaired with one root insertion before subsequent commands.
 
-Documents must match the starting and ending snapshots after undoing and redoing every batch. Undo restores the first saved batch's selection. Redo starts from the final batch's `selectionBefore` and transforms it through its saved operations with forward affinity, checking equality when those points survive; standalone selection changes are not history entries. Every final selection must resolve to valid text offsets. This selection oracle tests history wiring, not an independent implementation of point transformation.
+Documents must match the starting and ending snapshots after undoing and redoing every batch. Undo restores the first saved batch's selection. Redo restores the final batch's `selectionAfter`; standalone selection changes are not history entries. Every final selection must resolve to valid text offsets. This selection oracle tests history wiring, not an independent implementation of point transformation.
 
 Seven position properties cover word, line and block with both void modes, plus character with `voids: false`. Each direction is strictly ordered and agrees with `after` or `before` for consecutive positions. Forward and reverse word boundaries need not coincide. A sample custom normalizer converts paragraphs containing exactly "x" into `x-para`, then checks termination, structural invariants and an operation-free second normalization.
 
