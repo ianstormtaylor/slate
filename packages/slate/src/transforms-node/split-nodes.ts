@@ -96,8 +96,6 @@ export const splitNodes: NodeTransforms['splitNodes'] = (
         return
       }
 
-      // Only a void above the target blocks the split. A path can point to a
-      // void, or to a node that starts with one.
       const voidMatch = Editor.void(editor, { at: target, mode: 'highest' })
       const nudge = 0
 
