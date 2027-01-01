@@ -103,6 +103,22 @@ it('mergeNodes at an explicit range leaves an editor without children', () => {
   assert.deepStrictEqual(editor.children, [])
 })
 
+it('mergeNodes keeps the remaining text inside a block void with voids enabled', () => {
+  const editor = createVoidEditor([image, block({ text: 'abc' })])
+  const point = { path: [0, 0], offset: 0 }
+  Transforms.select(editor, {
+    anchor: point,
+    focus: { path: [1, 0], offset: 1 },
+  })
+
+  Transforms.mergeNodes(editor, { voids: true })
+
+  assert.deepStrictEqual(editor.children, [
+    { ...image, children: [{ text: 'bc' }] },
+  ])
+  assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+})
+
 describe('mergeNodes across an inline void edge with voids enabled', () => {
   const pointInVoid = { path: [0, 1, 0], offset: 0 }
 

@@ -106,7 +106,7 @@ Merge a node at the specified location with the previous node at the same depth.
 
 Merging elements throws if both have children and one contains blocks while the other contains text or inline nodes, unless `shouldMergeNodesRemovePrevNode` removes the previous node instead. The error names both paths and is raised before moving or removing the merge targets. An expanded `at` range can be deleted before this check.
 
-With `voids: true`, deleting that expanded range uses its points inside void elements. An inline void at a range boundary is preserved if the range does not cover the whole node.
+With `voids: true`, deleting that expanded range uses its points inside void elements. An inline void at a range boundary is preserved if the range does not cover the whole node. If the range starts inside a block void and ends in a paragraph, the remaining paragraph text can become a child of the void and may be hidden by its renderer.
 
 Options supported: `NodeOptions & {hanging?: boolean}`
 
