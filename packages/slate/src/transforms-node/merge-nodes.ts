@@ -58,7 +58,8 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
         at = at.anchor
       } else {
         const [start, end] = Range.edges(at)
-        const endVoid = Editor.void(editor, { at: end, mode: 'highest' })
+        const endVoid =
+          !voids && Editor.void(editor, { at: end, mode: 'highest' })
         const afterVoid =
           endVoid && editor.isInline(endVoid[0])
             ? Editor.after(editor, endVoid[1])
@@ -73,7 +74,7 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
           afterVoid && endBlock && Path.isAncestor(endBlock[1], afterVoid.path)
         const pointRef = Editor.pointRef(editor, isInEndBlock ? afterVoid : end)
         try {
-          Transforms.delete(editor, { at })
+          Transforms.delete(editor, { at, voids })
 
           for (const path of Path.ancestors(start.path, { reverse: true })) {
             if (

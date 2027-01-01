@@ -102,3 +102,61 @@ it('mergeNodes at an explicit range leaves an editor without children', () => {
   Transforms.mergeNodes(editor, { at: Editor.range(editor, []) })
   assert.deepStrictEqual(editor.children, [])
 })
+
+it('mergeNodes keeps the remaining text inside a block void with voids enabled', () => {
+  const editor = createVoidEditor([image, block({ text: 'abc' })])
+  const point = { path: [0, 0], offset: 0 }
+  Transforms.select(editor, {
+    anchor: point,
+    focus: { path: [1, 0], offset: 1 },
+  })
+
+  Transforms.mergeNodes(editor, { voids: true })
+
+  assert.deepStrictEqual(editor.children, [
+    { ...image, children: [{ text: 'bc' }] },
+  ])
+  assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+})
+
+describe('mergeNodes across an inline void edge with voids enabled', () => {
+  const pointInVoid = { path: [0, 1, 0], offset: 0 }
+
+  it('preserves the void when a selection starts at its empty text child', () => {
+    const editor = createVoidEditor([
+      block({ text: 'ab' }, mention, { text: 'cd' }),
+    ])
+    Transforms.select(editor, {
+      anchor: pointInVoid,
+      focus: { path: [0, 2], offset: 1 },
+    })
+
+    Transforms.mergeNodes(editor, { voids: true })
+
+    assert.deepStrictEqual(editor.children, [
+      block({ text: 'ab' }, mention, { text: 'd' }),
+    ])
+    const point = { path: [0, 2], offset: 0 }
+    assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+  })
+
+  it('preserves the void and caret when a selection ends at its empty text child', () => {
+    const editor = createVoidEditor([
+      block({ text: 'ab' }, mention, { text: 'cd' }),
+    ])
+    Transforms.select(editor, {
+      anchor: { path: [0, 0], offset: 1 },
+      focus: pointInVoid,
+    })
+
+    Transforms.mergeNodes(editor, { voids: true })
+
+    assert.deepStrictEqual(editor.children, [
+      block({ text: 'a' }, mention, { text: 'cd' }),
+    ])
+    assert.deepStrictEqual(editor.selection, {
+      anchor: pointInVoid,
+      focus: pointInVoid,
+    })
+  })
+})
