@@ -392,9 +392,11 @@ Check if a node has text children.
 
 Check if an element is a block element. It only accepts an `Element`, so check other values with `Element.isElement` first.
 
-#### `Editor.isEditor(value: any) => value is Editor`
+#### `Editor.isEditor(value: any, options?) => value is Editor`
 
-Check if a value is an `Editor` object.
+Check if a value is an `Editor` object. By default only the editor itself is checked. Pass `{ deep: true }` to check all of its descendants too.
+
+Options: `{deep?: boolean}`
 
 #### `Editor.isEnd(editor: Editor, point: Point, at: Location) => boolean`
 

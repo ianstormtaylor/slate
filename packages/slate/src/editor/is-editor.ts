@@ -100,7 +100,7 @@ export const isEditor: EditorInterface['isEditor'] = (
     (value.marks === null || isObject(value.marks)) &&
     (value.selection === null || Range.isRange(value.selection)) &&
     (deep
-      ? Node.isNodeList(value.children) &&
+      ? Node.isNodeList(value.children, { deep }) &&
         Operation.isOperationList(value.operations)
       : Array.isArray(value.children) && Array.isArray(value.operations))
 

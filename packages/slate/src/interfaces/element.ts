@@ -84,7 +84,7 @@ const isElement = (
   if (isEditor) return false
 
   const isChildrenValid = deep
-    ? Node.isNodeList(value.children)
+    ? Node.isNodeList(value.children, { deep })
     : Array.isArray(value.children)
 
   return isChildrenValid

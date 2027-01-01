@@ -152,9 +152,11 @@ Check if a descendant node exists at a specific `path`.
 
 Check if a `value` implements the `Node` interface.
 
-#### `Node.isNodeList(value: any) => value is Node[]`
+#### `Node.isNodeList(value: any, options?) => value is Node[]`
 
-Check if a `value` is a list of `Node` objects.
+Check if a `value` is a list of `Node` objects. By default only the nodes in the list are checked. Pass `{ deep: true }` to check all of their descendants too.
+
+Options: `{deep?: boolean}`
 
 #### `Node.matches(root: Node, props: Partial<Node>) => boolean`
 
