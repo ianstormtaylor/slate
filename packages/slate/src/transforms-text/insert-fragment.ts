@@ -281,7 +281,10 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         batchDirty,
       })
 
-      if (isBlockEmpty && !starts.length && middles.length && !ends.length) {
+      const replacesEmptyBlock =
+        isBlockEmpty && !starts.length && middles.length > 0 && !ends.length
+
+      if (replacesEmptyBlock && select) {
         Transforms.removeNodes(editor, { at: blockPath, voids })
       }
 
@@ -292,6 +295,10 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         voids,
         batchDirty,
       })
+
+      if (replacesEmptyBlock && !select) {
+        Transforms.removeNodes(editor, { at: blockPath, voids })
+      }
 
       Transforms.insertNodes(editor, ends, {
         at: endRef.current!,

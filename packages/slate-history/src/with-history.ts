@@ -1,4 +1,4 @@
-import { Editor, Operation, Path, Transforms } from 'slate'
+import { Editor, Operation, Path, Point, Range, Transforms } from 'slate'
 
 import { HistoryEditor } from './history-editor'
 import { rebaseHistory } from './rebase'
@@ -126,7 +126,9 @@ export const withHistory = <T extends Editor>(
       ) {
         merge = true
       } else if (merge == null) {
-        merge = lastBatch != null && shouldMerge(op, lastOp)
+        merge =
+          lastBatch != null &&
+          shouldMerge(op, lastOp, e.selection, lastBatch.selectionBefore)
       }
 
       if (split) {
@@ -206,11 +208,19 @@ export const withHistory = <T extends Editor>(
   return e
 }
 
+const isCaretAt = (range: Range | null, point: Point): boolean =>
+  range != null && Range.equals(range, { anchor: point, focus: point })
+
 /**
  * Check whether to merge an operation into the previous operation.
  */
 
-const shouldMerge = (op: Operation, prev: Operation | undefined): boolean => {
+const shouldMerge = (
+  op: Operation,
+  prev: Operation | undefined,
+  selection: Range | null,
+  selectionBefore: Range | null
+): boolean => {
   if (
     prev &&
     op.type === 'insert_text' &&
@@ -225,10 +235,14 @@ const shouldMerge = (op: Operation, prev: Operation | undefined): boolean => {
     prev &&
     op.type === 'remove_text' &&
     prev.type === 'remove_text' &&
-    op.offset + op.text.length === prev.offset &&
     Path.equals(op.path, prev.path)
   ) {
-    return true
+    const continuesBackspace = op.offset + op.text.length === prev.offset
+    const continuesDelete =
+      op.offset === prev.offset &&
+      isCaretAt(selection, op) &&
+      isCaretAt(selectionBefore, op)
+    return continuesBackspace || continuesDelete
   }
 
   return false

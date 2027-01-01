@@ -236,9 +236,8 @@ export const deleteText: TextTransforms['delete'] = (editor, options = {}) => {
         point = beforeRef?.unref()
       }
 
-      if (editor.children.length === 0 && options.at == null) {
+      if (options.at == null) {
         refillEmptyEditor(editor)
-        return
       }
 
       if (point) {

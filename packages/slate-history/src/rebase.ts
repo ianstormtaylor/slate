@@ -593,6 +593,17 @@ const transform = (
 
 const opposite = (side: Side): Side => (side === 'after' ? 'before' : 'after')
 
+const losesRescuedNode = (
+  op: Operation,
+  next: Operation | undefined,
+  by: Operation
+): boolean =>
+  op.type === 'move_node' &&
+  next?.type === 'remove_node' &&
+  by.type === 'remove_node' &&
+  Path.isAncestor(next.path, op.path) &&
+  Path.isAncestor(by.path, op.newPath)
+
 type TransformOperationsFrame = {
   operations: Operation[]
   operationIndex: number
@@ -649,14 +660,28 @@ export const transformOperations = (
 
     for (let i = byIndex; i < currentBy.length; i++) {
       const byOperation = currentBy[i]
-      const opResult = transformOperation(currentOp, byOperation, side, keep)
-      const byResult = transformOperation(
-        byOperation,
-        currentOp,
-        oppositeSide,
-        keep
-      )
+      const restoreBoundary =
+        keep &&
+        side === 'before' &&
+        currentOp.type === 'insert_node' &&
+        byOperation.type === 'merge_node' &&
+        Path.equals(currentOp.path, byOperation.path)
+      const opResult = restoreBoundary
+        ? [Operation.inverse(byOperation), currentOp]
+        : transformOperation(currentOp, byOperation, side, keep)
+      const byResult = restoreBoundary
+        ? []
+        : transformOperation(byOperation, currentOp, oppositeSide, keep)
       if (!opResult || !byResult) return null
+      if (
+        losesRescuedNode(
+          currentOp,
+          currentOperations[operationIndex + 1],
+          byOperation
+        )
+      ) {
+        return null
+      }
 
       for (const op of byResult) {
         nextBy.push(op)

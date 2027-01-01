@@ -44,6 +44,8 @@ import {
 import { copyNodeInUse } from '../utils/node-identity'
 import { DOMEditor } from './dom-editor'
 
+const TABLE_PARTS = ['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR']
+
 /**
  * `withDOM` adds DOM specific behaviors to the editor.
  *
@@ -60,6 +62,7 @@ const wrapInClipboardAncestors = (
   includeInlines: boolean
 ): DocumentFragment => {
   const includeLists = contents.querySelector('li') !== null
+  let includeTable = TABLE_PARTS.includes(start.nodeName)
   let wrapped = contents
 
   for (
@@ -69,6 +72,7 @@ const wrapInClipboardAncestors = (
   ) {
     if (
       (includeLists && ['OL', 'UL', 'LI'].includes(ancestor.nodeName)) ||
+      (includeTable && TABLE_PARTS.includes(ancestor.nodeName)) ||
       (includeInlines &&
         ancestor.getAttribute('data-slate-inline') === 'true' &&
         !ancestor.hasAttribute('data-slate-void'))
@@ -77,10 +81,27 @@ const wrapInClipboardAncestors = (
       shell.appendChild(wrapped)
       wrapped = ancestor.ownerDocument.createDocumentFragment()
       wrapped.appendChild(shell)
+
+      if (ancestor.nodeName === 'TABLE') {
+        includeTable = false
+      }
     }
   }
 
   return wrapped
+}
+
+// COMPAT: In Chrome and Safari, if we don't add the `white-space` style
+// then leading and trailing spaces will be ignored. (2017/09/21)
+const keepWhiteSpace = (element: HTMLElement) => {
+  if (element.closest('pre')) return
+
+  const [text, ...lines] = (element.textContent ?? '').split('\n')
+  element.style.whiteSpace = 'pre-wrap'
+  element.textContent = text
+  lines.forEach(line => {
+    element.append(element.ownerDocument.createElement('br'), line)
+  })
 }
 
 export const withDOM = <T extends BaseEditor>(
@@ -352,13 +373,15 @@ export const withDOM = <T extends BaseEditor>(
     // node, wrap it in a `<span>` so we have something to set an attribute on.
     if (isDOMText(attach)) {
       const span = attach.ownerDocument.createElement('span')
-      // COMPAT: In Chrome and Safari, if we don't add the `white-space` style
-      // then leading and trailing spaces will be ignored. (2017/09/21)
-      span.style.whiteSpace = 'pre'
       span.appendChild(attach)
       contents.appendChild(span)
       attach = span
+      keepWhiteSpace(span)
     }
+
+    contents
+      .querySelectorAll<HTMLElement>('[data-slate-string]')
+      .forEach(keepWhiteSpace)
 
     const fragment = e.getFragment()
     const string = JSON.stringify(fragment)
