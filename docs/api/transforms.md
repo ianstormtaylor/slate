@@ -161,6 +161,8 @@ Lift nodes at the specified location upwards in the document tree. If necessary,
 
 Options supported: `NodeOptions & {height?: number}`. `height` defaults to `1` and must be a non-negative integer. A height of `0` does nothing; larger heights lift each matched node through that many ancestors, stopping at the top level. A node that is already at the top level cannot be lifted. For `options.mode`, `'all'` is also supported.
 
+If `match` throws, `liftNodes` releases its temporary path references and rethrows the error before lifting any nodes.
+
 #### `Transforms.moveNodes(editor: Editor, options)`
 
 Move the nodes from an origin to a destination. A destination must be specified in the `options`. If no origin is specified, move the selection.

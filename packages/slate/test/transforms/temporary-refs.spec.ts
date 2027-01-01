@@ -27,7 +27,7 @@ const checkCleanup = (editor: Editor, edit: () => void) => {
   point.unref()
 }
 
-describe('temporary refs during insertion and deletion', () => {
+describe('temporary refs during node and text transforms', () => {
   for (const insert of ['insertNodes', 'insertFragment'] as const) {
     it(`releases ${insert} paths when getSplitProperties throws`, () => {
       const editor = setup()
@@ -118,6 +118,21 @@ describe('temporary refs during insertion and deletion', () => {
     checkCleanup(editor, () =>
       Transforms.mergeNodes(editor, { at: Editor.start(editor, [1, 0]) })
     )
+  })
+
+  it('releases partially collected lift paths when match throws', () => {
+    const editor = createEditor()
+    editor.children = [{ children: [block('abc'), block('def'), block('ghi')] }]
+    checkCleanup(editor, () =>
+      Transforms.liftNodes(editor, {
+        at: [],
+        match: (_, path) => {
+          if (path.length === 2 && path[1] === 2) reject()
+          return path.length === 2
+        },
+      })
+    )
+    assert.strictEqual(editor.operations.length, 0)
   })
 
   it('releases unvisited removal paths when apply throws', () => {

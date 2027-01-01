@@ -177,6 +177,10 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       }
     }
 
+    if (!voids && Editor.elementReadOnly(editor, { at })) {
+      return
+    }
+
     const [block, blockPath] = blockAt(at)!
 
     if (Editor.isIsolated(editor, block)) {

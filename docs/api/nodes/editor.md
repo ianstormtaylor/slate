@@ -144,7 +144,7 @@ The rules apply to `editor.insertText`, `insertFragment` and insertion of inline
 
 Get the marks that would be added to text at the current selection.
 
-At a collapsed caret with a non-null edge rule, returns the receiving leaf’s marks, unless explicit `editor.marks` are set. When both edge rules return `null`, the existing previous-leaf behavior at offset zero is preserved.
+At a collapsed caret with a non-null edge rule, returns the receiving leaf’s marks, unless explicit `editor.marks` are set. When both edge rules return `null`, a caret at offset zero reads the previous leaf of the block. Right after an inline void or a read-only inline it reads its own leaf, because that is where typing goes.
 
 If `editor.marks` is set (marks toggled with a collapsed selection), those are returned. With an expanded selection, it returns the marks of the first text node in the selection, skipping a node the selection only touches at its end, so it describes what typing over the selection would produce rather than marks shared by the whole selection. To check whether a mark applies to all of the selected text, iterate `Editor.nodes(editor, { match: Text.isText })` and compare each node.
 
