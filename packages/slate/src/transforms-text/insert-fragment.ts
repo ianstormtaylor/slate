@@ -11,6 +11,7 @@ import { getDefaultInsertLocation } from '../utils'
 import { Location, PathRef } from '../interfaces'
 import { getInsertionPoint } from '../utils/get-insertion-point'
 import { deleteRangeForInsertion } from '../utils/delete-range-for-insertion'
+import { unhangRangeToDelete } from '../utils/unhang-range-to-delete'
 
 const getInlineContent = (
   editor: Editor,
@@ -117,7 +118,7 @@ export const insertFragment: TextTransforms['insertFragment'] = (
         const endOfDoc = Editor.end(editor, [])
 
         if (!Point.equals(end, endOfDoc)) {
-          at = Editor.unhangRange(editor, at, { voids })
+          at = unhangRangeToDelete(editor, at, voids)
         }
       }
 
