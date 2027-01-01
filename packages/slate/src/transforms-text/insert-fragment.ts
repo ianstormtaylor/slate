@@ -135,6 +135,10 @@ export const insertFragment: TextTransforms['insertFragment'] = (
       }
     }
 
+    if (!voids && Editor.elementReadOnly(editor, { at })) {
+      return
+    }
+
     const [, blockPath] = blockAt(at)!
     const isBlockStart = Editor.isStart(editor, at, blockPath)
     const isBlockEnd = Editor.isEnd(editor, at, blockPath)
