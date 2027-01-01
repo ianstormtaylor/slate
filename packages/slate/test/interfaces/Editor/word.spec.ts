@@ -180,6 +180,93 @@ describe('Editor.word', () => {
     )
   })
 
+  it('moves to the edge of the word when the caret is inside it', () => {
+    const cases: [string, number, number, number][] = [
+      ['北京大学的学生', 3, 2, 4],
+      ['東京都知事に会う', 1, 0, 2],
+      ['東京都知事に会う', 4, 2, 5],
+      ['ราคาถูกมาก', 5, 4, 7],
+    ]
+    for (const [text, offset, before, after] of cases) {
+      const editor = setup([paragraph(text)])
+      const at = { path: [0, 0], offset }
+      assert.deepStrictEqual(
+        [
+          Editor.before(editor, at, { unit: 'word' }),
+          Editor.after(editor, at, { unit: 'word' }),
+        ],
+        [
+          { path: [0, 0], offset: before },
+          { path: [0, 0], offset: after },
+        ],
+        `${text} at ${offset}`
+      )
+    }
+  })
+
+  it('deletes to the edge of a word that spans text nodes', () => {
+    const children = [
+      { text: '北京大' },
+      { text: '学的学生', bold: true },
+      { type: 'link', children: [{ text: '東京都知' }] },
+      { text: '事' },
+    ]
+    const forward = setup([{ children }])
+    forward.selection = {
+      anchor: { path: [0, 0], offset: 3 },
+      focus: { path: [0, 0], offset: 3 },
+    }
+    forward.deleteForward('word')
+    assert.strictEqual(Editor.string(forward, [0]), '北京大的学生東京都知事')
+
+    const backward = setup([{ children }])
+    backward.selection = {
+      anchor: { path: [0, 2, 0], offset: 4 },
+      focus: { path: [0, 2, 0], offset: 4 },
+    }
+    backward.deleteBackward('word')
+    assert.strictEqual(Editor.string(backward, [0]), '北京大学的学生東京事')
+  })
+
+  it('stops at the void or read-only inline next to the word', () => {
+    const cases: [string, string, 0 | 2, number, number, number][] = [
+      ['東日本', '語', 0, 2, 0, 3],
+      ['東', '京都知事', 2, 1, 0, 2],
+      ['北京', '市长', 0, 1, 0, 2],
+      ['hello', 'world', 0, 2, 0, 5],
+      ['hello', 'world', 2, 3, 0, 5],
+    ]
+    for (const [left, right, index, offset, before, after] of cases) {
+      for (const isReadOnly of [false, true]) {
+        const editor = setup([
+          {
+            children: [
+              { text: left },
+              { type: 'mention', children: [{ text: '' }] },
+              { text: right },
+            ],
+          },
+        ])
+        if (isReadOnly) {
+          editor.isElementReadOnly = editor.isVoid
+          editor.isVoid = () => false
+        }
+        const at = { path: [0, index], offset }
+        assert.deepStrictEqual(
+          [
+            Editor.before(editor, at, { unit: 'word' }),
+            Editor.after(editor, at, { unit: 'word' }),
+          ],
+          [
+            { path: [0, index], offset: before },
+            { path: [0, index], offset: after },
+          ],
+          `${left}, ${right} at ${index}:${offset}`
+        )
+      }
+    }
+  })
+
   it('finds words in scripts written without spaces', () => {
     const cases: [string, number, string][] = [
       ['今日は良い天気です。', 4, '良い'],
