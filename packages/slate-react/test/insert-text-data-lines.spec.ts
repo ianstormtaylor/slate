@@ -221,4 +221,78 @@ describe('insertTextData with several lines', () => {
     expect(editor.children).toHaveLength(1000)
     expect(operations).toBeLessThan(1010)
   })
+
+  test('pastes separate paragraphs over a range ending in a cell', () => {
+    const editor = withReact(createEditor())
+    editor.isIsolated = element =>
+      (element as { type?: string }).type === 'cell'
+    editor.children = [
+      { type: 'paragraph', children: [{ text: 'ab' }] },
+      { type: 'cell', children: [{ text: 'cd' }] },
+    ] as Descendant[]
+    editor.selection = {
+      anchor: { path: [0, 0], offset: 1 },
+      focus: { path: [1, 0], offset: 1 },
+    }
+
+    editor.insertTextData(dataTransfer('one\ntwo'))
+
+    expect(editor.children).toEqual([
+      { type: 'paragraph', children: [{ text: 'aone' }] },
+      { type: 'paragraph', children: [{ text: 'two' }] },
+      { type: 'cell', children: [{ text: 'd' }] },
+    ])
+    expect(editor.selection).toEqual(caret([1, 0], 3))
+  })
+
+  test.each([
+    [
+      'text',
+      [{ text: 'abcd' }],
+      [0, 0, 1, 0],
+      [{ text: 'abone\ntwo\nthreecd' }],
+    ],
+    [
+      'a link',
+      [
+        { text: '' },
+        { type: 'link', children: [{ text: 'abcd' }] },
+        { text: '' },
+      ],
+      [0, 0, 1, 1, 0],
+      [
+        { text: '' },
+        { type: 'link', children: [{ text: 'abone\ntwo\nthreecd' }] },
+        { text: '' },
+      ],
+    ],
+  ])(
+    'keeps the lines in one cell when it is isolated: %s',
+    (_, children, path, expected) => {
+      const table = (cell: object[]) => [
+        {
+          type: 'table',
+          children: [
+            {
+              type: 'row',
+              children: [
+                { type: 'cell', children: [{ text: 'Berlin' }] },
+                { type: 'cell', children: cell },
+              ],
+            },
+          ],
+        },
+      ]
+      const editor = withReact(createEditor())
+      editor.isInline = element => (element as any).type === 'link'
+      editor.isIsolated = element => (element as any).type === 'cell'
+      editor.children = table(children) as Descendant[]
+      editor.selection = caret(path, 2)
+
+      editor.insertTextData(dataTransfer('one\ntwo\nthree'))
+
+      expect(editor.children).toEqual(table(expected))
+      expect(editor.selection).toEqual(caret(path, 15))
+    }
+  )
 })
