@@ -71,6 +71,8 @@ export const splitNodes: NodeTransforms['splitNodes'] = (
       }
     }
 
+    const target = at
+
     // If the target is a path, the default height-skipping and position
     // counters need to account for us potentially splitting at a non-leaf.
     if (Location.isPath(at)) {
@@ -94,7 +96,7 @@ export const splitNodes: NodeTransforms['splitNodes'] = (
         return
       }
 
-      const voidMatch = Editor.void(editor, { at, mode: 'highest' })
+      const voidMatch = Editor.void(editor, { at: target, mode: 'highest' })
       const nudge = 0
 
       if (!voids && voidMatch) {
