@@ -102,6 +102,33 @@ describe('insertFragment into an isolated block', () => {
     )
   })
 
+  it('adds a line break after a paragraph containing only a link', () => {
+    const link = el('link', text('a'))
+    const editor = paste(empty, 0, [
+      el('paragraph', link),
+      el('paragraph', text('b')),
+    ])
+    assert.deepStrictEqual(
+      Node.get(editor, [0, 0, 1]),
+      el('cell', text(''), link, text('\nb'))
+    )
+  })
+
+  it('leaves the cell and selection unchanged for a childless block', () => {
+    const editor = setup(empty)
+    const point = { path: [0, 0, 0, 0], offset: 0 }
+    Transforms.select(editor, point)
+    Transforms.insertFragment(editor, [el('paragraph')], {
+      at: [0, 0, 1],
+      select: true,
+    })
+    assert.deepStrictEqual(
+      editor.children,
+      row(el('cell', text('Berlin')), empty)
+    )
+    assert.deepStrictEqual(editor.selection, { anchor: point, focus: point })
+  })
+
   it('replaces the selected text of a cell', () => {
     const editor = setup(el('cell', text('abcd')))
     Transforms.select(editor, Editor.range(editor, [0, 0, 1]))
@@ -141,6 +168,18 @@ describe('insertFragment into an isolated block', () => {
     assert.deepStrictEqual(
       editor.children,
       row(el('cell', text('Berlin')), list)
+    )
+  })
+
+  it('joins paragraphs matched by shouldPreserve inside the cell', () => {
+    const editor = setup(empty)
+    Transforms.insertFragment(editor, structuredClone(paragraphs.slice(0, 2)), {
+      at: [0, 0, 1],
+      shouldPreserve: is('paragraph'),
+    })
+    assert.deepStrictEqual(
+      editor.children,
+      row(el('cell', text('Berlin')), el('cell', text('one\ntwo')))
     )
   })
 })

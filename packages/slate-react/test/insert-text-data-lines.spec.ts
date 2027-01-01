@@ -222,6 +222,29 @@ describe('insertTextData with several lines', () => {
     expect(operations).toBeLessThan(1010)
   })
 
+  test('pastes separate paragraphs over a range ending in a cell', () => {
+    const editor = withReact(createEditor())
+    editor.isIsolated = element =>
+      (element as { type?: string }).type === 'cell'
+    editor.children = [
+      { type: 'paragraph', children: [{ text: 'ab' }] },
+      { type: 'cell', children: [{ text: 'cd' }] },
+    ] as Descendant[]
+    editor.selection = {
+      anchor: { path: [0, 0], offset: 1 },
+      focus: { path: [1, 0], offset: 1 },
+    }
+
+    editor.insertTextData(dataTransfer('one\ntwo'))
+
+    expect(editor.children).toEqual([
+      { type: 'paragraph', children: [{ text: 'aone' }] },
+      { type: 'paragraph', children: [{ text: 'two' }] },
+      { type: 'cell', children: [{ text: 'd' }] },
+    ])
+    expect(editor.selection).toEqual(caret([1, 0], 3))
+  })
+
   test.each([
     [
       'text',

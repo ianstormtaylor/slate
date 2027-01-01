@@ -430,7 +430,6 @@ export const withDOM = <T extends BaseEditor>(
       return true
     }
 
-    // Splitting would add another isolated block, so keep the lines together.
     if (isInsideIsolatedBlock(e)) {
       e.insertText(lines.join('\n'))
       return true

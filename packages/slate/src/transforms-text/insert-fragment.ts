@@ -12,11 +12,6 @@ import { Location, PathRef } from '../interfaces'
 import { getInsertionPoint } from '../utils/get-insertion-point'
 import { deleteRangeForInsertion } from '../utils/delete-range-for-insertion'
 
-/**
- * Get the text and inlines of a fragment as the content of a single block, with
- * a line break between blocks. Returns `null` if the fragment has a block that
- * can't become inline content.
- */
 const getInlineContent = (
   editor: Editor,
   fragment: Node[],
@@ -184,8 +179,6 @@ export const insertFragment: TextTransforms['insertFragment'] = (
 
     const [block, blockPath] = blockAt(at)!
 
-    // The blocks of the fragment can't split or replace an isolated block, so
-    // insert their content into it instead.
     if (Editor.isIsolated(editor, block)) {
       const content = getInlineContent(editor, fragment, shouldPreserve)
       if (content) {
