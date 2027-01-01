@@ -1,5 +1,13 @@
 # slate-dom
 
+## 0.148.7
+
+### Patch Changes
+
+- [#6506](https://github.com/ianstormtaylor/slate/pull/6506) [`2c975e5`](https://github.com/ianstormtaylor/slate/commit/2c975e5eb0995a51578ec9a9187f13bef1ce6c0c) Thanks [@skybleak333](https://github.com/skybleak333)! - Keep soft line breaks and repeated spaces in copied HTML. Pasting two blocks into another app used to join the lines of each block, and a part of one text was pasted as a line that does not wrap.
+
+- [#6510](https://github.com/ianstormtaylor/slate/pull/6510) [`2b6a0bf`](https://github.com/ianstormtaylor/slate/commit/2b6a0bff7dc4190af2cd3deefc9ce806d6e322b4) Thanks [@Mort1d](https://github.com/Mort1d)! - Keep pasted content inside an isolated block that holds text, such as a table cell. Pasting blocks into it with `insertFragment` replaced an empty cell or split a filled one, and pasting several lines of plain text added a cell for each line. The pasted blocks are now joined with line breaks.
+
 ## 0.148.5
 
 ### Patch Changes

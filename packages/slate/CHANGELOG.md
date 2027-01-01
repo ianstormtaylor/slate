@@ -1,5 +1,21 @@
 # slate
 
+## 0.148.7
+
+### Patch Changes
+
+- [#6500](https://github.com/ianstormtaylor/slate/pull/6500) [`9e2087c`](https://github.com/ianstormtaylor/slate/commit/9e2087c3232c27d78f22b4c8a502054aaf174229) Thanks [@AyazAI](https://github.com/AyazAI)! - Leave read-only elements alone in `Transforms.insertFragment`, as `insertText` does. Pasting with the caret inside one split a read-only inline in two, and threw an error in a read-only block. Pass `voids: true` to insert there anyway.
+
+- [#6510](https://github.com/ianstormtaylor/slate/pull/6510) [`2b6a0bf`](https://github.com/ianstormtaylor/slate/commit/2b6a0bff7dc4190af2cd3deefc9ce806d6e322b4) Thanks [@Mort1d](https://github.com/Mort1d)! - Keep pasted content inside an isolated block that holds text, such as a table cell. Pasting blocks into it with `insertFragment` replaced an empty cell or split a filled one, and pasting several lines of plain text added a cell for each line. The pasted blocks are now joined with line breaks.
+
+- [#6495](https://github.com/ianstormtaylor/slate/pull/6495) [`68ea944`](https://github.com/ianstormtaylor/slate/commit/68ea944a04dc70a02ca95c9e27f351e2fa647951) Thanks [@fireheartjerry](https://github.com/fireheartjerry)! - Honor `voids: true` when `Transforms.mergeNodes` deletes an expanded range. This preserves inline voids touched only at a boundary. When a range starts inside a block void, the remaining text can merge into that void instead of a paragraph.
+
+- [#6504](https://github.com/ianstormtaylor/slate/pull/6504) [`22e9490`](https://github.com/ianstormtaylor/slate/commit/22e9490d3cddc7509cbf7d3c4c40bd941e669830) Thanks [@skybleak333](https://github.com/skybleak333)! - `Editor.marks` returns the marks that typing gets when the caret is right after an inline void or a read-only inline, such as a mention, instead of the marks of the text before it.
+
+- [#6511](https://github.com/ianstormtaylor/slate/pull/6511) [`246126f`](https://github.com/ianstormtaylor/slate/commit/246126fac528588f354a689ad33b30a1df0deffd) Thanks [@NNFall](https://github.com/NNFall)! - Release temporary path references when a `match` callback throws during `Transforms.liftNodes`.
+
+- [#6507](https://github.com/ianstormtaylor/slate/pull/6507) [`40e74b4`](https://github.com/ianstormtaylor/slate/commit/40e74b4f22f16c9f05c486c40f5140957e384648) Thanks [@dayfarer](https://github.com/dayfarer)! - Fix `Transforms.splitNodes` with a path to a void, or to a node that starts with one. It now splits right before that node, like it does for any other path. This also fixes `Transforms.liftNodes` and `Transforms.unwrapNodes`. For example, lifting a list item no longer leaves an empty item behind when the next item starts with an image.
+
 ## 0.148.6
 
 ### Patch Changes
