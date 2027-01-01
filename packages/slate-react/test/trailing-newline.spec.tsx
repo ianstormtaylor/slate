@@ -72,7 +72,8 @@ describe('Firefox trailing newlines', () => {
     ReactEditor.setFragmentData(editor, transfer)
     const html = document.createElement('div')
     html.innerHTML = data.get('text/html')!
-    expect(html.textContent).toBe('abc\n')
+    expect(html.textContent).toBe('abc')
+    expect(html.querySelectorAll('br')).toHaveLength(1)
     expect(data.get('text/plain')).toBe('abc\n')
   })
 
