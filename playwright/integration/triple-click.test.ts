@@ -62,4 +62,34 @@ for (const action of ['Backspace', 'Cut']) {
       .toEqual(['alpha', '', 'gamma'])
     await editor.dispose()
   })
+
+  test(`triple-click and ${action} keep the void below`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Desktop triple-click selection')
+    await page.goto('/playwright/triple-click')
+    const slate = page.getByRole('textbox', { name: 'Void', exact: true })
+    await slate.locator('[data-slate-string]').click({ clickCount: 3 })
+    await page.keyboard.press(
+      action === 'Cut'
+        ? `${process.platform === 'darwin' ? 'Meta' : 'Control'}+x`
+        : 'Backspace'
+    )
+    const editor = await getEditorHandle(slate)
+    await expect
+      .poll(() =>
+        editor.evaluate(editor =>
+          editor.children.map((node, index) => [
+            'type' in node && node.type,
+            editor.string([index]),
+          ])
+        )
+      )
+      .toEqual([
+        ['paragraph', ''],
+        ['image', ''],
+      ])
+    await editor.dispose()
+  })
 }

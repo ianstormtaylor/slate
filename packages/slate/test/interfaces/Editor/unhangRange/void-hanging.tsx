@@ -21,5 +21,5 @@ export const test = editor => {
 
 export const output = {
   anchor: { path: [0, 0], offset: 0 },
-  focus: { path: [0, 0], offset: 25 },
+  focus: { path: [2, 0], offset: 0 },
 }

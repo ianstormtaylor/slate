@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { createEditor, Descendant } from 'slate'
-import { Editable, Slate, withReact } from 'slate-react'
+import { Editable, RenderElementProps, Slate, withReact } from 'slate-react'
 
 const values = ['alpha', 'beta', 'gamma']
 
@@ -22,6 +22,36 @@ const EditorFixture = ({ isolated }: { isolated: boolean }) => {
   )
 }
 
+const renderVoidElement = ({
+  attributes,
+  children,
+  element,
+}: RenderElementProps) => (
+  <div {...attributes}>
+    {element.type === 'image' && <div contentEditable={false}>image</div>}
+    {children}
+  </div>
+)
+
+const VoidFixture = () => {
+  const [editor] = useState(() => {
+    const editor = withReact(createEditor())
+    editor.isVoid = element => element.type === 'image'
+    return editor
+  })
+  return (
+    <Slate
+      editor={editor}
+      initialValue={[
+        { type: 'paragraph', children: [{ text: 'alpha' }] },
+        { type: 'image', url: '', children: [{ text: '' }] },
+      ]}
+    >
+      <Editable aria-label="Void" renderElement={renderVoidElement} />
+    </Slate>
+  )
+}
+
 export default function TripleClickFixture() {
   return (
     <div style={{ lineHeight: '32px', padding: '32px' }}>
@@ -37,6 +67,7 @@ export default function TripleClickFixture() {
       </div>
       <EditorFixture isolated={false} />
       <EditorFixture isolated />
+      <VoidFixture />
     </div>
   )
 }

@@ -61,7 +61,7 @@ export const unwrapNodes: NodeTransforms['unwrapNodes'] = (
       }
     }
 
-    if (Location.isPath(at)) {
+    if (Location.isPath(at) || (split && Location.isPoint(at))) {
       at = Editor.range(editor, at)
     }
 
