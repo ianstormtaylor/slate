@@ -142,4 +142,37 @@ describe('inserting over an expanded selection that ends in a void', () => {
       assert.deepStrictEqual(editor.selection, selection)
     })
   }
+
+  const badge = tag(text('badge'))
+  const overBadge = (...children: any[]) => {
+    const editor = createVoidEditor([block(...children)])
+    Transforms.select(editor, {
+      anchor: point([0, 1, 0], 0),
+      focus: point([0, 1, 0], 5),
+    })
+    return editor
+  }
+
+  it('Transforms.insertFragment adds no empty block before an image', () => {
+    const editor = overBadge(text(''), badge, text(' def'))
+    Transforms.insertFragment(editor, [image])
+    assert.deepStrictEqual(editor.children, [image, block(text(' def'))])
+  })
+
+  it('Transforms.insertFragment keeps the type of a pasted heading', () => {
+    const heading = { type: 'heading', children: [text('title')] } as any
+    const editor = overBadge(text(''), badge, text(' def'))
+    Transforms.insertFragment(editor, [heading, block(text('text'))])
+    assert.deepStrictEqual(editor.children, [heading, block(text('text def'))])
+  })
+
+  it('Editor.insertText uses the marks before a read-only inline', () => {
+    const bold = { text: 'bold', bold: true } as any
+    const italic = { text: 'italic', italic: true } as any
+    const editor = overBadge(bold, badge, italic)
+    Editor.insertText(editor, 'X')
+    assert.deepStrictEqual(editor.children, [
+      block({ text: 'boldX', bold: true }, italic),
+    ])
+  })
 })

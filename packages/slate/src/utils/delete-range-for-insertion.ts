@@ -19,10 +19,21 @@ export const deleteRangeForInsertion = (
       Editor.void(editor, { at: start, mode: 'highest' })
     : undefined
   const startRef = Editor.pointRef(editor, start)
+  let beforeRef: PointRef | undefined
   let endRef: PointRef | undefined
   let afterRef: PointRef | undefined
   try {
     endRef = Editor.pointRef(editor, end)
+    if (
+      removedStart &&
+      editor.isInline(removedStart[0]) &&
+      Path.hasPrevious(removedStart[1])
+    ) {
+      beforeRef = Editor.pointRef(
+        editor,
+        Editor.end(editor, Path.previous(removedStart[1]))
+      )
+    }
     if (removedEnd && editor.isInline(removedEnd[0])) {
       const nextPath = Path.next(removedEnd[1])
       if (Editor.hasPath(editor, nextPath)) {
@@ -32,10 +43,15 @@ export const deleteRangeForInsertion = (
       }
     }
     Transforms.delete(editor, { at, voids })
-    const point = startRef.current ?? endRef.current ?? afterRef?.current
+    const point =
+      startRef.current ??
+      beforeRef?.current ??
+      endRef.current ??
+      afterRef?.current
     if (point) return point
   } finally {
     startRef.unref()
+    beforeRef?.unref()
     endRef?.unref()
     afterRef?.unref()
   }
