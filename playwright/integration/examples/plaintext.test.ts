@@ -5,7 +5,7 @@ import {
   dragSelection,
   selectStrings,
 } from '../support/move-text'
-import { getEditorHandle } from '../support/editor'
+import { clearEditor, getEditorHandle } from '../support/editor'
 
 const typeLines = async (page: Page, lines: string[]) => {
   const textbox = page.getByRole('textbox')
@@ -181,6 +181,29 @@ test.describe('plaintext example', () => {
       .poll(() => editor.evaluate(editor => editor.selection?.anchor.offset))
       .toBe(6)
     await editor.dispose()
+  })
+
+  test.describe('deleting a line backward', () => {
+    const deleteLine = async (page: Page, text: string) => {
+      const textbox = page.getByRole('textbox')
+      await clearEditor(textbox)
+      const editor = await getEditorHandle(textbox)
+      await editor.evaluate((editor, text) => editor.insertText(text), text)
+      await expect(textbox.locator('[data-slate-string]')).toHaveCount(1)
+      await editor.evaluate(editor => editor.deleteBackward('line'))
+      const left = await editor.evaluate(editor => editor.string([]))
+      await editor.dispose()
+      return left
+    }
+
+    test('keeps the line break before it', async ({ page }) => {
+      expect(await deleteLine(page, 'one\ntwo')).toBe('one\n')
+    })
+
+    test('stops where a long line wraps', async ({ page }) => {
+      const left = await deleteLine(page, `${'word '.repeat(60)}end`)
+      expect(left).toMatch(/^(word )+$/)
+    })
   })
 
   for (const type of ['copy', 'cut'] as const) {

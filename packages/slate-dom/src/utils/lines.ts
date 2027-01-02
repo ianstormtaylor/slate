@@ -78,5 +78,14 @@ export const findCurrentLineRange = (
     middle = Math.floor((left + right) / 2)
   }
 
-  return Editor.range(editor, positions[left], parentRangeBoundary)
+  const beforeLine = positions[left]
+  const inLine = positions[right] ?? beforeLine
+  const isAfterLineBreak =
+    Editor.string(editor, { anchor: beforeLine, focus: inLine }) === '\n'
+
+  return Editor.range(
+    editor,
+    isAfterLineBreak ? inLine : beforeLine,
+    parentRangeBoundary
+  )
 }
