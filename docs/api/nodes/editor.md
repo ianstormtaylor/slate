@@ -130,7 +130,7 @@ Options: `{depth?: number, edge?: 'start' | 'end'}`
 
 #### `Editor.levels<T extends Node>(editor: Editor, options?) => Generator<NodeEntry<T>, void, undefined>`
 
-Iterate through all of the levels at a location.
+Iterate through all of the levels at a location. By default, traversal stops at a void element even if it does not match the filter. Set `voids: true` to include levels inside it.
 
 Options: `{at?: Location, match?: NodeMatch, reverse?: boolean, voids?: boolean}`
 

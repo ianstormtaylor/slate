@@ -20,11 +20,9 @@ export function* levels<T extends Node>(
   const path = Editor.path(editor, at)
 
   for (const [n, p] of Node.levels(editor, path)) {
-    if (!match(n, p)) {
-      continue
+    if (match(n, p)) {
+      levels.push([n, p] as NodeEntry<T>)
     }
-
-    levels.push([n, p] as NodeEntry<T>)
 
     if (!voids && Node.isElement(n) && Editor.isVoid(editor, n)) {
       break
