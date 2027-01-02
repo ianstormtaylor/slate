@@ -1613,7 +1613,13 @@ export const Editable = forwardRef(
                             Node.isElement(n) && !!editor.isIsolated?.(n),
                         })
 
-                        if (blockPath.length > 1 || isIsolated) {
+                        const endsInVoid =
+                          editor.selection &&
+                          Editor.void(editor, {
+                            at: Range.end(editor.selection),
+                          })
+
+                        if (blockPath.length > 1 || isIsolated || endsInVoid) {
                           const range = Editor.range(editor, blockPath)
                           Transforms.select(editor, range)
                           return
