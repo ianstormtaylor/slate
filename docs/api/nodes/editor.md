@@ -365,6 +365,7 @@ Note that `unhangRange` is designed for the specific purpose of fixing triple-cl
 
 - It does not modify the start of the range; only the end. For example, it does not "unhang" a selection that starts at the end of a previous block.
 - It only does anything if the start block is fully selected. For example, it does not handle ranges created by double-clicking the end of a paragraph (which browsers treat by selecting from the end of that paragraph to the start of the next).
+- It returns a range that ends in a void node as is, unless `voids` is `true`. Such a range selects the void node, so it is not hanging.
 
 Options:
 
