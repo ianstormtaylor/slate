@@ -816,6 +816,33 @@ export function createAndroidInputManager({
           return scheduleAction(() => Editor.insertText(editor, text))
         }
 
+        // A suggestion tapped after a pause can still be aimed at the start
+        // of the next block, while the editor selection has not caught up
+        // with the browser selection and still ends the word being
+        // completed. Keep that suggestion with its word.
+        if (
+          IS_FIREFOX &&
+          type === 'insertText' &&
+          text.length > 1 &&
+          text.endsWith(' ') &&
+          !text.includes('\n') &&
+          editor.selection &&
+          Range.isCollapsed(editor.selection) &&
+          editor.selection.anchor.offset > 0 &&
+          Range.isCollapsed(targetRange) &&
+          targetRange.anchor.offset === 0 &&
+          !Range.equals(targetRange, editor.selection)
+        ) {
+          const at = wordEndingAt(editor, editor.selection.anchor, text)
+
+          if (at) {
+            event.preventDefault()
+            return scheduleAction(() => Editor.insertText(editor, text), {
+              at,
+            })
+          }
+        }
+
         if (targetOutsideEditor && Range.isCollapsed(targetRange)) {
           event.preventDefault()
           return scheduleAction(() => Editor.insertText(editor, text), {
