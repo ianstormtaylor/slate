@@ -1924,7 +1924,12 @@ export const Editable = forwardRef(
 
                     if (
                       ReactEditor.hasTarget(editor, event.target) &&
-                      !isEventHandled(event, attributes.onDragOver)
+                      !isEventHandled(event, attributes.onDragOver) &&
+                      !isTextDragOverField(
+                        editor,
+                        event,
+                        state.isDraggingInternally
+                      )
                     ) {
                       // Only when the target is void, call `preventDefault` to signal
                       // that drops are allowed. Editable content is droppable by
@@ -1936,7 +1941,7 @@ export const Editable = forwardRef(
                       }
                     }
                   },
-                  [readOnly, attributes.onDragOver, editor]
+                  [readOnly, attributes.onDragOver, editor, state]
                 )}
                 onDragStart={useCallback(
                   (event: React.DragEvent<HTMLDivElement>) => {
@@ -1947,7 +1952,8 @@ export const Editable = forwardRef(
 
                     if (
                       ReactEditor.hasTarget(editor, event.target) &&
-                      !isEventHandled(event, attributes.onDragStart)
+                      !isEventHandled(event, attributes.onDragStart) &&
+                      !isFieldTextDrag(editor, event)
                     ) {
                       const node = ReactEditor.toSlateNode(editor, event.target)
                       const path = ReactEditor.findPath(editor, node)
@@ -1983,7 +1989,12 @@ export const Editable = forwardRef(
 
                     if (
                       ReactEditor.hasTarget(editor, event.target) &&
-                      !isEventHandled(event, attributes.onDrop)
+                      !isEventHandled(event, attributes.onDrop) &&
+                      !isTextDragOverField(
+                        editor,
+                        event,
+                        state.isDraggingInternally
+                      )
                     ) {
                       event.preventDefault()
 
@@ -2053,7 +2064,8 @@ export const Editable = forwardRef(
                     }
 
                     if (
-                      state.isDraggingInternally &&
+                      (state.isDraggingInternally ||
+                        isDOMEventTargetInput(event)) &&
                       attributes.onDragEnd &&
                       ReactEditor.hasTarget(editor, event.target)
                     ) {
@@ -2736,6 +2748,24 @@ export const isDOMEventTargetInput = <
       event.target instanceof HTMLTextAreaElement)
   )
 }
+
+const isFieldTextDrag = (editor: ReactEditor, event: React.DragEvent) =>
+  isDOMEventTargetInput(event) &&
+  ReactEditor.findDocumentOrShadowRoot(editor).activeElement === event.target
+
+const isTextDragOverField = (
+  editor: Editor,
+  event: React.DragEvent,
+  isDraggingInternally: boolean
+) =>
+  isDOMElement(event.target) &&
+  event.target.matches('input:read-write, textarea:read-write') &&
+  !event.dataTransfer.types.includes('Files') &&
+  !(
+    isDraggingInternally &&
+    editor.selection &&
+    Editor.void(editor, { at: editor.selection, voids: true })
+  )
 
 /**
  * Check if a DOM event is overrided by a handler.
