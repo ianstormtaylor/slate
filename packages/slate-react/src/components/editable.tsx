@@ -2123,6 +2123,9 @@ export const Editable = forwardRef(
                         setComposing(false)
                       }
 
+                      scheduleOnDOMSelectionChange.flush()
+                      onDOMSelectionChange.flush()
+
                       if (
                         isEventHandled(event, attributes.onKeyDown) ||
                         ReactEditor.isComposing(editor)
@@ -2488,7 +2491,14 @@ export const Editable = forwardRef(
                       }
                     }
                   },
-                  [readOnly, editor, attributes.onKeyDown, setComposing]
+                  [
+                    readOnly,
+                    editor,
+                    attributes.onKeyDown,
+                    setComposing,
+                    onDOMSelectionChange,
+                    scheduleOnDOMSelectionChange,
+                  ]
                 )}
                 onPaste={useCallback(
                   (event: React.ClipboardEvent<HTMLDivElement>) => {
