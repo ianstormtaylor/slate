@@ -2,7 +2,7 @@ import React from 'react'
 import { act, render } from '@testing-library/react'
 import { createEditor, Descendant, Editor, Transforms } from 'slate'
 import * as SlateDOM from 'slate-dom'
-import { Editable, Slate, withReact } from '../src'
+import { Editable, ReactEditor, Slate, withReact } from '../src'
 
 jest.mock('slate-dom', () => ({
   ...jest.requireActual('slate-dom'),
@@ -12,12 +12,16 @@ jest.mock('slate-dom', () => ({
 
 afterEach(() => jest.restoreAllMocks())
 
-const setup = (container?: HTMLElement) => {
+const setup = (
+  container?: HTMLElement,
+  getProps?: () => React.ComponentProps<typeof Editable>
+) => {
   const editor = withReact(createEditor())
   const initialValue: Descendant[] = [{ children: [{ text: '正文' }] }]
   const tree = (revision: string) => (
     <Slate editor={editor} initialValue={initialValue}>
       <Editable
+        {...getProps?.()}
         renderLeaf={({ attributes, children }) => (
           <span {...attributes} data-revision={revision}>
             {children}
@@ -74,6 +78,26 @@ test('keeps preedit and its selection across a host render outside Chrome', asyn
   })
   expect(leaf.textContent).toBe('正文拼')
   expect(Editor.string(editor, [])).toBe('正文拼')
+})
+
+test.each([
+  ['onDOMBeforeInput', () => ({ onDOMBeforeInput: () => {} })],
+  ['ref', () => ({ ref: () => {} })],
+])('keeps preedit when a host render passes a new %s', async (_, getProps) => {
+  const fixture = setup(undefined, getProps)
+  const { leaf, rerender } = fixture
+  const { nativeText } = await startComposition(fixture)
+  rerender()
+
+  expect(leaf.firstChild).toBe(nativeText)
+  expect(leaf.textContent).toBe('正文pin')
+})
+
+test('forgets the editor element on unmount', () => {
+  const { editor, textbox, unmount } = setup()
+  expect(ReactEditor.resolveDOMNode(editor, editor)).toBe(textbox)
+  unmount()
+  expect(ReactEditor.resolveDOMNode(editor, editor)).toBeNull()
 })
 
 test('reconciles an actual model edit during desktop composition', async () => {
