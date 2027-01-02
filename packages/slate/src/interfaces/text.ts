@@ -183,12 +183,15 @@ export const Text: TextInterface = {
         }
 
         // If the range expanded and match the leaf, or starts after, or ends before it, continue.
+        // A collapsed range also skips the leaf when there is an empty leaf next to it at the same
+        // offset, because that leaf gets the range.
         if (
           (decorationStart !== decorationEnd &&
             (decorationStart === leafEnd || decorationEnd === leafStart)) ||
           decorationStart > leafEnd ||
           decorationEnd < leafStart ||
-          (decorationEnd === leafStart && leafStart !== 0)
+          (decorationEnd === leafStart && index !== 0) ||
+          (decorationStart === leafEnd && leafEnds[index + 1] === leafEnd)
         ) {
           continue
         }
