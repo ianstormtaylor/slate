@@ -1,6 +1,7 @@
 import { NodeTransforms } from '../interfaces/transforms/node'
 import { Editor, NullableProps } from '../interfaces/editor'
 import { matchPath } from '../utils/match-path'
+import { splitBesideVoid } from '../utils/split-beside-void'
 import { Range } from '../interfaces/range'
 import { Transforms } from '../interfaces/transforms'
 import { Node } from '../interfaces/node'
@@ -74,24 +75,29 @@ export const setNodes: NodeTransforms['setNodes'] = (
       }
 
       const rangeRef = Editor.rangeRef(editor, at, { affinity: 'inward' })
-      const [start, end] = Range.edges(at)
+      const end = Range.end(at)
       const splitMode = mode === 'lowest' ? 'lowest' : 'highest'
-      const endAtEndOfNode = Editor.isEnd(editor, end, end.path)
-      Transforms.splitNodes(editor, {
-        at: end,
-        match,
-        mode: splitMode,
-        voids,
-        always: !endAtEndOfNode,
-      })
-      const startAtStartOfNode = Editor.isStart(editor, start, start.path)
-      Transforms.splitNodes(editor, {
-        at: start,
-        match,
-        mode: splitMode,
-        voids,
-        always: !startAtStartOfNode,
-      })
+      const splitOptions = { match, mode: splitMode } as const
+      if (voids || !splitBesideVoid(editor, end, 'end', splitOptions)) {
+        const endAtEndOfNode = Editor.isEnd(editor, end, end.path)
+        Transforms.splitNodes(editor, {
+          at: end,
+          ...splitOptions,
+          voids,
+          always: !endAtEndOfNode,
+        })
+      }
+      // The first split can move the start as well, as with a collapsed range.
+      const start = Range.start(rangeRef.current!)
+      if (voids || !splitBesideVoid(editor, start, 'start', splitOptions)) {
+        const startAtStartOfNode = Editor.isStart(editor, start, start.path)
+        Transforms.splitNodes(editor, {
+          at: start,
+          ...splitOptions,
+          voids,
+          always: !startAtStartOfNode,
+        })
+      }
       at = rangeRef.unref()!
 
       if (options.at == null) {

@@ -2,6 +2,7 @@ import { NodeTransforms } from '../interfaces/transforms/node'
 import { Editor } from '../interfaces/editor'
 import { Path } from '../interfaces/path'
 import { matchPath } from '../utils/match-path'
+import { splitBesideVoid } from '../utils/split-beside-void'
 import { Range } from '../interfaces/range'
 import { Transforms } from '../interfaces/transforms'
 import { Location, Node, Point } from '../interfaces'
@@ -63,7 +64,12 @@ export const wrapNodes: NodeTransforms['wrapNodes'] = (
 
       const backward = Range.isBackward(at)
       const collapsed = Range.isCollapsed(at)
+      const splitOptions = { match, mode: 'lowest' } as const
       const splitAt = (point: Point, edge: 'start' | 'end') => {
+        if (!voids && splitBesideVoid(editor, point, edge, splitOptions)) {
+          return
+        }
+
         const [entry] = Editor.nodes(editor, {
           at: point,
           match,
@@ -137,7 +143,8 @@ export const wrapNodes: NodeTransforms['wrapNodes'] = (
       }
 
       splitAt(end, 'end')
-      splitAt(start, 'start')
+      // The first split can move the start as well, as with a collapsed range.
+      splitAt(Range.start(rangeRef.current!), 'start')
 
       at = rangeRef.unref()!
 
