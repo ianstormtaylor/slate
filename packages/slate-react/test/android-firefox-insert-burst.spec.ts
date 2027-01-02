@@ -143,4 +143,26 @@ describe('a word Firefox commits one character at a time into an empty block', (
     expect(event.defaultPrevented).toBe(false)
     expect(blocks()).toEqual(['like this:', 'R', 'aA wise quote.'])
   })
+
+  test('keeps a suggestion tapped after a pause with its word', async () => {
+    const { insertText, blocks } = setup()
+
+    insertText('rathe', { path: [1, 0], offset: 0 })
+    await jest.advanceTimersByTimeAsync(500)
+    const event = insertText('rather ', nextBlockStart)
+    await jest.advanceTimersByTimeAsync(500)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(blocks()).toEqual(['like this:', 'rather ', 'A wise quote.'])
+  })
+
+  test('leaves a suggestion at the next block when no word is being completed', async () => {
+    const { insertText, blocks } = setup()
+
+    const event = insertText('rather ', nextBlockStart)
+    await jest.advanceTimersByTimeAsync(500)
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(blocks()).toEqual(['like this:', '', 'rather A wise quote.'])
+  })
 })
