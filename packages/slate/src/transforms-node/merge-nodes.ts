@@ -74,7 +74,7 @@ export const mergeNodes: NodeTransforms['mergeNodes'] = (
           afterVoid && endBlock && Path.isAncestor(endBlock[1], afterVoid.path)
         const pointRef = Editor.pointRef(editor, isInEndBlock ? afterVoid : end)
         try {
-          Transforms.delete(editor, { at, voids })
+          Transforms.delete(editor, { at, voids, hanging })
 
           for (const path of Path.ancestors(start.path, { reverse: true })) {
             if (
