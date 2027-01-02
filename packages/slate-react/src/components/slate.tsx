@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import {
   Descendant,
   Editor,
@@ -24,6 +30,7 @@ import {
 import { EditorContext } from '../hooks/use-slate-static'
 import { ReactEditor } from '../plugin/react-editor'
 import { REACT_MAJOR_VERSION } from '../utils/environment'
+import { EDITOR_TO_RENDER_PENDING } from '../utils/render-pending'
 
 /**
  * A wrapper around the provider to handle `onChange` events, because the editor
@@ -138,12 +145,17 @@ export const Slate = (props: {
   }, [editor, handleSelectorChange, onChange, onSelectionChange, onValueChange])
 
   const controlled = controlledValue !== undefined
+  const [, renderPending] = useReducer((count: number) => count + 1, 0)
   const registerOnChange = useCallback(() => {
     const callback = () => onContextChange()
     EDITOR_TO_ON_CHANGE.set(editor, callback)
+    EDITOR_TO_RENDER_PENDING.set(editor, renderPending)
     return () => {
       if (EDITOR_TO_ON_CHANGE.get(editor) === callback) {
         EDITOR_TO_ON_CHANGE.delete(editor)
+      }
+      if (EDITOR_TO_RENDER_PENDING.get(editor) === renderPending) {
+        EDITOR_TO_RENDER_PENDING.delete(editor)
       }
     }
   }, [editor, onContextChange])
