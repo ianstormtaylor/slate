@@ -23,6 +23,8 @@ These extensions and plugins add additional features and capabilities to Slate:
   leveraging Automerge
 - [`slate-vue3`](https://github.com/Guan-Erjia/slate-vue3) Which is a useful supplement to Slate for building a rich text editor using Vue3, integrated all functions in an npm package
 - [Velt](https://velt.dev/docs/async-collaboration/comments/setup/slatejs) Collaboration SDK adding comments, presence, live cursors and CRDT to Slate
+- [`slate-paymos`](https://github.com/Paymos-labs/slate-paymos) Zero-dependency Slate plugin, fail-closed payment nodes, HTML/Markdown serializers, and server BFF/webhook toolkit for [Paymos](https://paymos.io/) crypto payments
+
 
 ## Products
 
