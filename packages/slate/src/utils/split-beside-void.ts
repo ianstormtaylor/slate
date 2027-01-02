@@ -3,13 +3,6 @@ import { Node } from '../interfaces/node'
 import { Path } from '../interfaces/path'
 import { Point } from '../interfaces/point'
 
-/**
- * Split the matched nodes around the block void that contains `point`, before
- * it for a `start` edge and after it for an `end` edge. Nodes that have nothing
- * on the other side of the void are not split, so none are left empty.
- *
- * Returns `false` when `point` is not in a block void.
- */
 export const splitBesideVoid = (
   editor: Editor,
   point: Point,

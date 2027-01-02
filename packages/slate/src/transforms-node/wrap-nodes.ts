@@ -143,7 +143,6 @@ export const wrapNodes: NodeTransforms['wrapNodes'] = (
       }
 
       splitAt(end, 'end')
-      // The first split can move the start as well, as with a collapsed range.
       splitAt(Range.start(rangeRef.current!), 'start')
 
       at = rangeRef.unref()!

@@ -87,7 +87,6 @@ export const setNodes: NodeTransforms['setNodes'] = (
           always: !endAtEndOfNode,
         })
       }
-      // The first split can move the start as well, as with a collapsed range.
       const start = Range.start(rangeRef.current!)
       if (voids || !splitBesideVoid(editor, start, 'start', splitOptions)) {
         const startAtStartOfNode = Editor.isStart(editor, start, start.path)
