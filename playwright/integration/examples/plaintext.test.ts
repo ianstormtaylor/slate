@@ -5,6 +5,7 @@ import {
   dragSelection,
   selectStrings,
 } from '../support/move-text'
+import { getEditorHandle } from '../support/editor'
 
 const typeLines = async (page: Page, lines: string[]) => {
   const textbox = page.getByRole('textbox')
@@ -158,6 +159,28 @@ test.describe('plaintext example', () => {
     })
 
     expect(offset).toBe(5)
+  })
+
+  test('an arrow key starts from a caret moved just before it', async ({
+    page,
+  }) => {
+    const textbox = page.getByRole('textbox')
+    await textbox.click()
+    await page.waitForTimeout(200)
+
+    await page.evaluate(async () => {
+      const text = document.querySelector('[data-slate-string]')!.firstChild!
+      window.getSelection()!.setBaseAndExtent(text, 1, text, 1)
+      await new Promise(resolve => setTimeout(resolve, 20))
+      window.getSelection()!.setBaseAndExtent(text, 5, text, 5)
+    })
+    await page.keyboard.press('ArrowRight')
+
+    const editor = await getEditorHandle(textbox)
+    await expect
+      .poll(() => editor.evaluate(editor => editor.selection?.anchor.offset))
+      .toBe(6)
+    await editor.dispose()
   })
 
   for (const type of ['copy', 'cut'] as const) {
