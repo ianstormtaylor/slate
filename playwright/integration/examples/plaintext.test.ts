@@ -200,6 +200,10 @@ test.describe('plaintext example', () => {
       expect(await deleteLine(page, 'one\ntwo')).toBe('one\n')
     })
 
+    test('keeps the lines above an empty last line', async ({ page }) => {
+      expect(await deleteLine(page, '\none\ntwo\n')).toBe('\none\ntwo')
+    })
+
     test('stops where a long line wraps', async ({ page }) => {
       const left = await deleteLine(page, `${'word '.repeat(60)}end`)
       expect(left).toMatch(/^(word )+$/)

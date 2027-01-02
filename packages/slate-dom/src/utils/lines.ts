@@ -12,6 +12,12 @@ const doRectsIntersect = (rect: DOMRect, compareRect: DOMRect) => {
 }
 
 const areRangesSameLine = (editor: DOMEditor, range1: Range, range2: Range) => {
+  const between = { anchor: range1.anchor, focus: range2.focus }
+
+  if (Editor.string(editor, between).includes('\n')) {
+    return false
+  }
+
   try {
     const domRange1 = DOMEditor.toDOMRange(editor, range1)
     const domRange2 = DOMEditor.toDOMRange(editor, range2)
