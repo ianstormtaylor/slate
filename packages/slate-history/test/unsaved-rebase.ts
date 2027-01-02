@@ -29,6 +29,20 @@ const remote = (editor: HistoryEditor, fn: () => void) => {
   HistoryEditor.withoutSaving(editor, fn)
 }
 
+const addBold = (editor: Editor, start: number, end: number) =>
+  Transforms.setNodes(
+    editor,
+    { bold: true },
+    {
+      at: {
+        anchor: { path: [0, 0], offset: start },
+        focus: { path: [0, 0], offset: end },
+      },
+      match: Text.isText,
+      split: true,
+    }
+  )
+
 describe('undo after changes applied without saving', () => {
   it('undoes a move to the front after the last sibling is removed', () => {
     const editor = setup(['a', 'b', 'c'].map(block))
@@ -502,7 +516,12 @@ describe('normalization after undo and redo', () => {
     )
     editor.redo()
     assert.doesNotThrow(() => editor.undo())
-    assert.deepStrictEqual(strings(editor), ['a'])
+    assert.deepStrictEqual(editor.children, [
+      {
+        type: 'paragraph',
+        children: [{ text: 'a' }, { text: 'bcx', bold: true }],
+      },
+    ])
   })
 
   it('keeps history ahead of a node a trailing-paragraph normalizer appends', () => {
@@ -528,6 +547,41 @@ describe('normalization after undo and redo', () => {
     editor.undo()
     assert.doesNotThrow(() => editor.undo())
     assert.deepStrictEqual(strings(editor), ['', 'a', ''])
+  })
+
+  for (const [name, text, typed, start, end] of [
+    ['all of it', 'Hello ', 'world', 6, 11],
+    ['part of it', 'Hello ', 'world', 7, 9],
+    ['all of it, between other text', 'Hello world', 'brave ', 6, 12],
+  ] as const) {
+    it(`redoes typed text after a remote edit bolds ${name}`, () => {
+      const editor = setup([block(text)])
+      Transforms.select(editor, { path: [0, 0], offset: 6 })
+      editor.insertText(typed)
+      remote(editor, () => addBold(editor, start, end))
+      const { children } = editor
+
+      editor.undo()
+      assert.deepStrictEqual(editor.children, [block(text)])
+      editor.redo()
+      assert.deepStrictEqual(editor.children, children)
+    })
+  }
+
+  it('restores replaced text after a remote edit bolds part of the new text', () => {
+    const editor = setup([block('Draft')])
+    Transforms.select(editor, [0])
+    editor.insertText('Final')
+    HistoryEditor.withNewBatch(editor, () => editor.insertText(' plan'))
+    remote(editor, () => addBold(editor, 0, 5))
+    const { children } = editor
+
+    editor.undo()
+    editor.undo()
+    assert.deepStrictEqual(strings(editor), ['Draft'])
+    editor.redo()
+    editor.redo()
+    assert.deepStrictEqual(editor.children, children)
   })
 
   it('undoes a break after the new paragraph is split remotely', () => {
