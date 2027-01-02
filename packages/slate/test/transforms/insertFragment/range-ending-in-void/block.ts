@@ -19,7 +19,6 @@ export const run = (editor, options = {}) => {
 export const output = jsx(
   'editor',
   {},
-  jsx('block', {}, 'one', jsx('anchor', {}), 'two'),
-  jsx('block', { void: true }, jsx('focus', {})),
+  jsx('block', {}, 'oneinserted', jsx('cursor', {})),
   jsx('block', {}, 'three')
 )

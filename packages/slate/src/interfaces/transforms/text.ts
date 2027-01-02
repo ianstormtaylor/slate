@@ -97,10 +97,6 @@ export const TextTransforms: TextTransforms = {
         if (Range.isCollapsed(at)) {
           at = at.anchor
         } else {
-          const end = Range.end(at)
-          if (!voids && Editor.void(editor, { at: end })) {
-            return
-          }
           const hadSelection = editor.selection != null
           const point = deleteRangeForInsertion(editor, at, voids)
           if (!point) return
