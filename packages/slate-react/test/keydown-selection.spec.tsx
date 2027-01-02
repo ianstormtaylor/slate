@@ -1,5 +1,5 @@
 import React from 'react'
-import { createEditor, Descendant } from 'slate'
+import { createEditor, Descendant, Transforms } from 'slate'
 import { act, fireEvent, render } from '@testing-library/react'
 import { Editable, Slate, withReact } from '../src'
 
@@ -80,5 +80,35 @@ describe('a key pressed right after the caret moved', () => {
 
     expect(offsets).toEqual([5])
     expect(editor.selection?.anchor.offset).toBe(6)
+  })
+})
+
+test('a key pressed with the selection ending in a mention selects around it', async () => {
+  const editor = withReact(createEditor())
+  editor.isInline = node => 'type' in node && node.type === 'mention'
+  editor.isVoid = editor.isInline
+  const mention = { type: 'mention', children: [{ text: '' }] }
+  const { container } = render(
+    <Slate
+      editor={editor}
+      initialValue={[{ children: [{ text: 'one' }, mention, { text: 'two' }] }]}
+    >
+      <Editable />
+    </Slate>
+  )
+  const anchor = { path: [0, 2], offset: 2 }
+
+  await act(async () =>
+    Transforms.select(editor, { anchor, focus: { path: [0, 1, 0], offset: 0 } })
+  )
+  await act(async () => {
+    fireEvent.keyDown(container.querySelector('[contenteditable="true"]')!, {
+      key: 'x',
+    })
+  })
+
+  expect(editor.selection).toEqual({
+    anchor,
+    focus: { path: [0, 0], offset: 3 },
   })
 })

@@ -37,6 +37,7 @@ import { useCompositionDOM } from '../hooks/use-composition-dom'
 import { useNativeFormatDOM } from '../hooks/use-native-format-dom'
 import { getPointAboveTrailingNewline } from '../utils/trailing-newline'
 import { getCharacterMoveUnit } from '../utils/character-move'
+import { getRangeAroundInlines } from '../utils/inline-edges'
 import { removeStrayComposition } from '../utils/misplaced-composition'
 import { ReactEditor } from '../plugin/react-editor'
 import { deleteMovedRange, getMovableRange } from '../utils/move-range'
@@ -2131,6 +2132,13 @@ export const Editable = forwardRef(
                         ReactEditor.isComposing(editor)
                       ) {
                         return
+                      }
+
+                      if (editor.selection) {
+                        Transforms.select(
+                          editor,
+                          getRangeAroundInlines(editor, editor.selection)
+                        )
                       }
 
                       pendingNavigationScroll.current = [
