@@ -90,6 +90,22 @@ test('reconciles an actual model edit during desktop composition', async () => {
   expect(leaf.firstChild).not.toBe(nativeText)
 })
 
+test('returns the caret to the model selection when an edit replaces the composed text', async () => {
+  const fixture = setup()
+  const { editor, leaf } = fixture
+  const { selection } = await startComposition(fixture)
+  SlateDOM.IS_FOCUSED.set(editor, true)
+
+  await act(async () => {
+    Transforms.insertText(editor, '!', { at: { path: [0, 0], offset: 0 } })
+  })
+
+  expect(leaf.textContent).toBe('!正文')
+  expect(selection.anchorNode).toBe(leaf.firstChild)
+  expect(selection.anchorOffset).toBe(3)
+  expect(selection.isCollapsed).toBe(true)
+})
+
 test('preserves the Android composing node while model edits are buffered', async () => {
   jest.replaceProperty(
     jest.requireMock<typeof SlateDOM>('slate-dom'),
