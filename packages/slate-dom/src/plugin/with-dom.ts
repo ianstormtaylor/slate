@@ -27,7 +27,7 @@ import {
   isDOMText,
 } from '../utils/dom'
 import { Key } from '../utils/key'
-import { findCurrentLineRange } from '../utils/lines'
+import { findCurrentLineRange, findHardLineEnd } from '../utils/lines'
 import {
   IS_NODE_MAP_DIRTY,
   EDITOR_TO_KEY_TO_ELEMENT,
@@ -109,8 +109,15 @@ export const withDOM = <T extends BaseEditor>(
   clipboardFormatKey = 'x-slate-fragment'
 ): T & DOMEditor => {
   const e = editor as T & DOMEditor
-  const { apply, onChange, deleteBackward, addMark, removeMark, insertNodes } =
-    e
+  const {
+    apply,
+    onChange,
+    deleteBackward,
+    deleteForward,
+    addMark,
+    removeMark,
+    insertNodes,
+  } = e
 
   e.insertNodes = (nodes, options) => {
     insertNodes(
@@ -182,6 +189,22 @@ export const withDOM = <T extends BaseEditor>(
           deleteBackward('character')
         }
       }
+    }
+  }
+
+  e.deleteForward = unit => {
+    const lineEnd =
+      unit === 'line' && e.selection && Range.isCollapsed(e.selection)
+        ? findHardLineEnd(e, e.selection.anchor)
+        : undefined
+
+    if (lineEnd) {
+      Transforms.delete(e, {
+        at: Editor.range(e, e.selection!, lineEnd),
+        hanging: true,
+      })
+    } else {
+      deleteForward(unit)
     }
   }
 

@@ -1,16 +1,16 @@
 import { test, expect, Locator } from '@playwright/test'
 import { clearEditor, getEditorHandle } from '../support/editor'
 
-const deleteLine = (element: Locator) =>
-  element.evaluate(element => {
+const deleteLine = (element: Locator, inputType = 'deleteSoftLineBackward') =>
+  element.evaluate((element, inputType) => {
     element.dispatchEvent(
       new InputEvent('beforeinput', {
-        inputType: 'deleteSoftLineBackward',
+        inputType,
         bubbles: true,
         cancelable: true,
       })
     )
-  })
+  }, inputType)
 
 test.describe('delete backward by line', () => {
   test.beforeEach(async ({ page }, testInfo) => {
@@ -178,4 +178,25 @@ test.describe('delete backward by line', () => {
     })
     await editor.dispose()
   })
+})
+
+test('delete forward by line stops at a soft break', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name === 'mobile',
+    'Synthetic beforeinput does not simulate a soft keyboard'
+  )
+  await page.goto('/examples/richtext')
+  const element = page.getByRole('textbox')
+  await clearEditor(element)
+  const editor = await getEditorHandle(element)
+  await editor.evaluate(editor => {
+    editor.insertText('one two\nthree')
+    editor.select({ path: [0, 0], offset: 4 })
+  })
+  await expect(element).toHaveText('one two\nthree')
+  await deleteLine(element, 'deleteHardLineForward')
+  expect(await editor.evaluate(editor => editor.string([]))).toBe('one \nthree')
+  await editor.dispose()
 })
