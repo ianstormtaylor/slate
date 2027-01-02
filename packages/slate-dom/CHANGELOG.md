@@ -1,5 +1,13 @@
 # slate-dom
 
+## 0.148.8
+
+### Patch Changes
+
+- [#6523](https://github.com/ianstormtaylor/slate/pull/6523) [`d52aa41`](https://github.com/ianstormtaylor/slate/commit/d52aa4145e4f1af6be2924540070192ec7fefaf0) Thanks [@qiushi-dev](https://github.com/qiushi-dev)! - Deleting a line backward (Cmd+Backspace on a Mac) keeps the line break before it. In a block with soft breaks, it also deleted that line break, so what was left of the line joined the line above.
+
+- [#6475](https://github.com/ianstormtaylor/slate/pull/6475) [`911f352`](https://github.com/ianstormtaylor/slate/commit/911f352ed88d1f4a8fe585575d3cc70223f4954b) Thanks [@victor-studios](https://github.com/victor-studios)! - Paste several lines of plain text as plain blocks when the selection starts in a block void. They were pasted as copies of the void before, which hid the text.
+
 ## 0.148.7
 
 ### Patch Changes

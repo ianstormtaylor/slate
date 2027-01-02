@@ -1,5 +1,23 @@
 # slate
 
+## 0.148.8
+
+### Patch Changes
+
+- [#6516](https://github.com/ianstormtaylor/slate/pull/6516) [`8746bf3`](https://github.com/ianstormtaylor/slate/commit/8746bf37e3b02aa0476d6cb604a2c1a6b5a26282) Thanks [@leninworld](https://github.com/leninworld)! - Fix `Editor.isStart` for ranges and points that start at an offset other than `0`, and `Editor.isEdge` for the start of such an expanded range.
+
+- [#6475](https://github.com/ianstormtaylor/slate/pull/6475) [`911f352`](https://github.com/ianstormtaylor/slate/commit/911f352ed88d1f4a8fe585575d3cc70223f4954b) Thanks [@victor-studios](https://github.com/victor-studios)! - Replace the selection in `Editor.insertText`, `Transforms.insertText` and `Transforms.insertFragment` when it ends in a void, such as a mention or an image. Nothing was typed or pasted before. When it goes from a void to a read-only inline in a later block, the text now goes in that block instead of a new one. A range inside a single void is still left alone.
+
+- [#6515](https://github.com/ianstormtaylor/slate/pull/6515) [`7a326d5`](https://github.com/ianstormtaylor/slate/commit/7a326d5189a1ee17345eaa3a39793ef7083d5cb7) Thanks [@BackendCat](https://github.com/BackendCat)! - Stop `Editor.levels` at void elements even when they do not match the filter. `Editor.above` and `Editor.elementReadOnly` no longer find an element inside a void unless you pass `voids: true`.
+
+- [#6521](https://github.com/ianstormtaylor/slate/pull/6521) [`6014129`](https://github.com/ianstormtaylor/slate/commit/60141294d6981b9abdc192302a9a0f633800981f) Thanks [@leninworld](https://github.com/leninworld)! - Pass `hanging: true` on when `Transforms.mergeNodes` deletes a range. Before, the delete could still move the end of a hanging range back.
+
+- [#6520](https://github.com/ianstormtaylor/slate/pull/6520) [`451ac72`](https://github.com/ianstormtaylor/slate/commit/451ac72fbf7e3ca314c516b1406a32a062432063) Thanks [@Omar-Ayman-Ali](https://github.com/Omar-Ayman-Ali)! - Fix `Transforms.wrapNodes` and `Transforms.setNodes` with `split: true` when the selection is in a block void or collapsed at the start of a block. Splitting a parent of these blocks threw an error, or also changed the block after the void.
+
+- [#6478](https://github.com/ianstormtaylor/slate/pull/6478) [`aef37bc`](https://github.com/ianstormtaylor/slate/commit/aef37bc54f837614615d847c5674aa40730c4a3e) Thanks [@Ayush277](https://github.com/Ayush277)! - Keep a range that ends in a void in `Editor.unhangRange`, instead of dropping the last text before the void. `Transforms.setNodes` and `Transforms.wrapNodes` now reach every selected block.
+
+- [#6519](https://github.com/ianstormtaylor/slate/pull/6519) [`74fa0d2`](https://github.com/ianstormtaylor/slate/commit/74fa0d21f49e9f8978141b71281b449985ae8bcb) Thanks [@leninworld](https://github.com/leninworld)! - Respect `split: true` in `Transforms.unwrapNodes` when `at` is a point. It now gives the same result as a collapsed range at that point. Before, the whole matched wrapper was unwrapped.
+
 ## 0.148.7
 
 ### Patch Changes

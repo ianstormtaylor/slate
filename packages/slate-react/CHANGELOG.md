@@ -1,5 +1,13 @@
 # slate-react
 
+## 0.148.8
+
+### Patch Changes
+
+- [#6522](https://github.com/ianstormtaylor/slate/pull/6522) [`49e483a`](https://github.com/ianstormtaylor/slate/commit/49e483a11ed882cf06e176928cc4d0a7ac84bdaf) Thanks [@qiushi-dev](https://github.com/qiushi-dev)! - Key presses now start from where the caret is. Selection changes reach `editor.selection` a little later than they happen, so a key pressed right after holding an arrow key could act on an earlier position: ArrowLeft or ArrowRight jumped back a line or more, and Backspace after moving past an image deleted the image. Key presses now process any pending selection change first, before an `onKeyDown` handler runs.
+
+- [#6518](https://github.com/ianstormtaylor/slate/pull/6518) [`02cec7f`](https://github.com/ianstormtaylor/slate/commit/02cec7f785e6c6feda66db8e648f959b6faa2f91) Thanks [@dylans](https://github.com/dylans)! - Select only the clicked block when triple-clicking above a block void, such as an image. The selection ended inside the void, so Backspace, Cut or changing the block type also changed the void.
+
 ## 0.148.2
 
 ### Patch Changes
