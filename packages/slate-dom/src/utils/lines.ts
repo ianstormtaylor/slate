@@ -2,7 +2,7 @@
  * Utilities for single-line deletion
  */
 
-import { Editor, Range } from 'slate'
+import { Editor, Node, Path, Point, Range, Text } from 'slate'
 import { DOMEditor } from '../plugin/dom-editor'
 
 const doRectsIntersect = (rect: DOMRect, compareRect: DOMRect) => {
@@ -88,4 +88,36 @@ export const findCurrentLineRange = (
     isAfterLineBreak ? inLine : beforeLine,
     parentRangeBoundary
   )
+}
+
+export const findHardLineEnd = (
+  editor: Editor,
+  at: Point
+): Point | undefined => {
+  const next = Editor.after(editor, at, { unit: 'character' })
+  const [, blockPath] = Editor.above(editor, {
+    at,
+    match: n => Node.isElement(n) && Editor.isBlock(editor, n),
+  })!
+
+  if (!next || !Path.isAncestor(blockPath, next.path)) {
+    return undefined
+  }
+
+  const end = Editor.end(editor, blockPath)
+
+  for (const [{ text }, path] of Editor.nodes(editor, {
+    at: { anchor: at, focus: end },
+    match: Text.isText,
+  })) {
+    const from = Path.equals(path, at.path) ? at.offset : 0
+    const offset = text.indexOf('\n', from)
+
+    if (offset !== -1) {
+      const afterBreak = { path, offset: offset + 1 }
+      return Point.equals(next, afterBreak) ? next : { path, offset }
+    }
+  }
+
+  return end
 }

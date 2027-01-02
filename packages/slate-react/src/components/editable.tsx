@@ -1011,7 +1011,7 @@ export const Editable = forwardRef(
             }
 
             case 'deleteHardLineForward': {
-              Editor.deleteForward(editor, { unit: 'block' })
+              Editor.deleteForward(editor, { unit: 'line' })
               break
             }
 
