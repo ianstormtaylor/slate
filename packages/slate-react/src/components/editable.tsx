@@ -2151,8 +2151,6 @@ export const Editable = forwardRef(
                         if (text !== '') {
                           isRTL = getDirection(text) === 'rtl'
                         } else {
-                          // An empty block has no text to go by, so ask which
-                          // direction it is displayed in.
                           const domNode = ReactEditor.resolveDOMNode(
                             editor,
                             block[0]

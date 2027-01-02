@@ -9,7 +9,6 @@ import {
   withReact,
 } from '../src'
 
-// jsdom does not implement `isContentEditable`.
 Object.defineProperty(HTMLElement.prototype, 'isContentEditable', {
   get() {
     return (
@@ -19,7 +18,6 @@ Object.defineProperty(HTMLElement.prototype, 'isContentEditable', {
   },
 })
 
-// Browsers apply `dir` through their default stylesheet, which jsdom lacks.
 beforeAll(() => {
   const style = document.createElement('style')
   style.textContent = '[dir=rtl] { direction: rtl }'
@@ -32,6 +30,8 @@ const paragraph = (text: string) =>
 const list = (...items: string[]) =>
   ({ children: items.map(paragraph) }) as unknown as Descendant
 
+const link = (text: string) => ({ type: 'link', children: [{ text }] })
+
 const ArrowLeft = { key: 'ArrowLeft', which: 37 }
 const ArrowRight = { key: 'ArrowRight', which: 39 }
 
@@ -41,6 +41,7 @@ const setup = async (
   renderElement?: (props: RenderElementProps) => React.JSX.Element
 ) => {
   const editor = withReact(createEditor())
+  editor.isInline = element => 'type' in element && element.type === 'link'
 
   act(() => {
     render(
@@ -170,6 +171,48 @@ describe('arrow key direction', () => {
     await press(ArrowLeft)
 
     expect(editor.selection).toEqual(caret([2, 0], 0))
+  })
+
+  test('a right-to-left link follows its left-to-right paragraph', async () => {
+    const { editor, press } = await setup(
+      [
+        {
+          children: [{ text: 'hello ' }, link('שלום'), { text: '' }],
+        } as unknown as Descendant,
+      ],
+      caret([0, 1, 0], 2)
+    )
+
+    await press(ArrowLeft)
+
+    expect(editor.selection).toEqual(caret([0, 1, 0], 1))
+  })
+
+  test('a selection across items follows the item of its focus', async () => {
+    const { editor, press } = await setup([list('שלום', 'hello')], {
+      anchor: { path: [0, 0, 0], offset: 1 },
+      focus: { path: [0, 1, 0], offset: 2 },
+    })
+
+    await press(ArrowLeft)
+
+    expect(editor.selection).toEqual(caret([0, 0, 0], 1))
+  })
+
+  test('left-to-right text keeps its direction in a right-to-left page', async () => {
+    const { editor, press } = await setup(
+      [paragraph('hello')],
+      caret([0, 0], 2),
+      ({ attributes, children }) => (
+        <div {...attributes} style={{ direction: 'rtl' }}>
+          {children}
+        </div>
+      )
+    )
+
+    await press(ArrowLeft)
+
+    expect(editor.selection).toEqual(caret([0, 0], 1))
   })
 
   test('ArrowLeft goes forward in a right-to-left paragraph', async () => {
